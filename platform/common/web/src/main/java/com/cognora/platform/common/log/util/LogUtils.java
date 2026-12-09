@@ -34,10 +34,13 @@ public final class LogUtils {
 
     /**
      * 设置用户上下文。
+     *
+     * @param userId 用户 ID（完整 UUID 字符串，与审计记录中的 userId 一致）
+     * @param username 用户名
      */
-    public static void setUserContext(Long userId, String username) {
-        if (userId != null) {
-            MDC.put(KEY_USER_ID, userId.toString());
+    public static void setUserContext(String userId, String username) {
+        if (userId != null && !userId.isBlank()) {
+            MDC.put(KEY_USER_ID, userId);
         }
         if (StringUtils.hasText(username)) {
             MDC.put(KEY_USERNAME, username);

@@ -14,6 +14,7 @@ import com.cognora.ecom.analytics.service.DatasetService;
 import com.cognora.ecom.analytics.service.DimensionService;
 import com.cognora.ecom.analytics.service.MetricService;
 import com.cognora.platform.common.log.annotation.AuditLog;
+import com.cognora.platform.common.log.util.LogUtils;
 import com.cognora.platform.common.response.ApiResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -61,7 +62,7 @@ public class AnalyticsMetaController {
     @PreAuthorize("hasAuthority('analytics:metadata:create-metric')")
     @AuditLog(operation = "创建指标", businessType = "ANALYTICS", riskLevel = 3)
     public ApiResponse<MetricDefinition> createMetric(@RequestBody MetricDTO dto) {
-        log.info("[API] create metric: code={}, type={}", (dto.getMetricCode() + "").replace("\r", "_").replace("\n", "_"), (dto.getMetricType() + "").replace("\r", "_").replace("\n", "_"));
+        log.info("[API] create metric: code={}, type={}", LogUtils.sanitizeForLog(dto.getMetricCode()), LogUtils.sanitizeForLog(dto.getMetricType()));
         return ApiResponse.success(metricService.create(dto));
     }
 
@@ -71,7 +72,7 @@ public class AnalyticsMetaController {
     @AuditLog(operation = "修改指标", businessType = "ANALYTICS", riskLevel = 3)
     public ApiResponse<MetricDefinition> updateMetric(@Parameter(description = "指标 ID") @PathVariable UUID id,
                                                       @RequestBody MetricDTO dto) {
-        log.info("[API] update metric: id={}, code={}", (id + "").replace("\r", "_").replace("\n", "_"), (dto.getMetricCode() + "").replace("\r", "_").replace("\n", "_"));
+        log.info("[API] update metric: id={}, code={}", id, LogUtils.sanitizeForLog(dto.getMetricCode()));
         return ApiResponse.success(metricService.update(id, dto));
     }
 
@@ -116,7 +117,7 @@ public class AnalyticsMetaController {
     @PreAuthorize("hasAuthority('analytics:metadata:create-dimension')")
     @AuditLog(operation = "创建维度", businessType = "ANALYTICS", riskLevel = 3)
     public ApiResponse<DimensionDefinition> createDimension(@RequestBody DimensionDTO dto) {
-        log.info("[API] create dimension: code={}, type={}", (dto.getDimCode() + "").replace("\r", "_").replace("\n", "_"), (dto.getDimType() + "").replace("\r", "_").replace("\n", "_"));
+        log.info("[API] create dimension: code={}, type={}", LogUtils.sanitizeForLog(dto.getDimCode()), LogUtils.sanitizeForLog(dto.getDimType()));
         return ApiResponse.success(dimensionService.create(dto));
     }
 
@@ -126,7 +127,7 @@ public class AnalyticsMetaController {
     @AuditLog(operation = "修改维度", businessType = "ANALYTICS", riskLevel = 3)
     public ApiResponse<DimensionDefinition> updateDimension(@Parameter(description = "维度 ID") @PathVariable UUID id,
                                                             @RequestBody DimensionDTO dto) {
-        log.info("[API] update dimension: id={}, code={}", (id + "").replace("\r", "_").replace("\n", "_"), (dto.getDimCode() + "").replace("\r", "_").replace("\n", "_"));
+        log.info("[API] update dimension: id={}, code={}", id, LogUtils.sanitizeForLog(dto.getDimCode()));
         return ApiResponse.success(dimensionService.update(id, dto));
     }
 
@@ -171,7 +172,7 @@ public class AnalyticsMetaController {
     @PreAuthorize("hasAuthority('analytics:metadata:create-dataset')")
     @AuditLog(operation = "创建数据集", businessType = "ANALYTICS", riskLevel = 3)
     public ApiResponse<DatasetDefinition> createDataset(@RequestBody DatasetDTO dto) {
-        log.info("[API] create dataset: code={}, type={}", (dto.getDatasetCode() + "").replace("\r", "_").replace("\n", "_"), (dto.getDatasetType() + "").replace("\r", "_").replace("\n", "_"));
+        log.info("[API] create dataset: code={}, type={}", LogUtils.sanitizeForLog(dto.getDatasetCode()), LogUtils.sanitizeForLog(dto.getDatasetType()));
         return ApiResponse.success(datasetService.create(dto));
     }
 
@@ -181,7 +182,7 @@ public class AnalyticsMetaController {
     @AuditLog(operation = "修改数据集", businessType = "ANALYTICS", riskLevel = 3)
     public ApiResponse<DatasetDefinition> updateDataset(@Parameter(description = "数据集 ID") @PathVariable UUID id,
                                                         @RequestBody DatasetDTO dto) {
-        log.info("[API] update dataset: id={}, code={}", (id + "").replace("\r", "_").replace("\n", "_"), (dto.getDatasetCode() + "").replace("\r", "_").replace("\n", "_"));
+        log.info("[API] update dataset: id={}, code={}", id, LogUtils.sanitizeForLog(dto.getDatasetCode()));
         return ApiResponse.success(datasetService.update(id, dto));
     }
 
@@ -227,7 +228,7 @@ public class AnalyticsMetaController {
     @AuditLog(operation = "创建数据集字段", businessType = "ANALYTICS", riskLevel = 3)
     public ApiResponse<DatasetFieldDefinition> createField(@Parameter(description = "数据集 ID") @PathVariable UUID datasetId,
                                                             @RequestBody DatasetFieldDTO dto) {
-        log.info("[API] create dataset field: dataset={}, code={}", (datasetId + "").replace("\r", "_").replace("\n", "_"), (dto.getFieldCode() + "").replace("\r", "_").replace("\n", "_"));
+        log.info("[API] create dataset field: dataset={}, code={}", datasetId, LogUtils.sanitizeForLog(dto.getFieldCode()));
         return ApiResponse.success(datasetFieldService.create(dto));
     }
 
@@ -237,7 +238,7 @@ public class AnalyticsMetaController {
     @AuditLog(operation = "修改数据集字段", businessType = "ANALYTICS", riskLevel = 3)
     public ApiResponse<DatasetFieldDefinition> updateField(@Parameter(description = "字段 ID") @PathVariable UUID id,
                                                             @RequestBody DatasetFieldDTO dto) {
-        log.info("[API] update dataset field: id={}, code={}", id, (dto.getFieldCode() + "").replace("\r", "_").replace("\n", "_"));
+        log.info("[API] update dataset field: id={}, code={}", id, LogUtils.sanitizeForLog(dto.getFieldCode()));
         return ApiResponse.success(datasetFieldService.update(id, dto));
     }
 
