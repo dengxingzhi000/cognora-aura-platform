@@ -1,23 +1,18 @@
 package com.cognora.platform.agent.client;
 
 import java.io.IOException;
+import java.net.ConnectException;
 import java.net.URI;
 import java.net.http.HttpClient;
+import java.net.http.HttpConnectTimeoutException;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
-import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
-import java.util.stream.Collectors;
-
-import javax.crypto.Mac;
-import javax.crypto.spec.SecretKeySpec;
 
 import com.cognora.platform.common.constant.HttpHeaderConstants;
 import com.cognora.platform.agent.config.AgentProperties;
@@ -28,63 +23,74 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.Timer;
 import org.springframework.stereotype.Component;
 
 @Component
 public class AgentRuntimeClient {
 
-    private static final String SIGNATURE_ALGORITHM = "HmacSHA256";
+    static final String METRIC_REQUESTS = "agent.runtime.requests";
+    static final String METRIC_LATENCY = "agent.runtime.latency";
+    static final String METRIC_RETRIES = "agent.runtime.retries";
 
     private final AgentProperties properties;
-    private final InternalSignatureSecretResolver secretResolver;
     private final ObjectMapper objectMapper;
+    private final MeterRegistry meterRegistry;
     private final HttpClient httpClient;
     private final String secret;
 
+    @org.springframework.beans.factory.annotation.Autowired
     public AgentRuntimeClient(AgentProperties properties,
                               InternalSignatureSecretResolver secretResolver,
-                              ObjectMapper objectMapper) {
+                              ObjectMapper objectMapper,
+                              MeterRegistry meterRegistry) {
+        this(properties, secretResolver, objectMapper, meterRegistry, defaultHttpClient(properties));
+    }
+
+    AgentRuntimeClient(AgentProperties properties,
+                       InternalSignatureSecretResolver secretResolver,
+                       ObjectMapper objectMapper,
+                       MeterRegistry meterRegistry,
+                       HttpClient httpClient) {
         this.properties = properties;
-        this.secretResolver = secretResolver;
         this.objectMapper = objectMapper;
+        this.meterRegistry = meterRegistry;
+        this.httpClient = httpClient;
         this.secret = secretResolver.resolveSecret();
         if (secret.length() < 32) {
             throw new IllegalStateException("API_SECRET_INTERNAL_SERVICE must contain at least 32 characters");
         }
-        this.httpClient = HttpClient.newBuilder()
-                .version(HttpClient.Version.HTTP_1_1)
-                .connectTimeout(properties.connectTimeout())
-                .followRedirects(HttpClient.Redirect.NEVER)
-                .build();
     }
 
     public RuntimeResponse enterprise(String method, String path, String query, Object body, AgentIdentity identity) {
-        return send(properties.enterpriseBaseUrl(), method, path, query, body, identity, true);
+        return send("enterprise", properties.enterpriseBaseUrl(), method, path, query, body, identity, true);
     }
 
     public RuntimeResponse browser(String method, String path, String query, Object body, AgentIdentity identity) {
-        return send(properties.browserBaseUrl(), method, path, query, body, identity, false);
+        return send("browser", properties.browserBaseUrl(), method, path, query, body, identity, false);
     }
 
     public BinaryRuntimeResponse browserBinary(String path, AgentIdentity identity) {
         HttpRequest request = buildRequest(properties.browserBaseUrl(), "GET", path, null, null, identity, false);
         try {
-            HttpResponse<byte[]> response = httpClient.send(request, HttpResponse.BodyHandlers.ofByteArray());
+            HttpResponse<byte[]> response = execute("browser", "GET", request,
+                    HttpResponse.BodyHandlers.ofByteArray());
             return new BinaryRuntimeResponse(response.statusCode(), response.body(), response.headers().map());
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new RuntimeCallException("Agent runtime call interrupted", Duration.ofSeconds(2), e, true);
         } catch (IOException e) {
-            boolean statusUnknown = !(e instanceof java.net.http.HttpConnectTimeoutException);
-            throw new RuntimeCallException("Agent runtime unavailable", properties.readTimeout(), e, statusUnknown);
+            throw new RuntimeCallException("Agent runtime unavailable", properties.readTimeout(), e, statusUnknown(e));
         }
     }
 
-    private RuntimeResponse send(URI baseUrl, String method, String path, String query,
+    private RuntimeResponse send(String runtime, URI baseUrl, String method, String path, String query,
                                  Object body, AgentIdentity identity, boolean includePlatformToken) {
         HttpRequest request = buildRequest(baseUrl, method, path, query, body, identity, includePlatformToken);
         try {
-            HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+            HttpResponse<String> response = execute(runtime, method.toUpperCase(Locale.ROOT), request,
+                    HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
             JsonNode responseBody = readJson(response.body());
             return new RuntimeResponse(response.statusCode(), responseBody,
                     !"INVALID_RUNTIME_RESPONSE".equals(responseBody.path("code").asText()));
@@ -92,9 +98,67 @@ public class AgentRuntimeClient {
             Thread.currentThread().interrupt();
             throw new RuntimeCallException("Agent runtime call interrupted", Duration.ofSeconds(2), e, true);
         } catch (IOException e) {
-            boolean statusUnknown = !(e instanceof java.net.http.HttpConnectTimeoutException);
-            throw new RuntimeCallException("Agent runtime unavailable", properties.readTimeout(), e, statusUnknown);
+            throw new RuntimeCallException("Agent runtime unavailable", properties.readTimeout(), e, statusUnknown(e));
         }
+    }
+
+    private <T> HttpResponse<T> execute(String runtime, String method, HttpRequest request,
+                                       HttpResponse.BodyHandler<T> handler)
+            throws IOException, InterruptedException {
+        Timer.Sample sample = Timer.start(meterRegistry);
+        String outcome = "unavailable";
+        try {
+            HttpResponse<T> response = sendWithRetry(request, handler);
+            outcome = outcomeFor(response.statusCode());
+            return response;
+        } finally {
+            sample.stop(Timer.builder(METRIC_LATENCY)
+                    .tag("runtime", runtime)
+                    .tag("method", method)
+                    .register(meterRegistry));
+            meterRegistry.counter(METRIC_REQUESTS,
+                    "runtime", runtime, "method", method, "outcome", outcome).increment();
+        }
+    }
+
+    private <T> HttpResponse<T> sendWithRetry(HttpRequest request, HttpResponse.BodyHandler<T> handler)
+            throws IOException, InterruptedException {
+        try {
+            return httpClient.send(request, handler);
+        } catch (IOException failure) {
+            if (!wasNeverSent(failure)) {
+                throw failure;
+            }
+            meterRegistry.counter(METRIC_RETRIES).increment();
+            return httpClient.send(request, handler);
+        }
+    }
+
+    /**
+     * True when the failure proves the request never reached the runtime, so one retry is safe
+     * even for non-idempotent calls. Read timeouts and connection resets leave the outcome unknown.
+     */
+    static boolean wasNeverSent(IOException failure) {
+        return failure instanceof HttpConnectTimeoutException || failure instanceof ConnectException;
+    }
+
+    static boolean statusUnknown(IOException failure) {
+        return !wasNeverSent(failure);
+    }
+
+    private static String outcomeFor(int status) {
+        if (status >= 200 && status < 300) {
+            return "success";
+        }
+        return status == 401 || status == 403 || status >= 500 ? "runtime_error" : "contract_error";
+    }
+
+    private static HttpClient defaultHttpClient(AgentProperties properties) {
+        return HttpClient.newBuilder()
+                .version(HttpClient.Version.HTTP_1_1)
+                .connectTimeout(properties.connectTimeout())
+                .followRedirects(HttpClient.Redirect.NEVER)
+                .build();
     }
 
     private HttpRequest buildRequest(URI baseUrl, String method, String path, String query,
@@ -104,14 +168,14 @@ public class AgentRuntimeClient {
         String timestamp = Long.toString(System.currentTimeMillis());
         String nonce = UUID.randomUUID().toString();
         String platformToken = includePlatformToken ? identity.platformToken() : null;
-        String tokenHash = platformToken == null || platformToken.isBlank() ? "" : sha256(platformToken);
+        String tokenHash = platformToken == null || platformToken.isBlank() ? "" : RuntimeRequestSigner.sha256(platformToken);
         String idempotencyKey = identity.idempotencyKey() == null ? "" : identity.idempotencyKey();
         String deviceId = includePlatformToken && identity.deviceId() != null ? identity.deviceId() : "";
-        String payload = canonicalPayload(
+        String payload = RuntimeRequestSigner.canonicalPayload(new RuntimeRequestSigner.SignatureFields(
                 normalizedMethod, path, query, jsonBody, timestamp, nonce,
                 properties.internalAppId(), identity.tenantId(), identity.userId(), identity.role(),
-                tokenHash, deviceId, idempotencyKey);
-        String signature = hmac(payload);
+                tokenHash, deviceId, idempotencyKey));
+        String signature = RuntimeRequestSigner.hmac(payload, secret);
 
         String target = trimTrailingSlash(baseUrl.toString()) + path
                 + (query == null || query.isEmpty() ? "" : "?" + query);
@@ -145,67 +209,6 @@ public class AgentRuntimeClient {
         };
     }
 
-    static String canonicalPayload(
-            String method, String path, String query, String body,
-            String timestamp, String nonce, String appId, String tenantId,
-            String userId, String role, String tokenHash, String deviceId,
-            String idempotencyKey) {
-        query = query == null ? "" : query;
-        String canonicalQuery = canonicalQuery(query);
-        String[] signedFields = {
-                method, path, query, timestamp, nonce, appId, tenantId,
-                userId, role, tokenHash, deviceId, idempotencyKey
-        };
-        for (String field : signedFields) {
-            if (field.indexOf('\n') >= 0 || field.indexOf('\r') >= 0) {
-                throw new IllegalArgumentException("Internal signature fields must not contain newlines");
-            }
-        }
-        return String.join("\n",
-                method.toUpperCase(Locale.ROOT),
-                path,
-                canonicalQuery,
-                sha256(body),
-                timestamp,
-                nonce,
-                appId,
-                tenantId,
-                userId,
-                role,
-                tokenHash,
-                deviceId,
-                idempotencyKey) + "\n";
-    }
-
-    static String canonicalQuery(String query) {
-        if (query == null || query.isEmpty()) {
-            return "";
-        }
-        return java.util.Arrays.stream(query.split("&"))
-                .filter(part -> !part.isEmpty())
-                .sorted()
-                .collect(Collectors.joining("&"));
-    }
-
-    static String hmac(String payload, String secret) {
-        try {
-            Mac mac = Mac.getInstance(SIGNATURE_ALGORITHM);
-            mac.init(new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), SIGNATURE_ALGORITHM));
-            return HexFormat.of().formatHex(mac.doFinal(payload.getBytes(StandardCharsets.UTF_8)));
-        } catch (java.security.GeneralSecurityException e) {
-            throw new IllegalStateException("Unable to sign agent runtime request", e);
-        }
-    }
-
-    static String sha256(String value) {
-        try {
-            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
-                    .digest(value.getBytes(StandardCharsets.UTF_8)));
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException("SHA-256 is unavailable", e);
-        }
-    }
-
     private String writeJson(Object body) {
         try {
             return objectMapper.writeValueAsString(body);
@@ -226,10 +229,6 @@ public class AgentRuntimeClient {
             error.put("code", "INVALID_RUNTIME_RESPONSE");
             return error;
         }
-    }
-
-    private String hmac(String payload) {
-        return hmac(payload, secret);
     }
 
     private static String trimTrailingSlash(String value) {

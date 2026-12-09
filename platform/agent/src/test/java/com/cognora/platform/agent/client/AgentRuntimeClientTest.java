@@ -2,25 +2,33 @@ package com.cognora.platform.agent.client;
 
 import java.net.InetSocketAddress;
 import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
-import java.util.HexFormat;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
 
 import com.cognora.platform.agent.config.AgentProperties;
 import com.cognora.platform.agent.dto.AgentIdentity;
+import com.cognora.platform.agent.exception.RuntimeCallException;
 import com.cognora.platform.common.rest.signature.InternalSignatureSecretResolver;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sun.net.httpserver.HttpServer;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class AgentRuntimeClientTest {
@@ -28,56 +36,11 @@ class AgentRuntimeClientTest {
     private static final String SECRET = "0123456789abcdef0123456789abcdef";
 
     @Test
-    void canonicalSignatureMatchesOtherRuntimes() {
-        String payload = AgentRuntimeClient.canonicalPayload(
-                "post", "/chat", "b=2&a=1", "{\"message\":\"hi\"}",
-                "1700000000000", "nonce-123", "platform-agent", "tenant-1", "user-1", "admin",
-                AgentRuntimeClient.sha256("user-jwt"), "device-1", "idem-1");
-
-        assertEquals("39aabe757f716509b1406f13cf6a361825e8392e4bea0494ad26b1fe7c88d708",
-                AgentRuntimeClient.hmac(payload, SECRET));
-        assertEquals("a=1&b=2", AgentRuntimeClient.canonicalQuery("b=2&a=1"));
-    }
-
-    @Test
-    void emptyBodyAndOptionalFieldsMatchPythonFixedVector() {
-        String payload = AgentRuntimeClient.canonicalPayload(
-                "GET", "/chat", "b=2&&a=1&", "",
-                "1700000000000", "nonce-123", "platform-agent", "tenant-1", "user-1", "admin",
-                "", "", "");
-
-        assertEquals("GET\n/chat\na=1&b=2\n"
-                + "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\n"
-                + "1700000000000\nnonce-123\nplatform-agent\ntenant-1\nuser-1\nadmin\n\n\n\n", payload);
-        assertEquals("a1bc05fc3df040b1e1a864c7b4472485a9c95711a822d25689aa42a47bf13c4e",
-                AgentRuntimeClient.hmac(payload, SECRET));
-    }
-
-    @Test
-    void canonicalPayloadRejectsNewlinesInEverySignedField() {
-        String[] fields = {
-                "GET", "/chat", "a=1", "", "1700000000000", "nonce", "app",
-                "tenant", "user", "admin", "", "device", "idem"
-        };
-        for (int i = 0; i < fields.length; i++) {
-            if (i == 3) {
-                continue; // Body bytes are hashed, so newlines cannot inject payload fields.
-            }
-            String[] tampered = fields.clone();
-            tampered[i] += (i % 2 == 0 ? "\n" : "\r");
-            String[] values = tampered;
-            assertThrows(IllegalArgumentException.class, () -> AgentRuntimeClient.canonicalPayload(
-                    values[0], values[1], values[2], values[3], values[4], values[5], values[6],
-                    values[7], values[8], values[9], values[10], values[11], values[12]));
-        }
-    }
-
-    @Test
     void refusesToStartWithoutStrongSharedSecret() {
         InternalSignatureSecretResolver resolver = mock(InternalSignatureSecretResolver.class);
         when(resolver.resolveSecret()).thenReturn("short");
 
-        assertThrows(IllegalStateException.class, () -> new AgentRuntimeClient(properties(URI.create("http://127.0.0.1:1")), resolver, new ObjectMapper()));
+        assertThrows(IllegalStateException.class, () -> new AgentRuntimeClient(properties(URI.create("http://127.0.0.1:1")), resolver, new ObjectMapper(), new SimpleMeterRegistry()));
     }
 
     @Test
@@ -108,7 +71,7 @@ class AgentRuntimeClientTest {
             InternalSignatureSecretResolver resolver = mock(InternalSignatureSecretResolver.class);
             when(resolver.resolveSecret()).thenReturn(SECRET);
             AgentRuntimeClient client = new AgentRuntimeClient(
-                    properties(URI.create("http://127.0.0.1:" + server.getAddress().getPort())), resolver, new ObjectMapper());
+                    properties(URI.create("http://127.0.0.1:" + server.getAddress().getPort())), resolver, new ObjectMapper(), new SimpleMeterRegistry());
             AgentIdentity identity = new AgentIdentity("tenant-1", "user-1", "manager", "user-jwt", "device-1", "idem-1");
 
             AgentRuntimeClient.RuntimeResponse response = client.enterprise("POST", "/chat", null,
@@ -150,7 +113,7 @@ class AgentRuntimeClientTest {
             InternalSignatureSecretResolver resolver = mock(InternalSignatureSecretResolver.class);
             when(resolver.resolveSecret()).thenReturn(SECRET);
             AgentRuntimeClient client = new AgentRuntimeClient(
-                    properties(URI.create("http://127.0.0.1:" + server.getAddress().getPort())), resolver, new ObjectMapper());
+                    properties(URI.create("http://127.0.0.1:" + server.getAddress().getPort())), resolver, new ObjectMapper(), new SimpleMeterRegistry());
             client.browser("GET", "/api/v1/browser/tasks", null, null,
                     new AgentIdentity("tenant-1", "user-1", "admin", "user-jwt", "device-1", null));
             assertEquals("null", headers.get().get("token"));
@@ -158,6 +121,85 @@ class AgentRuntimeClientTest {
         } finally {
             server.stop(0);
         }
+    }
+
+    @Test
+    void retriesOnceWhenTheRequestWasNeverSent() throws Exception {
+        HttpClient httpClient = mock(HttpClient.class);
+        HttpResponse<String> response = runtimeResponse(200, "{\"ok\":true}");
+        when(httpClient.send(any(HttpRequest.class), any(HttpResponse.BodyHandler.class)))
+                .thenThrow(new java.net.ConnectException("refused"))
+                .thenReturn(response);
+        SimpleMeterRegistry registry = new SimpleMeterRegistry();
+
+        AgentRuntimeClient.RuntimeResponse result = client(httpClient, registry)
+                .enterprise("GET", "/capabilities", null, null, identity());
+
+        assertTrue(result.isSuccess());
+        verify(httpClient, times(2)).send(any(), any());
+        assertEquals(1.0, registry.counter(AgentRuntimeClient.METRIC_RETRIES).count());
+    }
+
+    @Test
+    void doesNotRetryWhenTheOutcomeIsUnknown() throws Exception {
+        HttpClient httpClient = mock(HttpClient.class);
+        when(httpClient.send(any(HttpRequest.class), any(HttpResponse.BodyHandler.class)))
+                .thenThrow(new java.net.SocketTimeoutException("read timed out"));
+
+        RuntimeCallException error = assertThrows(RuntimeCallException.class,
+                () -> client(httpClient, new SimpleMeterRegistry())
+                        .enterprise("GET", "/capabilities", null, null, identity()));
+
+        assertTrue(error.isStatusUnknown());
+        verify(httpClient, times(1)).send(any(), any());
+    }
+
+    @Test
+    void connectionFailureAfterRetryIsAKnownFailure() throws Exception {
+        HttpClient httpClient = mock(HttpClient.class);
+        when(httpClient.send(any(HttpRequest.class), any(HttpResponse.BodyHandler.class)))
+                .thenThrow(new java.net.ConnectException("refused"))
+                .thenThrow(new java.net.ConnectException("refused"));
+
+        RuntimeCallException error = assertThrows(RuntimeCallException.class,
+                () -> client(httpClient, new SimpleMeterRegistry())
+                        .enterprise("GET", "/capabilities", null, null, identity()));
+
+        assertFalse(error.isStatusUnknown());
+    }
+
+    @Test
+    void recordsRuntimeRequestMetrics() throws Exception {
+        HttpClient httpClient = mock(HttpClient.class);
+        HttpResponse<String> response = runtimeResponse(200, "{\"ok\":true}");
+        when(httpClient.send(any(HttpRequest.class), any(HttpResponse.BodyHandler.class)))
+                .thenReturn(response);
+        SimpleMeterRegistry registry = new SimpleMeterRegistry();
+
+        client(httpClient, registry).enterprise("POST", "/chat", null, Map.of("message", "hi"), identity());
+
+        assertEquals(1.0, registry.counter(AgentRuntimeClient.METRIC_REQUESTS,
+                "runtime", "enterprise", "method", "POST", "outcome", "success").count());
+        assertEquals(1, registry.find(AgentRuntimeClient.METRIC_LATENCY).timers().size());
+    }
+
+    @SuppressWarnings("unchecked")
+    private HttpResponse<String> runtimeResponse(int status, String body) {
+        HttpResponse<String> response = mock(HttpResponse.class);
+        when(response.statusCode()).thenReturn(status);
+        when(response.body()).thenReturn(body);
+        return response;
+    }
+
+    private AgentIdentity identity() {
+        return new AgentIdentity("tenant-1", "user-1", "manager", "user-jwt", "device-1", "idem-1");
+    }
+
+    private AgentRuntimeClient client(HttpClient httpClient, MeterRegistry registry) {
+        InternalSignatureSecretResolver resolver = mock(InternalSignatureSecretResolver.class);
+        when(resolver.resolveSecret()).thenReturn(SECRET);
+        return new AgentRuntimeClient(properties(URI.create("http://127.0.0.1:1")), resolver,
+                new ObjectMapper(), registry, httpClient);
     }
 
     private AgentProperties properties(URI baseUrl) {
