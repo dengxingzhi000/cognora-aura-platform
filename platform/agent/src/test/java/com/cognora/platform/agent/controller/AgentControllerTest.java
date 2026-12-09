@@ -7,12 +7,18 @@ import com.cognora.platform.agent.client.AgentRuntimeClient;
 import com.cognora.platform.agent.client.AgentRuntimeClient.RuntimeResponse;
 import com.cognora.platform.agent.exception.AgentExceptionHandler;
 import com.cognora.platform.agent.exception.RuntimeCallException;
+import com.cognora.platform.agent.runtime.AgentPayloads;
+import com.cognora.platform.agent.runtime.AgentRuntimeOperations;
+import com.cognora.platform.agent.service.AgentCapabilityService;
+import com.cognora.platform.agent.task.AgentTaskCenter;
+import com.cognora.platform.agent.task.AgentTaskTracker;
 import com.cognora.platform.common.tenant.TenantContextHolder;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.MediaType;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -73,13 +79,23 @@ class AgentControllerTest {
 
     @BeforeEach
     void setUp() {
-        mvc = MockMvcBuilders.standaloneSetup(new AgentController(client, objectMapper))
+        mvc = MockMvcBuilders.standaloneSetup(controller())
                 .setControllerAdvice(new AgentExceptionHandler())
                 .build();
         TenantContextHolder.setTenantId(TENANT_ID);
         Jwt jwt = Jwt.withTokenValue("token").header("alg", "none").claim("userId", USER_ID.toString()).build();
         SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(
                 jwt, null, java.util.List.of(new SimpleGrantedAuthority("ROLE_DEPARTMENT_MANAGER"))));
+    }
+
+    @SuppressWarnings("unchecked")
+    private AgentController controller() {
+        ObjectProvider<AgentTaskCenter> taskCenterProvider = mock(ObjectProvider.class);
+        return new AgentController(client,
+                new AgentRuntimeOperations(objectMapper),
+                new AgentPayloads(objectMapper),
+                new AgentCapabilityService(client, objectMapper),
+                new AgentTaskTracker(taskCenterProvider, objectMapper));
     }
 
     @AfterEach

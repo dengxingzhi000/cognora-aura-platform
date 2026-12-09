@@ -42,7 +42,8 @@ class WritingAssistantControllerTest {
 
     @BeforeEach
     void setUp() {
-        mvc = MockMvcBuilders.standaloneSetup(new WritingAssistantController(client, objectMapper))
+        mvc = MockMvcBuilders.standaloneSetup(
+                        new WritingAssistantController(client, objectMapper, new com.cognora.platform.agent.runtime.AgentPayloads(objectMapper)))
                 .setControllerAdvice(new AgentExceptionHandler())
                 .build();
         TenantContextHolder.setTenantId(TENANT_ID);

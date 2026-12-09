@@ -9,10 +9,16 @@ import com.cognora.platform.agent.client.AgentRuntimeClient.RuntimeResponse;
 import com.cognora.platform.agent.dto.AssistanceFeedbackRequest;
 import com.cognora.platform.agent.dto.AssistancePredictRequest;
 import com.cognora.platform.agent.dto.WritingAssistanceRequest;
+import com.cognora.platform.agent.runtime.AgentPayloads;
+import com.cognora.platform.agent.runtime.AgentRuntimeOperations;
+import com.cognora.platform.agent.service.AgentCapabilityService;
+import com.cognora.platform.agent.task.AgentTaskCenter;
+import com.cognora.platform.agent.task.AgentTaskTracker;
 import com.cognora.platform.common.tenant.TenantContextHolder;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -166,18 +172,23 @@ class AgentMethodSecurityTest {
         }
 
         @Bean
-        AgentController agentController(AgentRuntimeClient client, ObjectMapper objectMapper) {
-            return new AgentController(client, objectMapper);
+        AgentController agentController(AgentRuntimeClient client, ObjectMapper objectMapper,
+                                        ObjectProvider<AgentTaskCenter> taskCenterProvider) {
+            return new AgentController(client,
+                    new AgentRuntimeOperations(objectMapper),
+                    new AgentPayloads(objectMapper),
+                    new AgentCapabilityService(client, objectMapper),
+                    new AgentTaskTracker(taskCenterProvider, objectMapper));
         }
 
         @Bean
         WritingAssistantController writingAssistantController(AgentRuntimeClient client, ObjectMapper objectMapper) {
-            return new WritingAssistantController(client, objectMapper);
+            return new WritingAssistantController(client, objectMapper, new AgentPayloads(objectMapper));
         }
 
         @Bean
         OpsController opsController(AgentRuntimeClient client, ObjectMapper objectMapper) {
-            return new OpsController(client, objectMapper);
+            return new OpsController(client, objectMapper, new AgentPayloads(objectMapper));
         }
     }
 }

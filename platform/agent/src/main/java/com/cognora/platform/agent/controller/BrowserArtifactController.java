@@ -1,16 +1,20 @@
 package com.cognora.platform.agent.controller;
 
 import java.util.List;
+import java.util.Optional;
 
+import com.cognora.platform.agent.api.AgentPatterns;
 import com.cognora.platform.agent.client.AgentRuntimeClient;
 import com.cognora.platform.agent.client.AgentRuntimeClient.BinaryRuntimeResponse;
 import com.cognora.platform.agent.client.AgentRuntimeClient.RuntimeResponse;
+import com.cognora.platform.agent.identity.AgentIdentityResolver;
 import com.cognora.platform.common.log.annotation.AuditLog;
 import com.cognora.platform.common.response.ApiResponse;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -23,30 +27,24 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/v1/agent/browser")
+@RequiredArgsConstructor
 public class BrowserArtifactController {
-
-    private static final String SAFE_ID = "[A-Za-z0-9._-]+";
-    private static final String ARTIFACT_ID = "[A-Za-z0-9_-]{16,128}";
 
     private final AgentRuntimeClient client;
     private final ObjectMapper objectMapper;
 
-    public BrowserArtifactController(AgentRuntimeClient client, ObjectMapper objectMapper) {
-        this.client = client;
-        this.objectMapper = objectMapper;
-    }
-
     @GetMapping("/tasks/{taskId}/artifacts")
     @PreAuthorize("hasAuthority('agent:browser:artifacts:list')")
     public ResponseEntity<ApiResponse<Object>> artifacts(
-            @PathVariable @NotBlank @Size(max = 128) @Pattern(regexp = SAFE_ID) String taskId) {
+            @PathVariable @NotBlank @Size(max = 128) @Pattern(regexp = AgentPatterns.SAFE_ID) String taskId) {
         RuntimeResponse response = client.browser("GET", "/api/v1/browser/tasks/" + taskId + "/artifacts",
-                null, null, AgentController.identity());
+                null, null, AgentIdentityResolver.current());
         if (response.isSuccess()) {
             return ResponseEntity.ok(ApiResponse.success(objectMapper.convertValue(response.body(), Object.class)));
         }
-        return ResponseEntity.status(mapStatus(response.status()))
-                .body(ApiResponse.fail(mapStatus(response.status()).value(), "Browser artifacts are unavailable"));
+        HttpStatus status = mapStatus(response.status());
+        return ResponseEntity.status(status)
+                .body(ApiResponse.fail(status.value(), "Browser artifacts are unavailable"));
     }
 
     @GetMapping("/tasks/{taskId}/artifacts/{artifactId}/content")
@@ -54,11 +52,11 @@ public class BrowserArtifactController {
     @AuditLog(operation = "下载浏览器 Agent 产物", businessType = "BROWSER_AGENT_ARTIFACT", riskLevel = 2,
             recordParams = false, recordResult = false)
     public ResponseEntity<byte[]> artifactContent(
-            @PathVariable @NotBlank @Size(max = 128) @Pattern(regexp = SAFE_ID) String taskId,
-            @PathVariable @NotBlank @Size(max = 128) @Pattern(regexp = ARTIFACT_ID) String artifactId) {
+            @PathVariable @NotBlank @Size(max = 128) @Pattern(regexp = AgentPatterns.SAFE_ID) String taskId,
+            @PathVariable @NotBlank @Size(max = 128) @Pattern(regexp = AgentPatterns.ARTIFACT_ID) String artifactId) {
         BinaryRuntimeResponse response = client.browserBinary(
                 "/api/v1/browser/tasks/" + taskId + "/artifacts/" + artifactId + "/content",
-                AgentController.identity());
+                AgentIdentityResolver.current());
         if (!response.isSuccess()) {
             return ResponseEntity.status(mapStatus(response.status())).build();
         }
@@ -74,8 +72,8 @@ public class BrowserArtifactController {
         return ResponseEntity.ok().headers(headers).body(response.body());
     }
 
-    private java.util.Optional<String> header(BinaryRuntimeResponse response, String name) {
-        return java.util.Optional.ofNullable(response.headers().get(name))
+    private Optional<String> header(BinaryRuntimeResponse response, String name) {
+        return Optional.ofNullable(response.headers().get(name))
                 .filter(values -> !values.isEmpty())
                 .map(List::getFirst)
                 .filter(value -> !value.contains("\r") && !value.contains("\n"));

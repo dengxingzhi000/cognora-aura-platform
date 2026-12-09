@@ -1,16 +1,16 @@
 package com.cognora.platform.agent.controller;
 
-import java.util.LinkedHashMap;
-import java.util.Map;
-
 import com.cognora.platform.agent.client.AgentRuntimeClient;
 import com.cognora.platform.agent.client.AgentRuntimeClient.RuntimeResponse;
 import com.cognora.platform.agent.dto.AgentIdentity;
 import com.cognora.platform.agent.dto.WritingAssistanceRequest;
+import com.cognora.platform.agent.identity.AgentIdentityResolver;
+import com.cognora.platform.agent.runtime.AgentPayloads;
 import com.cognora.platform.common.log.annotation.AuditLog;
 import com.cognora.platform.common.response.ApiResponse;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -21,30 +21,21 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/v1/agent")
+@RequiredArgsConstructor
 public class WritingAssistantController {
 
     private final AgentRuntimeClient client;
     private final ObjectMapper objectMapper;
-
-    public WritingAssistantController(AgentRuntimeClient client, ObjectMapper objectMapper) {
-        this.client = client;
-        this.objectMapper = objectMapper;
-    }
+    private final AgentPayloads payloads;
 
     @PostMapping("/writing-assistant")
     @PreAuthorize("hasAuthority('agent:writing:use')")
     @AuditLog(operation = "AI 辅助生成业务描述", businessType = "AGENT_WRITING", riskLevel = 1,
             recordParams = false, recordResult = false)
     public ResponseEntity<ApiResponse<Object>> generate(@Valid @RequestBody WritingAssistanceRequest request) {
-        AgentIdentity identity = AgentController.identity();
-        Map<String, Object> payload = new LinkedHashMap<>();
-        payload.put("scene", request.scene());
-        payload.put("action", request.action());
-        payload.put("content", request.content());
-        payload.put("context", request.context());
-        payload.put("max_length", request.maxLength());
-        payload.put("language", request.language());
-        RuntimeResponse response = client.enterprise("POST", "/writing-assistant", null, payload, identity);
+        AgentIdentity identity = AgentIdentityResolver.current();
+        RuntimeResponse response = client.enterprise("POST", "/writing-assistant", null,
+                payloads.writing(request), identity);
         if (response.isSuccess()) {
             String text = response.body().path("text").asText("");
             if (text.isBlank() || text.length() > request.maxLength()) {

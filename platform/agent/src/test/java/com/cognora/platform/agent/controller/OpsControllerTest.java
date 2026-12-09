@@ -1,5 +1,6 @@
 package com.cognora.platform.agent.controller;
 
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -41,7 +42,8 @@ class OpsControllerTest {
 
     @BeforeEach
     void setUp() {
-        mvc = MockMvcBuilders.standaloneSetup(new OpsController(client, objectMapper))
+        mvc = MockMvcBuilders.standaloneSetup(
+                        new OpsController(client, objectMapper, new com.cognora.platform.agent.runtime.AgentPayloads(objectMapper)))
                 .setControllerAdvice(new AgentExceptionHandler())
                 .build();
         TenantContextHolder.setTenantId(TENANT_ID);
@@ -112,5 +114,16 @@ class OpsControllerTest {
         mvc.perform(get("/api/v1/agent/ops/catalog"))
                 .andExpect(status().isBadGateway())
                 .andExpect(jsonPath("$.message").value("运维控制面暂时不可用"));
+    }
+
+    @Test
+    void contractErrorsKeepTheirRuntimeStatus() throws Exception {
+        for (int status : List.of(400, 404, 409, 413, 422, 429, 503)) {
+            when(client.enterprise(any(), any(), any(), any(), any()))
+                    .thenReturn(new RuntimeResponse(status, objectMapper.createObjectNode()));
+
+            mvc.perform(get("/api/v1/agent/ops/catalog"))
+                    .andExpect(status().is(status));
+        }
     }
 }

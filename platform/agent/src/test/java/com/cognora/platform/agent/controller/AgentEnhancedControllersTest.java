@@ -8,8 +8,12 @@ import java.util.UUID;
 import com.cognora.platform.agent.client.AgentRuntimeClient;
 import com.cognora.platform.agent.client.AgentRuntimeClient.BinaryRuntimeResponse;
 import com.cognora.platform.agent.client.AgentRuntimeClient.RuntimeResponse;
+import com.cognora.platform.agent.runtime.AgentPayloads;
+import com.cognora.platform.agent.runtime.AgentRuntimeOperations;
+import com.cognora.platform.agent.service.AgentCapabilityService;
 import com.cognora.platform.agent.task.AgentTaskCenter;
 import com.cognora.platform.agent.task.AgentTaskRecord;
+import com.cognora.platform.agent.task.AgentTaskTracker;
 import com.cognora.platform.common.tenant.TenantContextHolder;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.AfterEach;
@@ -30,6 +34,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -58,8 +63,12 @@ class AgentEnhancedControllersTest {
         when(provider.getIfAvailable()).thenReturn(taskCenter);
         mvc = MockMvcBuilders.standaloneSetup(
                         new AgentTaskController(provider, client, objectMapper),
-                        new AgentController(client, objectMapper, provider),
-                        new EnterpriseToolsController(client, objectMapper),
+                        new AgentController(client,
+                                new AgentRuntimeOperations(objectMapper),
+                                new AgentPayloads(objectMapper),
+                                new AgentCapabilityService(client, objectMapper),
+                                new AgentTaskTracker(provider, objectMapper)),
+                        new EnterpriseToolsController(client, new AgentRuntimeOperations(objectMapper)),
                         new BrowserArtifactController(client, objectMapper))
                 .setControllerAdvice(new com.cognora.platform.agent.exception.AgentExceptionHandler())
                 .build();
@@ -79,6 +88,33 @@ class AgentEnhancedControllersTest {
     }
 
     @Test
+    void failedChatResponseMarksTaskFailedInsteadOfCompleted() throws Exception {
+        when(taskCenter.start(any(), eq("ENTERPRISE"), eq("hello"), any())).thenReturn(task);
+        when(client.enterprise(eq("POST"), eq("/chat"), isNull(), any(), any()))
+                .thenReturn(new RuntimeResponse(500, objectMapper.readTree("{\"status\":\"done\"}")));
+
+        mvc.perform(post("/api/v1/agent/chat")
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"message\":\"hello\"}"))
+                .andExpect(status().isBadGateway());
+
+        verify(taskCenter).fail(eq(task), any());
+        verify(taskCenter, never()).complete(any(), any());
+    }
+
+    @Test
+    void failedAsyncChatResponseMarksTaskFailed() throws Exception {
+        when(taskCenter.start(any(), eq("ENTERPRISE"), eq("hello"), any())).thenReturn(task);
+        when(client.enterprise(eq("POST"), eq("/chat/async"), isNull(), any(), any()))
+                .thenReturn(new RuntimeResponse(503, objectMapper.createObjectNode()));
+
+        mvc.perform(post("/api/v1/agent/chat/async")
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"message\":\"hello\"}"))
+                .andExpect(status().isServiceUnavailable());
+
+        verify(taskCenter).fail(eq(task), any());
+    }
+
+    @Test
     void unifiedTaskListIsTenantScoped() throws Exception {
         when(taskCenter.list(TENANT_ID, null, null, 20, 0)).thenReturn(List.of(task));
         when(taskCenter.count(TENANT_ID, null, null)).thenReturn(1L);
@@ -86,8 +122,27 @@ class AgentEnhancedControllersTest {
         mvc.perform(get("/api/v1/agent/tasks"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.records[0].agentType").value("ENTERPRISE"))
-                .andExpect(jsonPath("$.data.records[0].approvalId").value("approval-1"));
+                .andExpect(jsonPath("$.data.records[0].approvalId").value("approval-1"))
+                .andExpect(jsonPath("$.data.records[0].runtime").doesNotExist());
         verify(taskCenter).syncBrowserTasks(any());
+    }
+
+    @Test
+    void workflowCatalogForwardsRuntimeSuccess() throws Exception {
+        when(client.enterprise(eq("GET"), eq("/workflows"), isNull(), isNull(), any()))
+                .thenReturn(new RuntimeResponse(200, objectMapper.createObjectNode().putArray("workflows")));
+
+        mvc.perform(get("/api/v1/agent/workflows"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void workflowCatalogPreservesRetryableRuntimeStatus() throws Exception {
+        when(client.enterprise(eq("GET"), eq("/workflows"), isNull(), isNull(), any()))
+                .thenReturn(new RuntimeResponse(503, objectMapper.createObjectNode()));
+
+        mvc.perform(get("/api/v1/agent/workflows"))
+                .andExpect(status().isServiceUnavailable());
     }
 
     @Test
