@@ -6,14 +6,14 @@
 
 ### A cloud-native supply chain backbone for high-concurrency commerce.
 
-**Twenty-six backend services. One laptop. Real distributed transactions,
+**Twenty-seven backend services. One laptop. Real distributed transactions,
 Redis-hot inventory, and a Next.js control tower.**
 
 [![Build](https://img.shields.io/github/actions/workflow/status/dengxingzhi000/cognora-aura-platform/maven-build.yml?branch=master&style=flat-square&logo=github&label=build)](https://github.com/dengxingzhi000/cognora-aura-platform/actions)
 [![Stars](https://img.shields.io/github/stars/dengxingzhi000/cognora-aura-platform?color=ffcb47&labelColor=black&style=flat-square&logo=github)](https://github.com/dengxingzhi000/cognora-aura-platform/stargazers)
 [![Forks](https://img.shields.io/github/forks/dengxingzhi000/cognora-aura-platform?color=8ae8ff&labelColor=black&style=flat-square&logo=github)](https://github.com/dengxingzhi000/cognora-aura-platform/network/members)
 [![Issues](https://img.shields.io/github/issues/dengxingzhi000/cognora-aura-platform?color=ff80eb&labelColor=black&style=flat-square&logo=github)](https://github.com/dengxingzhi000/cognora-aura-platform/issues)
-[![Services](https://img.shields.io/badge/services-26-blue?style=flat-square)](#modules)
+[![Services](https://img.shields.io/badge/services-27-blue?style=flat-square)](#modules)
 [![Java](https://img.shields.io/badge/Java-21-007396?logo=openjdk&logoColor=white&style=flat-square)](https://openjdk.org/)
 [![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.x-6DB33F?logo=springboot&logoColor=white&style=flat-square)](https://spring.io/projects/spring-boot)
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue?style=flat-square)](./LICENSE)
@@ -27,11 +27,11 @@ Redis-hot inventory, and a Next.js control tower.**
 </div>
 
 > [!NOTE]
-> Earlier revisions of this file listed three real port collisions (message ↔ approval on
+> Earlier revisions of this file listed real port collisions (message ↔ approval on
 > 8209, schema-registry ↔ platform-system on 8081, Grafana ↔ the Next.js dev server on
-> 3000). **All three are fixed in the config itself**, so nothing here needs a manual
-> override any more — see [Ports](#ports). `scripts/ci/check_port_conflicts.py` fails the
-> build if a new one is introduced.
+> 3000, and alertmanager ↔ Kafka on 9093). **All are fixed in the config itself**, so
+> nothing here needs a manual override any more — see [Modules](#modules).
+> `scripts/ci/check_port_conflicts.py` fails the build if a new one is introduced.
 
 ---
 
@@ -42,7 +42,7 @@ deployed independently:
 
 | Repository | Scope | Boundary |
 |------------|-------|----------|
-| [`cognora-aura-platform`](https://github.com/dengxingzhi000/cognora-aura-platform) | Java backend (this repo) | Gateway, auth, system and all business services, infra scripts, K8s/Helm |
+| [`cognora-aura-platform`](https://github.com/dengxingzhi000/cognora-aura-platform) | Java backend (this repo) | Gateway, auth, system, business services and the agent BFF, infra scripts, K8s/Helm |
 | [`cognora-aura-web`](https://github.com/dengxingzhi000/cognora-aura-web) | Next.js 16 control tower | Owns `src/`, UI, API clients; consumes this repo's gateway routes and OpenAPI documents |
 | [`cognora-enterprise-agent`](https://github.com/dengxingzhi000/cognora-enterprise-agent) | Enterprise agent runtime | Independent service; talks to the platform only over HTTP/Dubbo contracts |
 | [`cognora-browser-agent`](https://github.com/dengxingzhi000/cognora-browser-agent) | Browser automation | Independent runtime; no build-time dependency on this repo |
@@ -58,7 +58,7 @@ warehouses, carriers, and money across systems that cannot share a transaction.
 Getting that right under flash-sale traffic — and then proving it works — is the
 expensive part.
 
-Cognora Aura Platform is a working reference implementation. Twenty-six deployable backend
+Cognora Aura Platform is a working reference implementation. Twenty-seven deployable backend
 services behind an API gateway, with the patterns that actually carry load in
 production already wired in: Redis Lua for atomic stock deduction, Seata AT for
 cross-service consistency, `@Master`/`@Slave` read-write separation, enum-driven
@@ -91,7 +91,19 @@ credentials, or paid services are required. See
 
 ```bash
 docker-compose up -d
+
+# Optional profiles — build the service jars first (step 3)
+docker-compose --profile ecommerce up -d   # the 8 e-commerce services
+docker-compose --profile agent up -d --build   # agent BFF + runtimes (separate repos)
 ```
+
+> [!NOTE]
+> The default profile brings up infrastructure only (Nacos, PostgreSQL, Redis,
+> Kafka, RabbitMQ, Elasticsearch, Seata, XXL-Job, Sentinel, Prometheus/Grafana,
+> SkyWalking, PgBouncer, schema-registry and ClickHouse). The core Java services
+> run as local JVM processes — they are not compose services. The `ecommerce` and
+> `agent` profiles need a `.env` with `JWT_SECRET` (≥ 64 chars) and
+> `API_SECRET_INTERNAL_SERVICE` (≥ 32 chars); see `.env.example`.
 
 ### 2. Initialize databases
 
@@ -101,7 +113,20 @@ set PGPASSWORD=admin123 && cd scripts\db && init-all-databases.bat
 
 # Linux/Mac
 export PG_ADMIN_USER=admin PG_ADMIN_PASSWORD=admin123 && ./scripts/db/init-all-databases.sh
+
+# Optional: fixed-UUID demo data for the UI screens (idempotent)
+# Windows
+set PGPASSWORD=admin123 && cd scripts\db\seed && seed-all.bat
+# Linux/Mac
+export PGPASSWORD=admin123 && cd scripts/db/seed && ./seed-all.sh
 ```
+
+> [!WARNING]
+> On Windows, `init-all-databases.bat` does not apply `028_add_tenant_id_columns.sql`
+> to `db_order`, `db_inventory`, `db_warehouse`, `db_logistics`, `db_supplier` or
+> `db_audit`. The seed script adds `tenant_id`/`deleted` only to the tables it
+> touches; apply `028` by hand (or use the `.sh` under WSL/Git Bash) before starting
+> services, otherwise reads fail with `column "tenant_id" does not exist`.
 
 ### 3. Build
 
@@ -139,6 +164,9 @@ cd platform/system/service && mvn spring-boot:run
 cd platform/product/service && mvn spring-boot:run
 cd platform/inventory/service && mvn spring-boot:run
 cd scm/order/service && mvn spring-boot:run
+
+# Agent BFF (optional; expects the enterprise/browser runtimes on 8762/4320)
+cd platform/agent && mvn spring-boot:run
 ```
 
 ### 5. Frontend
@@ -175,9 +203,10 @@ Routes are locale-prefixed — `/{locale}/login`, `/{locale}/dashboard`, … whe
 | ------------------ | ----------------------------------------------------- |
 | Frontend           | http://localhost:3000                                 |
 | API Gateway        | http://localhost:8761                                 |
+| Agent BFF          | http://localhost:8217                                 |
 | Nacos Console      | http://localhost:8848/nacos                           |
 | Sentinel Dashboard | http://localhost:8858                                 |
-| XXL-Job Admin      | http://localhost:8088/xxl-job-admin                   |
+| XXL-Job Admin      | http://localhost:8088/                                |
 | Prometheus         | http://localhost:9090                                 |
 | Grafana            | http://localhost:13000                                |
 
@@ -196,6 +225,8 @@ setting anything. Override via your shell or a `.env` file — never commit one:
 | `REDIS_HOST` / `REDIS_PORT`         | `localhost` / `6379` | Redis host / port                                                           |
 | `REDIS_PASSWORD`                    | `changeme`           | Redis password                                                              |
 | `SEATA_SERVER_ADDR`                 | `127.0.0.1:8091`     | Seata server address                                                        |
+| `API_SECRET_INTERNAL_SERVICE`       | dev placeholder      | Shared HMAC secret (≥ 32 chars) for audit writes and internal service calls |
+| `API_SECRET_WEB_APP`                | empty                | Per-application signature secret for the web app                            |
 
 > [!WARNING]
 > **The checked-in credentials are placeholders.** `docker-compose.yml`, the Helm
@@ -208,17 +239,18 @@ setting anything. Override via your shell or a `.env` file — never commit one:
 
 | Icon | Feature                 | Description                                                                                   |
 | ---- | ----------------------- | --------------------------------------------------------------------------------------------- |
-| 🏗️   | **Microservices**       | 26 deployable services with API Gateway, service discovery, and config management             |
+| 🏗️   | **Microservices**       | 27 deployable services with API Gateway, service discovery, and config management             |
 | 🔐   | **Enterprise Security** | OAuth2 + JWT + WebAuthn passwordless auth, RBAC with fine-grained data scope control          |
 | 💰   | **Distributed Txn**     | Seata AT/TCC/Saga modes for cross-service data consistency                                    |
 | ⚡   | **High Performance**    | Redis Lua atomic stock deduction, read-write separation, partitioned tables                   |
 | 🔍   | **Full-Text Search**    | Elasticsearch-powered product search kept current by Debezium CDC (PostgreSQL WAL)           |
 | 🧠   | **Decision Engine**     | E-commerce decision matrix with intelligent pricing, inventory prediction, and A/B testing    |
+| 🤖   | **Agent Gateway**       | Authenticated, tenant-aware BFF for the enterprise and browser AI runtimes                    |
 | 📊   | **Observability**       | Sentinel circuit breaking, SkyWalking tracing, Prometheus metrics, Grafana dashboards         |
 | 🏢   | **Multi-Tenant**        | Tenant isolation with dynamic data source routing and configurable feature flags              |
 | 🖥️   | **Modern Frontend**     | Next.js 16 App Router, shadcn/ui + Ant Design 6 (migration in progress), Zustand, TanStack Query |
 | 📦   | **Domain-Driven**       | Clean CQRS separation, aggregate roots, domain events via Kafka/RabbitMQ                      |
-| ☸️   | **Cloud Native**        | Kubernetes manifests for core services, Helm charts, ArgoCD GitOps, canary deployments (auth) |
+| ☸️   | **Cloud Native**        | Kubernetes manifests for the core and e-commerce layers, Helm charts, ArgoCD GitOps, canary auth |
 
 ## Tech stack
 
@@ -228,7 +260,7 @@ setting anything. Override via your shell or a `.env` file — never commit one:
 | **Alibaba**    | Spring Cloud Alibaba 2025.1.0.0 (Nacos, Sentinel, Seata)                                         |
 | **Database**   | PostgreSQL, MyBatis-Plus 3.5.17                                                                   |
 | **Cache**      | Redis (distributed cache, Lua scripts for atomic operations)                                     |
-| **Search**     | Elasticsearch 8.11.4, Debezium (PostgreSQL WAL CDC)                                              |
+| **Search**     | Elasticsearch 9.5.5, Debezium (PostgreSQL WAL CDC)                                               |
 | **Messaging**  | Kafka (event streaming), RabbitMQ (reliable queue)                                               |
 | **RPC**        | Apache Dubbo 3.3.6 (internal service calls)                                                      |
 | **Scheduling** | XXL-Job 3.5.0 (distributed task scheduling)                                                      |
@@ -268,11 +300,19 @@ setting anything. Override via your shell or a `.env` file — never commit one:
    └─────────────────────────────────────────────────────────┘
 ```
 
-Each service owns its own PostgreSQL database (`db_order`, `db_inventory`,
-`db_product`, …). There are no cross-database joins anywhere in the codebase —
-cross-database reads go through the per-entity `*CrossDatabaseQueryService` CQRS
-classes, and any write spanning two databases is wrapped in `@GlobalTransactional`
-so Seata can roll it back.
+`platform-agent` (:8217) sits beside the core as the authenticated,
+tenant-aware BFF for the enterprise-agent and browser-agent runtimes. The gateway
+routes `/platform-agent/**` to it with the prefix stripped, and it exposes
+`/api/v1/agent/**`; it is not a Dubbo provider.
+
+Most services own their PostgreSQL database (`db_order`, `db_inventory`,
+`db_product`, …); the e-commerce layer reuses existing databases instead
+(`ecom-member` → `db_user`, `ecom-payment` → `db_finance`, `ecom-mall` and
+`ecom-order-center` → `db_order`, `ecom-fulfillment` → `db_warehouse`). There are
+no cross-database joins anywhere in the codebase — cross-database reads go
+through the per-entity `*CrossDatabaseQueryService` CQRS classes, and any write
+spanning two databases is wrapped in `@GlobalTransactional` so Seata can roll it
+back.
 
 ## What it covers
 
@@ -294,6 +334,7 @@ names the constraint that actually shapes the design, not just the config.
 | Analytics                 | ClickHouse OLAP with PostgreSQL metadata and Kafka ODS ingestion                              | `analytics` 8308 — ClickHouse 8123                                                                  |
 | Identity and access       | OAuth2 + JWT + WebAuthn passwordless, RBAC with row-level data scope                          | `auth` 8106, `system` 8081                                                                          |
 | Document lifecycle        | DOCX template rendering with an audit trail, byte storage proxied to the file service         | `document` 8213 → `file` 8214                                                                       |
+| AI agent operations       | Tenant/user/role resolution, permission checks and audit annotations, unified task history     | `platform-agent` 8217 — HMAC-SHA256-V3 calls to the private enterprise (8762) and browser (4320) runtimes |
 
 > [!NOTE]
 > The decision engine (`platform/common/decision-engine`, `platform/common/decision-matrix`)
@@ -303,12 +344,14 @@ names the constraint that actually shapes the design, not just the config.
 ## Modules
 
 > [!NOTE]
-> Ports in the **8201–8214** range form the supply-chain core; **8301–8308** is
-> the e-commerce layer. `platform-tenant` listens on **8212**; its per-database
-> routing flag is orthogonal to the HTTP port. Business services follow an **api / service split** — `api/`
-> holds the Dubbo RPC interfaces and DTOs, `service/` is the deployable Spring
-> Boot app. `platform-gateway`, `platform-auth`, `platform-system`, `lms-tms`
-> and everything under `platform/common` are flat, single modules.
+> Ports in the **8201–8215** range form the supply-chain core, with
+> `platform-agent` on **8217**; **8301–8308** is the e-commerce layer.
+> `platform-tenant` listens on **8212**; its per-database routing flag is
+> orthogonal to the HTTP port. Business services follow an **api / service split**
+> — `api/` holds the Dubbo RPC interfaces and DTOs, `service/` is the deployable
+> Spring Boot app. `platform-gateway`, `platform-auth`, `platform-system`,
+> `platform-agent`, `lms-tms` and everything under `platform/common` are flat,
+> single modules.
 
 | Module                          | Port   | Description                                                                                       |
 | ------------------------------- | ------ | ------------------------------------------------------------------------------------------------- |
@@ -316,6 +359,7 @@ names the constraint that actually shapes the design, not just the config.
 | `platform-gateway`              | 8761   | API Gateway — routing, rate limiting, cross-cutting concerns                                      |
 | `platform-auth`                 | 8106   | Authentication — OAuth2, JWT, WebAuthn passwordless login                                         |
 | `platform-system`               | 8081   | System management — users, roles, permissions, departments                                        |
+| `platform-agent`                | 8217   | Agent BFF — authenticated, tenant-aware gateway for the enterprise and browser agent runtimes      |
 | `platform-file`                 | 8214   | File service — upload, storage abstraction (S3/MinIO/local), virus scan                           |
 | `platform-product`              | 8201   | Product catalog — SPU/SKU, categories, brands, attributes                                         |
 | `platform-inventory`            | 8202   | Inventory — real-time stock, reservations, alerts, snapshots                                      |
@@ -339,7 +383,7 @@ names the constraint that actually shapes the design, not just the config.
 | `ecom-fulfillment`              | 8306   | Fulfillment — order fulfillment, shipping, delivery tracking                                      |
 | `ecom-search`                   | 8307   | Search — Elasticsearch-powered full-text product search                                           |
 | `ecom-analytics`                | 8308   | Analytics — ClickHouse OLAP + PostgreSQL metadata, Kafka ODS ingestion                            |
-| `platform-common`               | —      | Shared libraries — core, data, data-rw, cache, web, monitoring, integration, decision-*, security |
+| `platform-common`               | —      | Shared libraries — core, data, data-rw, data-rw-stub, cache, web, system-contract, monitoring, integration, decision-*, security |
 
 ### Project structure
 
@@ -355,6 +399,7 @@ cognora-aura-platform/
 │   │   ├── data-rw-stub/    # Stub variant for tests
 │   │   ├── cache/           # Caffeine + Redis, Lua script center, idempotency, locks
 │   │   ├── web/             # Web filters, REST clients, security config
+│   │   ├── system-contract/ # Shared system-domain contracts
 │   │   ├── monitoring/      # Sentinel circuit breaker
 │   │   ├── integration/     # Kafka / RabbitMQ messaging (JacksonJsonSerializer)
 │   │   ├── decision-matrix/ # Decision engine core types
@@ -363,6 +408,7 @@ cognora-aura-platform/
 │   ├── gateway/             # API Gateway (Spring Cloud Gateway, flat module)
 │   ├── auth/                # Authentication (OAuth2, JWT, WebAuthn — flat module)
 │   ├── system/              # System management (users, roles, permissions)
+│   ├── agent/               # Agent BFF (authenticated gateway for the AI runtimes)
 │   ├── file/                # File service (upload, storage abstraction, OCR)
 │   ├── product/             # Product catalog (api + service)
 │   ├── inventory/           # Inventory (api + service, Redis Lua hot path)
@@ -475,12 +521,12 @@ transition throws before a write is attempted.
 
 ## Kubernetes deployment
 
-> [!WARNING]
-> **The e-commerce layer is Docker Compose only.** Manifests in `deploy/k8s/`
-> cover the infrastructure, the platform layer and the supply-chain core.
-> `ecom-mall`, `ecom-member`, `ecom-promotion`, `ecom-payment`,
-> `ecom-order-center`, `ecom-fulfillment`, `ecom-search` and `ecom-analytics`
-> need manifests written before they can be deployed to a cluster.
+> [!NOTE]
+> The 8 `deploy/k8s/ecom-*.yaml` manifests now exist, but they are **generated**
+> by `scripts/gen_ecom_k8s_manifests.py` — regenerate instead of editing, and CI
+> runs `--check`. They have not been exercised against a real cluster; treat them
+> as a starting point. The enterprise-agent and browser-agent manifests are also
+> present, but their runtime images are owned by their own repositories.
 
 ```bash
 # Apply all K8s resources
@@ -492,6 +538,7 @@ kubectl apply -f deploy/k8s/secrets.yml
 kubectl apply -f deploy/k8s/platform-*.yaml
 kubectl apply -f deploy/k8s/scm-*.yaml
 kubectl apply -f deploy/k8s/lms-*.yaml
+kubectl apply -f deploy/k8s/ecom-*.yaml
 
 # Split manifests (Deployment and Service in separate files)
 kubectl apply -f deploy/k8s/*-deployment.yml
@@ -514,6 +561,7 @@ kubectl apply -f deploy/argocd/application.yaml
 | -------------------- | ------ | --------------------- |
 | `platform-gateway`   | 8761   | HPA-enabled           |
 | `platform-system`    | 8081   |                       |
+| `platform-agent`     | 8217   | Agent BFF             |
 | `platform-auth`      | 8106   | Plus canary deployment |
 | `platform-product`   | 8201   |                       |
 | `platform-inventory` | 8202   |                       |
@@ -530,6 +578,9 @@ kubectl apply -f deploy/argocd/application.yaml
 | `platform-tenant`    | 8212   |                       |
 | `platform-document`  | 8213   |                       |
 | `platform-file`      | 8214   |                       |
+
+`ecom-*` manifests (8) are generated; `platform-agent`, `enterprise-agent` and
+`browser-agent` ship split `-deployment.yml` / `-service.yml` pairs.
 
 ## Operations
 
@@ -563,6 +614,12 @@ export PG_ADMIN_USER=admin PG_ADMIN_PASSWORD=admin123 && ./scripts/db/init-all-d
 ```
 
 > [!NOTE]
+> In production these scripts are scheduled, not run by hand: the
+> `db-maintenance` compose service under the `maintenance` profile runs them in
+> loop mode, and `deploy/k8s/db-maintenance-cronjob.yml` ships the monthly
+> partition-creation and weekly drop/retention CronJobs.
+
+> [!NOTE]
 > **Partitioned tables can't use a plain UNIQUE constraint.** PostgreSQL
 > requires the partition key in every unique constraint — `ord_order(order_no,
 create_time)`, `inv_reservation(reservation_no, reserved_at)`,
@@ -579,8 +636,9 @@ mvn test -pl ../scm/order/service -f com.scm.parent/pom.xml
 # Single test
 mvn test -Dtest=OrderServiceTest -pl ../scm/order/service -f com.scm.parent/pom.xml
 
-# Full CI check (tests + JaCoCo coverage gates)
-mvn verify -Djacoco.skip=false -f com.scm.parent/pom.xml
+# Coverage gate for one module (thresholds come from scripts/ci/coverage-baseline.tsv)
+mvn verify -pl ../platform/gateway -f com.scm.parent/pom.xml \
+  -Djacoco.skip=false -Djacoco.line.minimum=0.718 -Djacoco.branch.minimum=0.549
 
 # Load tests (requires k6)
 k6 run scripts/loadtest/order-flow.js
@@ -591,9 +649,13 @@ cd cognora-aura-web && npm run test:e2e
 ```
 
 > [!NOTE]
-> **Coverage gates are off by default.** `jacoco.skip=true` is set in the parent
-> POM, so a plain `mvn verify` will not enforce the 70% line / 60% branch
-> thresholds. Pass `-Djacoco.skip=false` when you want them enforced.
+> **Coverage is gated by a per-module ratchet.** `jacoco.skip=true` is set in the
+> parent POM, so a plain `mvn verify` never runs JaCoCo. The `coverage-gate` CI job
+> reads `scripts/ci/coverage-baseline.tsv` and passes each module its own line and
+> branch minimum; a module's numbers may only go up. The long-term target is 70%
+> line / 60% branch — see [COVERAGE_GATE.md](./docs/development/COVERAGE_GATE.md).
+> Tests tagged `integration` are excluded by surefire by default and need
+> Docker/Testcontainers.
 
 ## FAQ
 
@@ -615,10 +677,11 @@ machines, and those paths are machine-specific.
 <details>
 <summary><strong>Why do several services want the same port?</strong></summary>
 
-They no longer do. Three collisions used to exist in the checked-in config —
+They no longer do. Four collisions used to exist in the checked-in config —
 `platform-message`/`platform-approval` on 8209, `schema-registry`/`platform-system`
-on 8081, and Grafana/the Next.js dev server on 3000 — and each was only
-discoverable by starting the second process. They are now resolved in the config:
+on 8081, Grafana/the Next.js dev server on 3000, and `alertmanager`/Kafka on 9093 —
+and each was only discoverable by starting the second process. They are now
+resolved in the config:
 
 | Was | Now |
 |---|---|
@@ -628,7 +691,7 @@ discoverable by starting the second process. They are now resolved in the config
 | `alertmanager` host 9093 = Kafka 9093 | alertmanager → host **9094** (container still 9093) |
 
 `python3 scripts/ci/check_port_conflicts.py` runs in CI and fails the build when a
-new collision is introduced, so this list should stay empty.
+new collision is introduced, so this table is history rather than a workaround.
 
 </details>
 
@@ -661,14 +724,31 @@ to `StatusMachineDubboService` in `platform-system`.
 </details>
 
 <details>
+<summary><strong>What is <code>platform-agent</code>?</strong></summary>
+
+`platform-agent` (:8217) is the single public Java entry point for the two AI agent
+runtimes. The gateway routes `/platform-agent/**` to it with the prefix stripped;
+it exposes `/api/v1/agent/**`, resolves tenant/user/role from the JWT, applies the
+endpoint permission catalog and audit annotations, and calls the private
+enterprise-agent (8762) and browser-agent (4320) runtimes with HMAC-SHA256-V3
+signatures. It also owns the `platform_agent_task` projection in `db_agent` for
+unified task/approval history. The runtimes themselves live in their own
+repositories.
+
+</details>
+
+<details>
 <summary><strong>Why did my pull request go red on tests?</strong></summary>
 
 Because pull requests run the real test suite. `.github/workflows/maven-build.yml`
 runs `mvn clean test-compile test` on PRs, so a failing unit test fails the
-required **Build and Test** check, and the same job additionally runs the frontend
-gates (`npm ci`, `typecheck`, `lint`, `test`, `build`). Push builds to
-`master`/`develop` run `mvn clean verify` plus a schema validation that fails if
-any listed table is missing a `tenant_id` column (14 databases).
+required **Build and Test** check. The same job also runs the OpenAPI snapshot
+drift check, the permission-annotation/catalog checks, the port-conflict check
+and the generated ecom K8s manifest check. Push builds to `master`/`develop` run
+`mvn clean verify` plus the schema validation that fails if any listed table is
+missing a `tenant_id` column (14 databases). The separate `coverage-gate` job
+enforces the per-module ratchet, and the frontend gates now live in the
+`cognora-aura-web` repository.
 
 Don't rely on a queued or cancelled run to catch a regression — run the suite
 locally first.
@@ -688,10 +768,14 @@ that depend on them.
 <details>
 <summary><strong>Where does each service store its data?</strong></summary>
 
-Each service owns a separate PostgreSQL database — `db_order`, `db_inventory`,
-`db_product`, `db_user`, and so on — routed by the `@DS` annotation and resolved
-from `TenantContextHolder`. There are no cross-database joins; cross-database
-reads go through the per-entity `*CrossDatabaseQueryService` CQRS classes.
+Most services own a separate PostgreSQL database — `db_order`, `db_inventory`,
+`db_product`, and so on. `platform-system` is the only service that routes between
+several of them with `@DS` (`db_user`, `db_org`, `db_permission`, …); the
+e-commerce services deliberately share databases (`ecom-member` → `db_user`,
+`ecom-payment` → `db_finance`, `ecom-mall`/`ecom-order-center` → `db_order`,
+`ecom-fulfillment` → `db_warehouse`), and `platform-agent` owns `db_agent`. There
+are no cross-database joins; cross-database reads go through the per-entity
+`*CrossDatabaseQueryService` CQRS classes.
 
 Every business table must carry a `tenant_id` column. This is enforced by CI
 (`scripts/db/ci_validate_tenant_id.sql`) across 14 databases, and the build
@@ -707,8 +791,9 @@ business services. A service started before `platform-system` will fail to resol
 permission lookups over Dubbo, and one started before Nacos is healthy will fail
 to register.
 
-After that, check that the port is actually free. Given the three known
-collisions above, a silent bind failure is the most common cause.
+After that, check that the port is actually free — a stale local process is the
+most common cause. `python3 scripts/ci/check_port_conflicts.py` validates the
+checked-in configuration, but it cannot see a process already holding the port.
 
 </details>
 
@@ -726,8 +811,10 @@ areas:
 - [Integration guides](./docs/guides/) — Seata AT, Seata TCC, XXL-Job, Elasticsearch
 - [Operations manual](./docs/operations/OPERATIONS_MANUAL.md) — deployment, monitoring, incident handling
 - [Runbooks](./docs/operations/runbooks/) — deployment rollback, database failover, Redis failover, incident response
+- [Coverage gate](./docs/development/COVERAGE_GATE.md) — per-module ratchet and how to raise a baseline
+- [Permission resolution contract](./docs/security/PERMISSION_RESOLUTION_CONTRACT.md) — fail-closed permission lookup
 - [Performance benchmarks](./docs/project-management/PERFORMANCE_BENCHMARK.md) — load targets and baselines
-- [Quick start](./QUICK_START.md) — the short version of the setup above
+- [Quick start](./QUICK_START.md) — short Chinese setup guide (partly stale; the steps above are authoritative)
 
 Report vulnerabilities through [SECURITY.md](./SECURITY.md).
 
