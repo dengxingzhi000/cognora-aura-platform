@@ -52,8 +52,7 @@ public class PermissionChecker {
         if (userId == null || permissionCode == null || permissionCode.isBlank()) {
             return false;
         }
-        Set<String> permissions = userPermissionsCache.get(userId,
-                k -> permissionQueryService.getUserPermissions(k));
+        Set<String> permissions = permissionsOf(userId);
         boolean has = permissions.contains(permissionCode);
         log.debug("hasPermission: userId={}, code={}, result={}", userId, permissionCode, has);
         return has;
@@ -63,8 +62,7 @@ public class PermissionChecker {
         if (userId == null || roleCode == null || roleCode.isBlank()) {
             return false;
         }
-        Set<String> roles = userRolesCache.get(userId,
-                k -> permissionQueryService.getUserRoles(k));
+        Set<String> roles = rolesOf(userId);
         boolean has = roles.contains(roleCode);
         log.debug("hasRole: userId={}, code={}, result={}", userId, roleCode, has);
         return has;
@@ -74,18 +72,22 @@ public class PermissionChecker {
         if (userId == null || permissionCodes == null || permissionCodes.isEmpty()) {
             return false;
         }
-        Set<String> userPermissions = userPermissionsCache.get(userId,
-                k -> permissionQueryService.getUserPermissions(k));
-        return permissionCodes.stream().anyMatch(userPermissions::contains);
+        return permissionCodes.stream().anyMatch(permissionsOf(userId)::contains);
     }
 
     public boolean hasAllPermissions(UUID userId, List<String> permissionCodes) {
         if (userId == null || permissionCodes == null || permissionCodes.isEmpty()) {
             return false;
         }
-        Set<String> userPermissions = userPermissionsCache.get(userId,
-                k -> permissionQueryService.getUserPermissions(k));
-        return userPermissions.containsAll(permissionCodes);
+        return permissionsOf(userId).containsAll(permissionCodes);
+    }
+
+    private Set<String> permissionsOf(UUID userId) {
+        return userPermissionsCache.get(userId, permissionQueryService::getUserPermissions);
+    }
+
+    private Set<String> rolesOf(UUID userId) {
+        return userRolesCache.get(userId, permissionQueryService::getUserRoles);
     }
 
     /**
