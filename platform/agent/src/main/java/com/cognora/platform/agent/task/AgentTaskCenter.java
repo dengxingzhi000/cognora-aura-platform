@@ -3,7 +3,6 @@ package com.cognora.platform.agent.task;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 
 import com.cognora.platform.agent.client.AgentRuntimeClient;
@@ -13,34 +12,30 @@ import com.cognora.platform.agent.exception.RuntimeCallException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import lombok.RequiredArgsConstructor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
 
 @Service
 @ConditionalOnProperty(prefix = "cognora.agent.task-center", name = "enabled", havingValue = "true", matchIfMissing = true)
+@RequiredArgsConstructor
 public class AgentTaskCenter {
 
-    private static final Set<String> TASK_TYPES = Set.of("ENTERPRISE", "WORKFLOW", "BROWSER");
-    private static final Set<String> TASK_STATUSES = Set.of(
-            "RUNNING", "PENDING", "WAITING_APPROVAL", "APPROVED", "COMPLETED", "FAILED", "CANCELLED");
+    private static final int TITLE_MAX_LENGTH = 240;
+    private static final int SUMMARY_MAX_LENGTH = 1000;
+    private static final int PAYLOAD_MAX_LENGTH = 100_000;
 
     private final AgentTaskStore store;
     private final AgentRuntimeClient client;
     private final ObjectMapper objectMapper;
-
-    public AgentTaskCenter(AgentTaskStore store, AgentRuntimeClient client, ObjectMapper objectMapper) {
-        this.store = store;
-        this.client = client;
-        this.objectMapper = objectMapper;
-    }
 
     public AgentTaskRecord start(AgentIdentity identity, String agentType, String title, JsonNode payload) {
         validateType(agentType);
         Instant now = Instant.now();
         String externalTaskId = UUID.randomUUID().toString();
         AgentTaskRecord task = new AgentTaskRecord(
-                UUID.randomUUID(), UUID.fromString(identity.tenantId()), UUID.fromString(identity.userId()),
-                agentType, externalTaskId, "RUNNING", truncate(title, 240), null, null,
+                UUID.randomUUID(), identity.tenantUuid(), identity.userUuid(),
+                agentType, externalTaskId, AgentTaskStatuses.RUNNING, truncate(title, TITLE_MAX_LENGTH), null, null,
                 payload == null ? objectNode() : payload, now, now);
         store.upsert(task);
         return task;
@@ -50,24 +45,24 @@ public class AgentTaskCenter {
         JsonNode body = response.body();
         JsonNode result = body.path("result");
         JsonNode outcome = result.isObject() ? result : body;
-        String status = normalizeStatus(outcome.path("status").asText(response.isSuccess() ? "COMPLETED" : "FAILED"));
+        String status = AgentTaskStatuses.normalize(outcome.path("status").asText(response.isSuccess() ? AgentTaskStatuses.COMPLETED : AgentTaskStatuses.FAILED));
         String approvalId = outcome.path("approval_id").asText(null);
         String summary = outcome.path("reply").asText(outcome.path("summary").asText(null));
         AgentTaskRecord updated = withUpdate(task, status, summary,
-                "WAITING_APPROVAL".equals(status) ? approvalId : null, boundedPayload(body));
+                AgentTaskStatuses.WAITING_APPROVAL.equals(status) ? approvalId : null, boundedPayload(body));
         store.upsert(updated);
         return updated;
     }
 
     public AgentTaskRecord fail(AgentTaskRecord task, String summary) {
-        AgentTaskRecord updated = withUpdate(task, "FAILED", truncate(summary, 1000), null,
-                objectMapper.createObjectNode().put("error", truncate(summary, 1000)));
+        AgentTaskRecord updated = withUpdate(task, AgentTaskStatuses.FAILED, truncate(summary, SUMMARY_MAX_LENGTH), null,
+                objectMapper.createObjectNode().put("error", truncate(summary, SUMMARY_MAX_LENGTH)));
         store.upsert(updated);
         return updated;
     }
 
     public AgentTaskRecord runtimeUnknown(AgentTaskRecord task) {
-        AgentTaskRecord updated = withUpdate(task, "RUNNING", "Runtime status unknown; refresh before retrying", null,
+        AgentTaskRecord updated = withUpdate(task, AgentTaskStatuses.RUNNING, "Runtime status unknown; refresh before retrying", null,
                 objectMapper.createObjectNode().put("syncStatus", "UNKNOWN"));
         store.upsert(updated);
         return updated;
@@ -77,7 +72,7 @@ public class AgentTaskCenter {
         if (runtimeTaskId == null || runtimeTaskId.isBlank()) {
             return;
         }
-        AgentTaskRecord task = findByExternalId(identity, "ENTERPRISE", externalTaskId);
+        AgentTaskRecord task = findByExternalId(identity, AgentTaskTypes.ENTERPRISE, externalTaskId);
         if (task == null) {
             return;
         }
@@ -105,32 +100,32 @@ public class AgentTaskCenter {
     }
 
     public void syncEnterpriseTasks(AgentIdentity identity) {
-        for (AgentTaskRecord task : store.listActiveEnterprise(UUID.fromString(identity.tenantId()), 20)) {
+        for (AgentTaskRecord task : store.listActiveEnterprise(identity.tenantUuid(), 20)) {
             refreshEnterprise(identity, task);
         }
     }
 
     public AgentTaskRecord findByExternalId(AgentIdentity identity, String agentType, String externalTaskId) {
-        return store.findByExternalId(UUID.fromString(identity.tenantId()), agentType, externalTaskId);
+        return store.findByExternalId(identity.tenantUuid(), agentType, externalTaskId);
     }
 
     public AgentTaskRecord updateEnterprise(AgentIdentity identity, String externalTaskId, String status,
                                             String summary, String approvalId, JsonNode payload) {
-        AgentTaskRecord task = store.findByExternalId(UUID.fromString(identity.tenantId()), "ENTERPRISE", externalTaskId);
+        AgentTaskRecord task = store.findByExternalId(identity.tenantUuid(), AgentTaskTypes.ENTERPRISE, externalTaskId);
         if (task == null) {
             return null;
         }
-        AgentTaskRecord updated = updateAndStore(task, normalizeStatus(status), summary, approvalId, payload);
+        AgentTaskRecord updated = updateAndStore(task, AgentTaskStatuses.normalize(status), summary, approvalId, payload);
         return updated;
     }
 
     public AgentTaskRecord updateEnterpriseDecision(AgentIdentity identity, String approvalId, String status,
                                                     JsonNode payload) {
-        AgentTaskRecord task = store.findByApprovalId(UUID.fromString(identity.tenantId()), approvalId);
+        AgentTaskRecord task = store.findByApprovalId(identity.tenantUuid(), approvalId);
         if (task == null) {
             return null;
         }
-        return updateAndStore(task, normalizeStatus(status), null, null, payload);
+        return updateAndStore(task, AgentTaskStatuses.normalize(status), null, null, payload);
     }
 
     public void recordBrowserTask(AgentIdentity identity, JsonNode summary) {
@@ -138,18 +133,18 @@ public class AgentTaskCenter {
         if (externalTaskId == null || externalTaskId.isBlank()) {
             return;
         }
-        AgentTaskRecord existing = store.findByExternalId(UUID.fromString(identity.tenantId()), "BROWSER", externalTaskId);
-        String status = normalizeStatus(summary.path("status").asText("PENDING"));
+        AgentTaskRecord existing = store.findByExternalId(identity.tenantUuid(), AgentTaskTypes.BROWSER, externalTaskId);
+        String status = AgentTaskStatuses.normalize(summary.path("status").asText(AgentTaskStatuses.PENDING));
         JsonNode target = summary.path("target");
         String baseTitle = existing == null ? "Browser task" : existing.title().split(" \\· ", 2)[0];
         String title = summary.path("taskType").asText(baseTitle)
                 + (target.path("system").asText("").isBlank() ? "" : " · " + target.path("system").asText());
         JsonNode error = summary.path("error");
-        String summaryText = error.isMissingNode() || error.isNull() ? null : truncate(error.toString(), 1000);
+        String summaryText = error.isMissingNode() || error.isNull() ? null : truncate(error.toString(), SUMMARY_MAX_LENGTH);
         String approvalId = summary.path("pendingApproval").isObject() ? externalTaskId : null;
         AgentTaskRecord task = existing == null
-                ? new AgentTaskRecord(UUID.randomUUID(), UUID.fromString(identity.tenantId()), UUID.fromString(identity.userId()),
-                        "BROWSER", externalTaskId, status, truncate(title, 240), summaryText, approvalId,
+                ? new AgentTaskRecord(UUID.randomUUID(), identity.tenantUuid(), identity.userUuid(),
+                        AgentTaskTypes.BROWSER, externalTaskId, status, truncate(title, TITLE_MAX_LENGTH), summaryText, approvalId,
                         summary, Instant.now(), Instant.now())
                 : withUpdate(existing, status, summaryText, approvalId, summary);
         store.upsert(task);
@@ -195,13 +190,13 @@ public class AgentTaskCenter {
         if (!"approve".equals(decision) && !"reject".equals(decision)) {
             throw new IllegalArgumentException("decision must be approve or reject");
         }
-        if (!"WAITING_APPROVAL".equals(task.status()) || task.approvalId() == null) {
+        if (!AgentTaskStatuses.WAITING_APPROVAL.equals(task.status()) || task.approvalId() == null) {
             throw new IllegalStateException("task is not waiting for approval");
         }
         if (task.userId().toString().equals(identity.userId())) {
             throw new IllegalStateException("self approval is not allowed");
         }
-        if ("BROWSER".equals(task.agentType())) {
+        if (AgentTaskTypes.BROWSER.equals(task.agentType())) {
             String action = "approve".equals(decision) ? "approve" : "reject";
             RuntimeResponse response = client.browser("POST",
                     "/api/v1/browser/tasks/" + task.externalTaskId() + "/" + action,
@@ -213,7 +208,7 @@ public class AgentTaskCenter {
                 return updateAndStore(task, task.status(), "Decision queued for the task owner",
                         task.approvalId(), response.body());
             }
-            String status = "approve".equals(decision) ? "RUNNING" : "CANCELLED";
+            String status = "approve".equals(decision) ? AgentTaskStatuses.RUNNING : AgentTaskStatuses.CANCELLED;
             return updateAndStore(task, status, null, null, response.body());
         }
 
@@ -224,13 +219,13 @@ public class AgentTaskCenter {
             throw new IllegalStateException("enterprise runtime rejected the decision");
         }
         if ("reject".equals(decision)) {
-            return updateAndStore(task, "CANCELLED", "Approval rejected", null, decided.body());
+            return updateAndStore(task, AgentTaskStatuses.CANCELLED, "Approval rejected", null, decided.body());
         }
-        return updateAndStore(task, "APPROVED", "Approval recorded; resume required", null, decided.body());
+        return updateAndStore(task, AgentTaskStatuses.APPROVED, "Approval recorded; resume required", null, decided.body());
     }
 
     public AgentTaskRecord resume(AgentIdentity identity, AgentTaskRecord task) {
-        if (!"APPROVED".equals(task.status()) || !"ENTERPRISE".equals(task.agentType())) {
+        if (!AgentTaskStatuses.APPROVED.equals(task.status()) || !AgentTaskTypes.ENTERPRISE.equals(task.agentType())) {
             throw new IllegalStateException("task is not approved for resume");
         }
         if (!task.userId().toString().equals(identity.userId())) {
@@ -242,7 +237,7 @@ public class AgentTaskCenter {
     }
 
     public AgentTaskRecord cancel(AgentIdentity identity, AgentTaskRecord task) {
-        if (!"BROWSER".equals(task.agentType())) {
+        if (!AgentTaskTypes.BROWSER.equals(task.agentType())) {
             throw new IllegalStateException("only browser tasks support cancellation");
         }
         RuntimeResponse response = client.browser("POST", "/api/v1/browser/tasks/" + task.externalTaskId() + "/cancel",
@@ -254,7 +249,7 @@ public class AgentTaskCenter {
             return updateAndStore(task, task.status(), "Cancellation queued for the task owner",
                     task.approvalId(), response.body());
         }
-        return updateAndStore(task, "CANCELLED", "Task cancelled", null, response.body());
+        return updateAndStore(task, AgentTaskStatuses.CANCELLED, "Task cancelled", null, response.body());
     }
 
     private AgentTaskRecord updateAndStore(AgentTaskRecord task, String status, String summary,
@@ -276,24 +271,14 @@ public class AgentTaskCenter {
                 storedPayload, task.createdAt(), Instant.now());
     }
 
-    private String normalizeStatus(String value) {
-        String status = value == null ? "" : value.trim().toUpperCase();
-        return switch (status) {
-            case "DONE", "SUCCEEDED", "OK" -> "COMPLETED";
-            case "PAUSED", "AWAITING_APPROVAL" -> "WAITING_APPROVAL";
-            case "QUEUED" -> "PENDING";
-            default -> TASK_STATUSES.contains(status) ? status : "FAILED";
-        };
-    }
-
     private void validateType(String agentType) {
-        if (agentType != null && !agentType.isBlank() && !TASK_TYPES.contains(agentType)) {
+        if (agentType != null && !agentType.isBlank() && !AgentTaskTypes.ALL.contains(agentType)) {
             throw new IllegalArgumentException("Unsupported agent type");
         }
     }
 
     private void validateStatus(String status) {
-        if (status != null && !status.isBlank() && !TASK_STATUSES.contains(status)) {
+        if (status != null && !status.isBlank() && !AgentTaskStatuses.ALL.contains(status)) {
             throw new IllegalArgumentException("Unsupported task status");
         }
     }
@@ -307,10 +292,10 @@ public class AgentTaskCenter {
             return objectNode();
         }
         String json = payload.toString();
-        if (json.length() <= 100_000) {
+        if (json.length() <= PAYLOAD_MAX_LENGTH) {
             return payload;
         }
-        return objectMapper.createObjectNode().put("truncated", true).put("preview", json.substring(0, 100_000));
+        return objectMapper.createObjectNode().put("truncated", true).put("preview", json.substring(0, PAYLOAD_MAX_LENGTH));
     }
 
     private String truncate(String value, int maxLength) {

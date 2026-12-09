@@ -165,10 +165,10 @@ public class AgentTaskStore {
 
     private int statusRank(String status) {
         return switch (status) {
-            case "RUNNING", "PENDING" -> 1;
-            case "WAITING_APPROVAL" -> 2;
-            case "APPROVED" -> 3;
-            case "COMPLETED", "FAILED", "CANCELLED" -> 4;
+            case AgentTaskStatuses.RUNNING, AgentTaskStatuses.PENDING -> 1;
+            case AgentTaskStatuses.WAITING_APPROVAL -> 2;
+            case AgentTaskStatuses.APPROVED -> 3;
+            case AgentTaskStatuses.COMPLETED, AgentTaskStatuses.FAILED, AgentTaskStatuses.CANCELLED -> 4;
             default -> 0;
         };
     }
