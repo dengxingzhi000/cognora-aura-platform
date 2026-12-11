@@ -1,10 +1,10 @@
 package com.cognora.platform.common.cache;
 
 import com.cognora.platform.common.tenant.TenantContextHolder;
+import lombok.NonNull;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.interceptor.KeyGenerator;
 import org.springframework.cache.interceptor.SimpleKeyGenerator;
-import org.springframework.lang.NonNull;
 
 import java.lang.reflect.Method;
 import java.util.UUID;
@@ -24,7 +24,7 @@ public class TenantAwareCacheKeyGenerator implements KeyGenerator {
 
     @NonNull
     @Override
-    public Object generate(@NonNull Object target, @NonNull Method method, @NonNull Object... params) {
+    public Object generate(@NonNull Object target,@NonNull Method method, Object... params) {
         UUID tenantId = TenantContextHolder.getTenantId();
         String baseKey = SimpleKeyGenerator.generateKey(params).toString();
 

@@ -88,7 +88,6 @@ public class LuaScriptRegistry {
      * @return the RedisScript instance
      * @throws IllegalArgumentException if script not found
      */
-    @SuppressWarnings("unchecked")
     public <T> RedisScript<T> get(String name, Class<T> resultType) {
         RedisScript<?> script = scripts.get(name);
         if (script == null) {
