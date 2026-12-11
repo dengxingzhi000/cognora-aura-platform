@@ -387,6 +387,37 @@ but the e-commerce layer **shares** databases instead of owning one:
 (there is no `db_member`/`db_payment`/`db_mall`), so seeding or altering one of
 those DBs touches several services.
 
+### E-commerce admin endpoints and their permission rules
+
+The 23 `ecom/*` tables that had no Java code until this round now have
+entity/mapper/service/controller CRUD: seller shops + product display + review
+replies + favorites + browsing history (mall), bundles/tiered pricing/
+recommendation log/A/B tests (promotion), channel config + reconciliation
+(payment), order payment/logistics/state history/event/split (order-center),
+3PL/dropship/routing rules (fulfillment).
+
+- `ApiAccessControlProperties` exempts whole prefixes — `/api/v1/mall/cart/**`,
+  `/api/v1/mall/reviews/**`, `/api/v1/members/**`, `/api/v1/promotions/**`,
+  `/api/v1/payments/*` and `/api/v1/search/products/**`. **Endpoints under those
+  prefixes must not carry `@PreAuthorize`**: `scripts/ci/check_permission_annotation_drift.py`
+  reports it as an error. Promotion admin endpoints therefore only keep
+  `@AuditLog` and rely on the login session, same as `CouponController`.
+- Payment channel config and reconciliation live at `/api/v1/payment-channels`
+  and `/api/v1/payment-reconciliations`, **not** under `/api/v1/payments`:
+  that prefix is exempt and a 3-segment template there (`/payments/{id}/status`)
+  overlaps `/payments/channels/{id}`, so the runtime candidate permission sets
+  would collide.
+- New endpoints are registered in `scripts/db/seed/036_ecom_admin_permissions.sql`
+  (one permission code per `(api_path, http_method)`, unique code names per path —
+  `hasAnyAuthority` is only needed where catalog rows genuinely overlap).
+  After adding/renaming a controller run
+  `python scripts/tools/permission_annotation_map.py` so the committed
+  `docs/superpowers/specs/2026-11-12-permission-mapping.json` stays in sync.
+- Demo data: `scripts/db/seed/037`–`042` write member/mall/promotion/payment/
+  order-center/fulfillment rows with fixed IDs and a delete-then-insert pattern.
+  `oc_order` is partitioned by `created_at`, so `041` creates the surrounding
+  monthly partitions before inserting.
+
 ### Read-write separation
 
 `@Master` / `@Slave` live in `platform/common/data-rw`

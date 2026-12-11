@@ -117,6 +117,12 @@ export PGPASSWORD=admin123 && cd scripts/db/seed && ./seed-all.sh
 > 启动服务前请手工应用 `028`（或在 WSL/Git Bash 下使用 `.sh`），否则读取会报
 > `column "tenant_id" does not exist`。
 
+> [!NOTE]
+> seed 目录里 `037`–`042` 是电商层演示数据（会员、商城、营销、支付、订单中心、履约），
+> 按服务实际使用的库分别写入 `db_user` / `db_order` / `db_promotion` / `db_finance` /
+> `db_warehouse`；`036_ecom_admin_permissions.sql` 登记电商管理端端点的权限码。
+> 六个脚本都使用固定 ID 与「先删后插」，可重复执行。
+
 ### 3. 构建
 
 ```bash

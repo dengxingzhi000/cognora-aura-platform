@@ -28,6 +28,31 @@ node scripts/api/fetch-openapi.mjs <host> --out docs/api
 | scm-document | 8213 | 13 | 22 | [scm-document.md](scm-document.md) | [openapi-scm-document.json](openapi-scm-document.json) |
 | scm-file | 8214 | 8 | 12 | [scm-file.md](scm-file.md) | [openapi-scm-file.json](openapi-scm-file.json) |
 
+## 电商层（ecom-*）
+
+电商层 8 个服务的接口清单目前是**手写维护**的，见 [ecom-platform.md](ecom-platform.md)：
+
+| 服务 | 端口 | 数据库 | 说明 |
+|------|------|--------|------|
+| ecom-member | 8302 | db_user | 会员、地址、积分、标签 |
+| ecom-mall | 8301 | db_order | 购物车、卖家/店铺、展示位、评价与回复、收藏、足迹 |
+| ecom-promotion | 8303 | db_promotion | 券、秒杀、拼团、套餐、阶梯价、推荐日志、A/B 实验 |
+| ecom-payment | 8304 | db_finance | 支付单、退款、渠道配置、对账 |
+| ecom-order-center | 8305 | db_order | 统一订单、支付记录、物流、状态流转、事件、拆单 |
+| ecom-fulfillment | 8306 | db_warehouse | 履约单、轨迹、3PL、代销、路由规则 |
+| ecom-search | 8307 | —（Elasticsearch） | 商品检索与索引 |
+| ecom-analytics | 8308 | db_analytics + ClickHouse | 元数据、治理、受控查询 |
+
+这些服务的 `openapi-ecom-*.json` 尚未入库——需要服务实际启动后抓取：
+
+```bash
+# 依次对 8301..8308 执行（服务无须网关注册，直连 /api/public/v3/api-docs）
+node scripts/api/fetch-openapi.mjs 192.168.0.132:8301 --out docs/api
+```
+
+抓取后按上表把文件命名为 `openapi-ecom-<name>.json` 并在本页登记。
+
+
 ## 网关路由
 
 网关 (`:8761`) 只为 `auth` / `system` / `common` 配置了显式路由 (`StripPrefix=1`)，
@@ -50,6 +75,14 @@ node scripts/api/fetch-openapi.mjs <host> --out docs/api
 /scm-tenant/**               -> scm-tenant   (:8212)
 /scm-document/api/v1/**      -> scm-document (:8213)
 /scm-file/**                 -> scm-file     (:8214)
+/ecom-mall/api/v1/**         -> ecom-mall        (:8301)
+/ecom-member/api/v1/**       -> ecom-member      (:8302)
+/ecom-promotion/api/v1/**    -> ecom-promotion   (:8303)
+/ecom-payment/api/v1/**      -> ecom-payment     (:8304)
+/ecom-order-center/api/v1/** -> ecom-order-center(:8305)
+/ecom-fulfillment/api/v1/**  -> ecom-fulfillment (:8306)
+/ecom-search/api/v1/**       -> ecom-search      (:8307)
+/ecom-analytics/api/v1/**    -> ecom-analytics   (:8308)
 ```
 
 ## 生成 TypeScript 客户端
