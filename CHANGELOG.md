@@ -5,6 +5,18 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.4.3] - 2026-12-11
+
+### Fixed
+
+- Authentication and approval services sanitise every log argument through
+  `LogUtils.sanitizeForLog` instead of replacing CR/LF inline, so a crafted
+  user name, device id or approval comment can no longer forge a log line.
+- The Redis Lua script cache narrows its wildcard-typed entry to the requested
+  result type and fails fast when the cached script was built for another
+  result type, instead of deferring a `ClassCastException` to script
+  execution.
+
 ## [2.3.1] - 2026-11-27
 
 ### Fixed
