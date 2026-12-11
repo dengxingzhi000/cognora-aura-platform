@@ -490,6 +490,214 @@
           "exemptReason": null
         },
         {
+          "file": "ecom/fulfillment/service/src/main/java/com/cognora/ecom/fulfillment/controller/ThreePlController.java",
+          "class": "ThreePlController",
+          "javaMethod": "createConfig",
+          "httpMethod": "POST",
+          "path": "/api/v1/fulfillments/3pl/configs",
+          "code": "fulfillment:3pl:create-config",
+          "codes": [
+            "fulfillment:3pl:create-config"
+          ],
+          "exempt": false,
+          "exemptReason": null
+        },
+        {
+          "file": "ecom/fulfillment/service/src/main/java/com/cognora/ecom/fulfillment/controller/ThreePlController.java",
+          "class": "ThreePlController",
+          "javaMethod": "pageConfigs",
+          "httpMethod": "GET",
+          "path": "/api/v1/fulfillments/3pl/configs/page",
+          "code": "fulfillment:3pl:page-configs",
+          "codes": [
+            "fulfillment:3pl:page-configs"
+          ],
+          "exempt": false,
+          "exemptReason": null
+        },
+        {
+          "file": "ecom/fulfillment/service/src/main/java/com/cognora/ecom/fulfillment/controller/ThreePlController.java",
+          "class": "ThreePlController",
+          "javaMethod": "removeConfig",
+          "httpMethod": "DELETE",
+          "path": "/api/v1/fulfillments/3pl/configs/{id}",
+          "code": "fulfillment:3pl:delete-config",
+          "codes": [
+            "fulfillment:3pl:delete-config"
+          ],
+          "exempt": false,
+          "exemptReason": null
+        },
+        {
+          "file": "ecom/fulfillment/service/src/main/java/com/cognora/ecom/fulfillment/controller/ThreePlController.java",
+          "class": "ThreePlController",
+          "javaMethod": "updateConfig",
+          "httpMethod": "PUT",
+          "path": "/api/v1/fulfillments/3pl/configs/{id}",
+          "code": "fulfillment:3pl:update-config",
+          "codes": [
+            "fulfillment:3pl:update-config"
+          ],
+          "exempt": false,
+          "exemptReason": null
+        },
+        {
+          "file": "ecom/fulfillment/service/src/main/java/com/cognora/ecom/fulfillment/controller/ThreePlController.java",
+          "class": "ThreePlController",
+          "javaMethod": "createOrder",
+          "httpMethod": "POST",
+          "path": "/api/v1/fulfillments/3pl/orders",
+          "code": "fulfillment:3pl:create-order",
+          "codes": [
+            "fulfillment:3pl:create-order"
+          ],
+          "exempt": false,
+          "exemptReason": null
+        },
+        {
+          "file": "ecom/fulfillment/service/src/main/java/com/cognora/ecom/fulfillment/controller/ThreePlController.java",
+          "class": "ThreePlController",
+          "javaMethod": "pageOrders",
+          "httpMethod": "GET",
+          "path": "/api/v1/fulfillments/3pl/orders/page",
+          "code": "fulfillment:3pl:page-orders",
+          "codes": [
+            "fulfillment:3pl:page-orders"
+          ],
+          "exempt": false,
+          "exemptReason": null
+        },
+        {
+          "file": "ecom/fulfillment/service/src/main/java/com/cognora/ecom/fulfillment/controller/ThreePlController.java",
+          "class": "ThreePlController",
+          "javaMethod": "removeOrder",
+          "httpMethod": "DELETE",
+          "path": "/api/v1/fulfillments/3pl/orders/{id}",
+          "code": "fulfillment:3pl:delete-order",
+          "codes": [
+            "fulfillment:3pl:delete-order"
+          ],
+          "exempt": false,
+          "exemptReason": null
+        },
+        {
+          "file": "ecom/fulfillment/service/src/main/java/com/cognora/ecom/fulfillment/controller/ThreePlController.java",
+          "class": "ThreePlController",
+          "javaMethod": "updateOrder",
+          "httpMethod": "PUT",
+          "path": "/api/v1/fulfillments/3pl/orders/{id}",
+          "code": "fulfillment:3pl:update-order",
+          "codes": [
+            "fulfillment:3pl:update-order"
+          ],
+          "exempt": false,
+          "exemptReason": null
+        },
+        {
+          "file": "ecom/fulfillment/service/src/main/java/com/cognora/ecom/fulfillment/controller/DropshipController.java",
+          "class": "DropshipController",
+          "javaMethod": "createConfig",
+          "httpMethod": "POST",
+          "path": "/api/v1/fulfillments/dropship/configs",
+          "code": "fulfillment:dropship:create-config",
+          "codes": [
+            "fulfillment:dropship:create-config"
+          ],
+          "exempt": false,
+          "exemptReason": null
+        },
+        {
+          "file": "ecom/fulfillment/service/src/main/java/com/cognora/ecom/fulfillment/controller/DropshipController.java",
+          "class": "DropshipController",
+          "javaMethod": "pageConfigs",
+          "httpMethod": "GET",
+          "path": "/api/v1/fulfillments/dropship/configs/page",
+          "code": "fulfillment:dropship:page-configs",
+          "codes": [
+            "fulfillment:dropship:page-configs"
+          ],
+          "exempt": false,
+          "exemptReason": null
+        },
+        {
+          "file": "ecom/fulfillment/service/src/main/java/com/cognora/ecom/fulfillment/controller/DropshipController.java",
+          "class": "DropshipController",
+          "javaMethod": "removeConfig",
+          "httpMethod": "DELETE",
+          "path": "/api/v1/fulfillments/dropship/configs/{id}",
+          "code": "fulfillment:dropship:delete-config",
+          "codes": [
+            "fulfillment:dropship:delete-config"
+          ],
+          "exempt": false,
+          "exemptReason": null
+        },
+        {
+          "file": "ecom/fulfillment/service/src/main/java/com/cognora/ecom/fulfillment/controller/DropshipController.java",
+          "class": "DropshipController",
+          "javaMethod": "updateConfig",
+          "httpMethod": "PUT",
+          "path": "/api/v1/fulfillments/dropship/configs/{id}",
+          "code": "fulfillment:dropship:update-config",
+          "codes": [
+            "fulfillment:dropship:update-config"
+          ],
+          "exempt": false,
+          "exemptReason": null
+        },
+        {
+          "file": "ecom/fulfillment/service/src/main/java/com/cognora/ecom/fulfillment/controller/DropshipController.java",
+          "class": "DropshipController",
+          "javaMethod": "createOrder",
+          "httpMethod": "POST",
+          "path": "/api/v1/fulfillments/dropship/orders",
+          "code": "fulfillment:dropship:create-order",
+          "codes": [
+            "fulfillment:dropship:create-order"
+          ],
+          "exempt": false,
+          "exemptReason": null
+        },
+        {
+          "file": "ecom/fulfillment/service/src/main/java/com/cognora/ecom/fulfillment/controller/DropshipController.java",
+          "class": "DropshipController",
+          "javaMethod": "pageOrders",
+          "httpMethod": "GET",
+          "path": "/api/v1/fulfillments/dropship/orders/page",
+          "code": "fulfillment:dropship:page-orders",
+          "codes": [
+            "fulfillment:dropship:page-orders"
+          ],
+          "exempt": false,
+          "exemptReason": null
+        },
+        {
+          "file": "ecom/fulfillment/service/src/main/java/com/cognora/ecom/fulfillment/controller/DropshipController.java",
+          "class": "DropshipController",
+          "javaMethod": "removeOrder",
+          "httpMethod": "DELETE",
+          "path": "/api/v1/fulfillments/dropship/orders/{id}",
+          "code": "fulfillment:dropship:delete-order",
+          "codes": [
+            "fulfillment:dropship:delete-order"
+          ],
+          "exempt": false,
+          "exemptReason": null
+        },
+        {
+          "file": "ecom/fulfillment/service/src/main/java/com/cognora/ecom/fulfillment/controller/DropshipController.java",
+          "class": "DropshipController",
+          "javaMethod": "updateOrder",
+          "httpMethod": "PUT",
+          "path": "/api/v1/fulfillments/dropship/orders/{id}",
+          "code": "fulfillment:dropship:update-order",
+          "codes": [
+            "fulfillment:dropship:update-order"
+          ],
+          "exempt": false,
+          "exemptReason": null
+        },
+        {
           "file": "ecom/fulfillment/service/src/main/java/com/cognora/ecom/fulfillment/controller/FulfillmentController.java",
           "class": "FulfillmentController",
           "javaMethod": "page",
@@ -499,6 +707,84 @@
           "codes": [
             "fulfillment:fulfillment:get-fulfillment",
             "fulfillment:fulfillment:page"
+          ],
+          "exempt": false,
+          "exemptReason": null
+        },
+        {
+          "file": "ecom/fulfillment/service/src/main/java/com/cognora/ecom/fulfillment/controller/RoutingRuleController.java",
+          "class": "RoutingRuleController",
+          "javaMethod": "create",
+          "httpMethod": "POST",
+          "path": "/api/v1/fulfillments/routing-rules",
+          "code": "fulfillment:routing:create",
+          "codes": [
+            "fulfillment:routing:create"
+          ],
+          "exempt": false,
+          "exemptReason": null
+        },
+        {
+          "file": "ecom/fulfillment/service/src/main/java/com/cognora/ecom/fulfillment/controller/RoutingRuleController.java",
+          "class": "RoutingRuleController",
+          "javaMethod": "active",
+          "httpMethod": "GET",
+          "path": "/api/v1/fulfillments/routing-rules/active",
+          "code": "fulfillment:routing:list-active",
+          "codes": [
+            "fulfillment:routing:list-active"
+          ],
+          "exempt": false,
+          "exemptReason": null
+        },
+        {
+          "file": "ecom/fulfillment/service/src/main/java/com/cognora/ecom/fulfillment/controller/RoutingRuleController.java",
+          "class": "RoutingRuleController",
+          "javaMethod": "page",
+          "httpMethod": "GET",
+          "path": "/api/v1/fulfillments/routing-rules/page",
+          "code": "fulfillment:routing:page",
+          "codes": [
+            "fulfillment:routing:page"
+          ],
+          "exempt": false,
+          "exemptReason": null
+        },
+        {
+          "file": "ecom/fulfillment/service/src/main/java/com/cognora/ecom/fulfillment/controller/RoutingRuleController.java",
+          "class": "RoutingRuleController",
+          "javaMethod": "resolve",
+          "httpMethod": "POST",
+          "path": "/api/v1/fulfillments/routing-rules/resolve",
+          "code": "fulfillment:routing:resolve",
+          "codes": [
+            "fulfillment:routing:resolve"
+          ],
+          "exempt": false,
+          "exemptReason": null
+        },
+        {
+          "file": "ecom/fulfillment/service/src/main/java/com/cognora/ecom/fulfillment/controller/RoutingRuleController.java",
+          "class": "RoutingRuleController",
+          "javaMethod": "delete",
+          "httpMethod": "DELETE",
+          "path": "/api/v1/fulfillments/routing-rules/{id}",
+          "code": "fulfillment:routing:delete",
+          "codes": [
+            "fulfillment:routing:delete"
+          ],
+          "exempt": false,
+          "exemptReason": null
+        },
+        {
+          "file": "ecom/fulfillment/service/src/main/java/com/cognora/ecom/fulfillment/controller/RoutingRuleController.java",
+          "class": "RoutingRuleController",
+          "javaMethod": "update",
+          "httpMethod": "PUT",
+          "path": "/api/v1/fulfillments/routing-rules/{id}",
+          "code": "fulfillment:routing:update",
+          "codes": [
+            "fulfillment:routing:update"
           ],
           "exempt": false,
           "exemptReason": null
@@ -696,6 +982,146 @@
           "exemptReason": "exemptPaths"
         },
         {
+          "file": "ecom/mall/service/src/main/java/com/cognora/ecom/mall/controller/FavoriteController.java",
+          "class": "FavoriteController",
+          "javaMethod": "page",
+          "httpMethod": "GET",
+          "path": "/api/v1/mall/favorites/page",
+          "code": null,
+          "codes": [],
+          "exempt": true,
+          "exemptReason": "exemptPaths"
+        },
+        {
+          "file": "ecom/mall/service/src/main/java/com/cognora/ecom/mall/controller/FavoriteController.java",
+          "class": "FavoriteController",
+          "javaMethod": "toggle",
+          "httpMethod": "POST",
+          "path": "/api/v1/mall/favorites/toggle/{productId}",
+          "code": null,
+          "codes": [],
+          "exempt": true,
+          "exemptReason": "exemptPaths"
+        },
+        {
+          "file": "ecom/mall/service/src/main/java/com/cognora/ecom/mall/controller/FavoriteController.java",
+          "class": "FavoriteController",
+          "javaMethod": "remove",
+          "httpMethod": "DELETE",
+          "path": "/api/v1/mall/favorites/{productId}",
+          "code": null,
+          "codes": [],
+          "exempt": true,
+          "exemptReason": "exemptPaths"
+        },
+        {
+          "file": "ecom/mall/service/src/main/java/com/cognora/ecom/mall/controller/FavoriteController.java",
+          "class": "FavoriteController",
+          "javaMethod": "status",
+          "httpMethod": "GET",
+          "path": "/api/v1/mall/favorites/{productId}/status",
+          "code": null,
+          "codes": [],
+          "exempt": true,
+          "exemptReason": "exemptPaths"
+        },
+        {
+          "file": "ecom/mall/service/src/main/java/com/cognora/ecom/mall/controller/BrowsingHistoryController.java",
+          "class": "BrowsingHistoryController",
+          "javaMethod": "clear",
+          "httpMethod": "DELETE",
+          "path": "/api/v1/mall/history",
+          "code": null,
+          "codes": [],
+          "exempt": true,
+          "exemptReason": "exemptPaths"
+        },
+        {
+          "file": "ecom/mall/service/src/main/java/com/cognora/ecom/mall/controller/BrowsingHistoryController.java",
+          "class": "BrowsingHistoryController",
+          "javaMethod": "record",
+          "httpMethod": "POST",
+          "path": "/api/v1/mall/history",
+          "code": null,
+          "codes": [],
+          "exempt": true,
+          "exemptReason": "exemptPaths"
+        },
+        {
+          "file": "ecom/mall/service/src/main/java/com/cognora/ecom/mall/controller/BrowsingHistoryController.java",
+          "class": "BrowsingHistoryController",
+          "javaMethod": "page",
+          "httpMethod": "GET",
+          "path": "/api/v1/mall/history/page",
+          "code": null,
+          "codes": [],
+          "exempt": true,
+          "exemptReason": "exemptPaths"
+        },
+        {
+          "file": "ecom/mall/service/src/main/java/com/cognora/ecom/mall/controller/ProductDisplayController.java",
+          "class": "ProductDisplayController",
+          "javaMethod": "upsert",
+          "httpMethod": "POST",
+          "path": "/api/v1/mall/product-display",
+          "code": "mall:display:upsert",
+          "codes": [
+            "mall:display:upsert"
+          ],
+          "exempt": false,
+          "exemptReason": null
+        },
+        {
+          "file": "ecom/mall/service/src/main/java/com/cognora/ecom/mall/controller/ProductDisplayController.java",
+          "class": "ProductDisplayController",
+          "javaMethod": "page",
+          "httpMethod": "GET",
+          "path": "/api/v1/mall/product-display/page",
+          "code": "mall:display:page",
+          "codes": [
+            "mall:display:page"
+          ],
+          "exempt": false,
+          "exemptReason": null
+        },
+        {
+          "file": "ecom/mall/service/src/main/java/com/cognora/ecom/mall/controller/ProductDisplayController.java",
+          "class": "ProductDisplayController",
+          "javaMethod": "getByProduct",
+          "httpMethod": "GET",
+          "path": "/api/v1/mall/product-display/product/{productId}",
+          "code": null,
+          "codes": [],
+          "exempt": true,
+          "exemptReason": "exemptPaths"
+        },
+        {
+          "file": "ecom/mall/service/src/main/java/com/cognora/ecom/mall/controller/ProductDisplayController.java",
+          "class": "ProductDisplayController",
+          "javaMethod": "refreshStats",
+          "httpMethod": "POST",
+          "path": "/api/v1/mall/product-display/stats/{productId}",
+          "code": "mall:display:refresh-stats",
+          "codes": [
+            "mall:display:refresh-stats"
+          ],
+          "exempt": false,
+          "exemptReason": null
+        },
+        {
+          "file": "ecom/mall/service/src/main/java/com/cognora/ecom/mall/controller/ProductDisplayController.java",
+          "class": "ProductDisplayController",
+          "javaMethod": "delete",
+          "httpMethod": "DELETE",
+          "path": "/api/v1/mall/product-display/{id}",
+          "code": "mall:display:delete",
+          "codes": [
+            "mall:display:delete"
+          ],
+          "exempt": false,
+          "exemptReason": null
+        },
+        {
           "file": "ecom/mall/service/src/main/java/com/cognora/ecom/mall/controller/ReviewController.java",
           "class": "ReviewController",
           "javaMethod": "listReviews",
@@ -729,6 +1155,39 @@
           "exemptReason": "exemptPaths"
         },
         {
+          "file": "ecom/mall/service/src/main/java/com/cognora/ecom/mall/controller/ReviewReplyController.java",
+          "class": "ReviewReplyController",
+          "javaMethod": "list",
+          "httpMethod": "GET",
+          "path": "/api/v1/mall/reviews/{reviewId}/replies",
+          "code": null,
+          "codes": [],
+          "exempt": true,
+          "exemptReason": "exemptPaths"
+        },
+        {
+          "file": "ecom/mall/service/src/main/java/com/cognora/ecom/mall/controller/ReviewReplyController.java",
+          "class": "ReviewReplyController",
+          "javaMethod": "add",
+          "httpMethod": "POST",
+          "path": "/api/v1/mall/reviews/{reviewId}/replies",
+          "code": null,
+          "codes": [],
+          "exempt": true,
+          "exemptReason": "exemptPaths"
+        },
+        {
+          "file": "ecom/mall/service/src/main/java/com/cognora/ecom/mall/controller/ReviewReplyController.java",
+          "class": "ReviewReplyController",
+          "javaMethod": "delete",
+          "httpMethod": "DELETE",
+          "path": "/api/v1/mall/reviews/{reviewId}/replies/{replyId}",
+          "code": null,
+          "codes": [],
+          "exempt": true,
+          "exemptReason": "exemptPaths"
+        },
+        {
           "file": "ecom/mall/service/src/main/java/com/cognora/ecom/mall/controller/SellerController.java",
           "class": "SellerController",
           "javaMethod": "registerSeller",
@@ -750,6 +1209,84 @@
           "code": "mall:seller:view",
           "codes": [
             "mall:seller:view"
+          ],
+          "exempt": false,
+          "exemptReason": null
+        },
+        {
+          "file": "ecom/mall/service/src/main/java/com/cognora/ecom/mall/controller/SellerShopController.java",
+          "class": "SellerShopController",
+          "javaMethod": "create",
+          "httpMethod": "POST",
+          "path": "/api/v1/mall/shops",
+          "code": "mall:shop:create",
+          "codes": [
+            "mall:shop:create"
+          ],
+          "exempt": false,
+          "exemptReason": null
+        },
+        {
+          "file": "ecom/mall/service/src/main/java/com/cognora/ecom/mall/controller/SellerShopController.java",
+          "class": "SellerShopController",
+          "javaMethod": "get",
+          "httpMethod": "GET",
+          "path": "/api/v1/mall/shops/detail/{id}",
+          "code": "mall:shop:view",
+          "codes": [
+            "mall:shop:view"
+          ],
+          "exempt": false,
+          "exemptReason": null
+        },
+        {
+          "file": "ecom/mall/service/src/main/java/com/cognora/ecom/mall/controller/SellerShopController.java",
+          "class": "SellerShopController",
+          "javaMethod": "page",
+          "httpMethod": "GET",
+          "path": "/api/v1/mall/shops/page",
+          "code": "mall:shop:page",
+          "codes": [
+            "mall:shop:page"
+          ],
+          "exempt": false,
+          "exemptReason": null
+        },
+        {
+          "file": "ecom/mall/service/src/main/java/com/cognora/ecom/mall/controller/SellerShopController.java",
+          "class": "SellerShopController",
+          "javaMethod": "listBySeller",
+          "httpMethod": "GET",
+          "path": "/api/v1/mall/shops/seller/{sellerId}",
+          "code": "mall:shop:list-by-seller",
+          "codes": [
+            "mall:shop:list-by-seller"
+          ],
+          "exempt": false,
+          "exemptReason": null
+        },
+        {
+          "file": "ecom/mall/service/src/main/java/com/cognora/ecom/mall/controller/SellerShopController.java",
+          "class": "SellerShopController",
+          "javaMethod": "delete",
+          "httpMethod": "DELETE",
+          "path": "/api/v1/mall/shops/{id}",
+          "code": "mall:shop:delete",
+          "codes": [
+            "mall:shop:delete"
+          ],
+          "exempt": false,
+          "exemptReason": null
+        },
+        {
+          "file": "ecom/mall/service/src/main/java/com/cognora/ecom/mall/controller/SellerShopController.java",
+          "class": "SellerShopController",
+          "javaMethod": "update",
+          "httpMethod": "PUT",
+          "path": "/api/v1/mall/shops/{id}",
+          "code": "mall:shop:update",
+          "codes": [
+            "mall:shop:update"
           ],
           "exempt": false,
           "exemptReason": null
@@ -940,6 +1477,19 @@
           "exemptReason": null
         },
         {
+          "file": "ecom/order-center/service/src/main/java/com/cognora/ecom/ordercenter/controller/OrderSubResourceController.java",
+          "class": "OrderSubResourceController",
+          "javaMethod": "pageEvents",
+          "httpMethod": "GET",
+          "path": "/api/v1/orders/events/page",
+          "code": "order-center:event:page",
+          "codes": [
+            "order-center:event:page"
+          ],
+          "exempt": false,
+          "exemptReason": null
+        },
+        {
           "file": "ecom/order-center/service/src/main/java/com/cognora/ecom/ordercenter/controller/OrderCenterController.java",
           "class": "OrderCenterController",
           "javaMethod": "page",
@@ -950,6 +1500,19 @@
             "order-center:order:get-order",
             "order-center:order:page",
             "order:order:view"
+          ],
+          "exempt": false,
+          "exemptReason": null
+        },
+        {
+          "file": "ecom/order-center/service/src/main/java/com/cognora/ecom/ordercenter/controller/OrderSubResourceController.java",
+          "class": "OrderSubResourceController",
+          "javaMethod": "pageSplits",
+          "httpMethod": "GET",
+          "path": "/api/v1/orders/splits/page",
+          "code": "order-center:split:page",
+          "codes": [
+            "order-center:split:page"
           ],
           "exempt": false,
           "exemptReason": null
@@ -1009,6 +1572,84 @@
           "exemptReason": null
         },
         {
+          "file": "ecom/order-center/service/src/main/java/com/cognora/ecom/ordercenter/controller/OrderSubResourceController.java",
+          "class": "OrderSubResourceController",
+          "javaMethod": "listEvents",
+          "httpMethod": "GET",
+          "path": "/api/v1/orders/{orderNo}/events",
+          "code": "order-center:event:list",
+          "codes": [
+            "order-center:event:list"
+          ],
+          "exempt": false,
+          "exemptReason": null
+        },
+        {
+          "file": "ecom/order-center/service/src/main/java/com/cognora/ecom/ordercenter/controller/OrderSubResourceController.java",
+          "class": "OrderSubResourceController",
+          "javaMethod": "appendEvent",
+          "httpMethod": "POST",
+          "path": "/api/v1/orders/{orderNo}/events",
+          "code": "order-center:event:append",
+          "codes": [
+            "order-center:event:append"
+          ],
+          "exempt": false,
+          "exemptReason": null
+        },
+        {
+          "file": "ecom/order-center/service/src/main/java/com/cognora/ecom/ordercenter/controller/OrderSubResourceController.java",
+          "class": "OrderSubResourceController",
+          "javaMethod": "listHistory",
+          "httpMethod": "GET",
+          "path": "/api/v1/orders/{orderNo}/history",
+          "code": "order-center:history:list",
+          "codes": [
+            "order-center:history:list"
+          ],
+          "exempt": false,
+          "exemptReason": null
+        },
+        {
+          "file": "ecom/order-center/service/src/main/java/com/cognora/ecom/ordercenter/controller/OrderSubResourceController.java",
+          "class": "OrderSubResourceController",
+          "javaMethod": "appendHistory",
+          "httpMethod": "POST",
+          "path": "/api/v1/orders/{orderNo}/history",
+          "code": "order-center:history:append",
+          "codes": [
+            "order-center:history:append"
+          ],
+          "exempt": false,
+          "exemptReason": null
+        },
+        {
+          "file": "ecom/order-center/service/src/main/java/com/cognora/ecom/ordercenter/controller/OrderSubResourceController.java",
+          "class": "OrderSubResourceController",
+          "javaMethod": "listLogistics",
+          "httpMethod": "GET",
+          "path": "/api/v1/orders/{orderNo}/logistics",
+          "code": "order-center:logistics:list",
+          "codes": [
+            "order-center:logistics:list"
+          ],
+          "exempt": false,
+          "exemptReason": null
+        },
+        {
+          "file": "ecom/order-center/service/src/main/java/com/cognora/ecom/ordercenter/controller/OrderSubResourceController.java",
+          "class": "OrderSubResourceController",
+          "javaMethod": "recordLogistics",
+          "httpMethod": "POST",
+          "path": "/api/v1/orders/{orderNo}/logistics",
+          "code": "order-center:logistics:record",
+          "codes": [
+            "order-center:logistics:record"
+          ],
+          "exempt": false,
+          "exemptReason": null
+        },
+        {
           "file": "ecom/order-center/service/src/main/java/com/cognora/ecom/ordercenter/controller/OrderCenterController.java",
           "class": "OrderCenterController",
           "javaMethod": "applyVerifiedPayment",
@@ -1018,6 +1659,32 @@
           "codes": [],
           "exempt": true,
           "exemptReason": "internalSignaturePaths"
+        },
+        {
+          "file": "ecom/order-center/service/src/main/java/com/cognora/ecom/ordercenter/controller/OrderSubResourceController.java",
+          "class": "OrderSubResourceController",
+          "javaMethod": "listPayments",
+          "httpMethod": "GET",
+          "path": "/api/v1/orders/{orderNo}/payments",
+          "code": "order-center:payment:list",
+          "codes": [
+            "order-center:payment:list"
+          ],
+          "exempt": false,
+          "exemptReason": null
+        },
+        {
+          "file": "ecom/order-center/service/src/main/java/com/cognora/ecom/ordercenter/controller/OrderSubResourceController.java",
+          "class": "OrderSubResourceController",
+          "javaMethod": "recordPayment",
+          "httpMethod": "POST",
+          "path": "/api/v1/orders/{orderNo}/payments",
+          "code": "order-center:payment:record",
+          "codes": [
+            "order-center:payment:record"
+          ],
+          "exempt": false,
+          "exemptReason": null
         },
         {
           "file": "ecom/order-center/service/src/main/java/com/cognora/ecom/ordercenter/controller/OrderCenterController.java",
@@ -1031,11 +1698,154 @@
           ],
           "exempt": false,
           "exemptReason": null
+        },
+        {
+          "file": "ecom/order-center/service/src/main/java/com/cognora/ecom/ordercenter/controller/OrderSubResourceController.java",
+          "class": "OrderSubResourceController",
+          "javaMethod": "listSplits",
+          "httpMethod": "GET",
+          "path": "/api/v1/orders/{orderNo}/splits",
+          "code": "order-center:split:list",
+          "codes": [
+            "order-center:split:list"
+          ],
+          "exempt": false,
+          "exemptReason": null
+        },
+        {
+          "file": "ecom/order-center/service/src/main/java/com/cognora/ecom/ordercenter/controller/OrderSubResourceController.java",
+          "class": "OrderSubResourceController",
+          "javaMethod": "createSplit",
+          "httpMethod": "POST",
+          "path": "/api/v1/orders/{orderNo}/splits",
+          "code": "order-center:split:create",
+          "codes": [
+            "order-center:split:create"
+          ],
+          "exempt": false,
+          "exemptReason": null
         }
       ]
     },
     "ecom/payment/service": {
       "endpoints": [
+        {
+          "file": "ecom/payment/service/src/main/java/com/cognora/ecom/payment/controller/ChannelConfigController.java",
+          "class": "ChannelConfigController",
+          "javaMethod": "create",
+          "httpMethod": "POST",
+          "path": "/api/v1/payment-channels",
+          "code": "payment:channel:create",
+          "codes": [
+            "payment:channel:create"
+          ],
+          "exempt": false,
+          "exemptReason": null
+        },
+        {
+          "file": "ecom/payment/service/src/main/java/com/cognora/ecom/payment/controller/ChannelConfigController.java",
+          "class": "ChannelConfigController",
+          "javaMethod": "get",
+          "httpMethod": "GET",
+          "path": "/api/v1/payment-channels/detail/{id}",
+          "code": "payment:channel:view",
+          "codes": [
+            "payment:channel:view"
+          ],
+          "exempt": false,
+          "exemptReason": null
+        },
+        {
+          "file": "ecom/payment/service/src/main/java/com/cognora/ecom/payment/controller/ChannelConfigController.java",
+          "class": "ChannelConfigController",
+          "javaMethod": "page",
+          "httpMethod": "GET",
+          "path": "/api/v1/payment-channels/page",
+          "code": "payment:channel:page",
+          "codes": [
+            "payment:channel:page"
+          ],
+          "exempt": false,
+          "exemptReason": null
+        },
+        {
+          "file": "ecom/payment/service/src/main/java/com/cognora/ecom/payment/controller/ChannelConfigController.java",
+          "class": "ChannelConfigController",
+          "javaMethod": "delete",
+          "httpMethod": "DELETE",
+          "path": "/api/v1/payment-channels/{id}",
+          "code": "payment:channel:delete",
+          "codes": [
+            "payment:channel:delete"
+          ],
+          "exempt": false,
+          "exemptReason": null
+        },
+        {
+          "file": "ecom/payment/service/src/main/java/com/cognora/ecom/payment/controller/ChannelConfigController.java",
+          "class": "ChannelConfigController",
+          "javaMethod": "update",
+          "httpMethod": "PUT",
+          "path": "/api/v1/payment-channels/{id}",
+          "code": "payment:channel:update",
+          "codes": [
+            "payment:channel:update"
+          ],
+          "exempt": false,
+          "exemptReason": null
+        },
+        {
+          "file": "ecom/payment/service/src/main/java/com/cognora/ecom/payment/controller/ReconciliationController.java",
+          "class": "ReconciliationController",
+          "javaMethod": "save",
+          "httpMethod": "POST",
+          "path": "/api/v1/payment-reconciliations",
+          "code": "payment:reconciliation:create",
+          "codes": [
+            "payment:reconciliation:create"
+          ],
+          "exempt": false,
+          "exemptReason": null
+        },
+        {
+          "file": "ecom/payment/service/src/main/java/com/cognora/ecom/payment/controller/ReconciliationController.java",
+          "class": "ReconciliationController",
+          "javaMethod": "listByDate",
+          "httpMethod": "GET",
+          "path": "/api/v1/payment-reconciliations/date/{reconDate}",
+          "code": "payment:reconciliation:list-by-date",
+          "codes": [
+            "payment:reconciliation:list-by-date"
+          ],
+          "exempt": false,
+          "exemptReason": null
+        },
+        {
+          "file": "ecom/payment/service/src/main/java/com/cognora/ecom/payment/controller/ReconciliationController.java",
+          "class": "ReconciliationController",
+          "javaMethod": "page",
+          "httpMethod": "GET",
+          "path": "/api/v1/payment-reconciliations/page",
+          "code": "payment:reconciliation:page",
+          "codes": [
+            "payment:reconciliation:page"
+          ],
+          "exempt": false,
+          "exemptReason": null
+        },
+        {
+          "file": "ecom/payment/service/src/main/java/com/cognora/ecom/payment/controller/ReconciliationController.java",
+          "class": "ReconciliationController",
+          "javaMethod": "delete",
+          "httpMethod": "DELETE",
+          "path": "/api/v1/payment-reconciliations/{id}",
+          "code": "payment:reconciliation:delete",
+          "codes": [
+            "payment:reconciliation:delete"
+          ],
+          "exempt": false,
+          "exemptReason": null
+        },
         {
           "file": "ecom/payment/service/src/main/java/com/cognora/ecom/payment/controller/PaymentController.java",
           "class": "PaymentController",
@@ -1176,6 +1986,138 @@
     "ecom/promotion/service": {
       "endpoints": [
         {
+          "file": "ecom/promotion/service/src/main/java/com/cognora/ecom/promotion/controller/AbTestController.java",
+          "class": "AbTestController",
+          "javaMethod": "create",
+          "httpMethod": "POST",
+          "path": "/api/v1/promotions/ab-tests",
+          "code": null,
+          "codes": [],
+          "exempt": true,
+          "exemptReason": "exemptPaths"
+        },
+        {
+          "file": "ecom/promotion/service/src/main/java/com/cognora/ecom/promotion/controller/AbTestController.java",
+          "class": "AbTestController",
+          "javaMethod": "page",
+          "httpMethod": "GET",
+          "path": "/api/v1/promotions/ab-tests/page",
+          "code": null,
+          "codes": [],
+          "exempt": true,
+          "exemptReason": "exemptPaths"
+        },
+        {
+          "file": "ecom/promotion/service/src/main/java/com/cognora/ecom/promotion/controller/AbTestController.java",
+          "class": "AbTestController",
+          "javaMethod": "update",
+          "httpMethod": "PUT",
+          "path": "/api/v1/promotions/ab-tests/{id}",
+          "code": null,
+          "codes": [],
+          "exempt": true,
+          "exemptReason": "exemptPaths"
+        },
+        {
+          "file": "ecom/promotion/service/src/main/java/com/cognora/ecom/promotion/controller/AbTestController.java",
+          "class": "AbTestController",
+          "javaMethod": "assign",
+          "httpMethod": "POST",
+          "path": "/api/v1/promotions/ab-tests/{id}/assign",
+          "code": null,
+          "codes": [],
+          "exempt": true,
+          "exemptReason": "exemptPaths"
+        },
+        {
+          "file": "ecom/promotion/service/src/main/java/com/cognora/ecom/promotion/controller/AbTestController.java",
+          "class": "AbTestController",
+          "javaMethod": "getAssignment",
+          "httpMethod": "GET",
+          "path": "/api/v1/promotions/ab-tests/{id}/assignments/{userId}",
+          "code": null,
+          "codes": [],
+          "exempt": true,
+          "exemptReason": "exemptPaths"
+        },
+        {
+          "file": "ecom/promotion/service/src/main/java/com/cognora/ecom/promotion/controller/AbTestController.java",
+          "class": "AbTestController",
+          "javaMethod": "updateStatus",
+          "httpMethod": "PUT",
+          "path": "/api/v1/promotions/ab-tests/{id}/status",
+          "code": null,
+          "codes": [],
+          "exempt": true,
+          "exemptReason": "exemptPaths"
+        },
+        {
+          "file": "ecom/promotion/service/src/main/java/com/cognora/ecom/promotion/controller/BundleController.java",
+          "class": "BundleController",
+          "javaMethod": "create",
+          "httpMethod": "POST",
+          "path": "/api/v1/promotions/bundles",
+          "code": null,
+          "codes": [],
+          "exempt": true,
+          "exemptReason": "exemptPaths"
+        },
+        {
+          "file": "ecom/promotion/service/src/main/java/com/cognora/ecom/promotion/controller/BundleController.java",
+          "class": "BundleController",
+          "javaMethod": "page",
+          "httpMethod": "GET",
+          "path": "/api/v1/promotions/bundles/page",
+          "code": null,
+          "codes": [],
+          "exempt": true,
+          "exemptReason": "exemptPaths"
+        },
+        {
+          "file": "ecom/promotion/service/src/main/java/com/cognora/ecom/promotion/controller/BundleController.java",
+          "class": "BundleController",
+          "javaMethod": "delete",
+          "httpMethod": "DELETE",
+          "path": "/api/v1/promotions/bundles/{id}",
+          "code": null,
+          "codes": [],
+          "exempt": true,
+          "exemptReason": "exemptPaths"
+        },
+        {
+          "file": "ecom/promotion/service/src/main/java/com/cognora/ecom/promotion/controller/BundleController.java",
+          "class": "BundleController",
+          "javaMethod": "update",
+          "httpMethod": "PUT",
+          "path": "/api/v1/promotions/bundles/{id}",
+          "code": null,
+          "codes": [],
+          "exempt": true,
+          "exemptReason": "exemptPaths"
+        },
+        {
+          "file": "ecom/promotion/service/src/main/java/com/cognora/ecom/promotion/controller/BundleController.java",
+          "class": "BundleController",
+          "javaMethod": "items",
+          "httpMethod": "GET",
+          "path": "/api/v1/promotions/bundles/{id}/items",
+          "code": null,
+          "codes": [],
+          "exempt": true,
+          "exemptReason": "exemptPaths"
+        },
+        {
+          "file": "ecom/promotion/service/src/main/java/com/cognora/ecom/promotion/controller/BundleController.java",
+          "class": "BundleController",
+          "javaMethod": "replaceItems",
+          "httpMethod": "PUT",
+          "path": "/api/v1/promotions/bundles/{id}/items",
+          "code": null,
+          "codes": [],
+          "exempt": true,
+          "exemptReason": "exemptPaths"
+        },
+        {
           "file": "ecom/promotion/service/src/main/java/com/cognora/ecom/promotion/controller/CouponController.java",
           "class": "CouponController",
           "javaMethod": "issueCoupon",
@@ -1306,6 +2248,116 @@
           "javaMethod": "listMembers",
           "httpMethod": "GET",
           "path": "/api/v1/promotions/groups/{groupBuyId}/members",
+          "code": null,
+          "codes": [],
+          "exempt": true,
+          "exemptReason": "exemptPaths"
+        },
+        {
+          "file": "ecom/promotion/service/src/main/java/com/cognora/ecom/promotion/controller/RecommendationController.java",
+          "class": "RecommendationController",
+          "javaMethod": "log",
+          "httpMethod": "POST",
+          "path": "/api/v1/promotions/recommendations",
+          "code": null,
+          "codes": [],
+          "exempt": true,
+          "exemptReason": "exemptPaths"
+        },
+        {
+          "file": "ecom/promotion/service/src/main/java/com/cognora/ecom/promotion/controller/RecommendationController.java",
+          "class": "RecommendationController",
+          "javaMethod": "page",
+          "httpMethod": "GET",
+          "path": "/api/v1/promotions/recommendations/page",
+          "code": null,
+          "codes": [],
+          "exempt": true,
+          "exemptReason": "exemptPaths"
+        },
+        {
+          "file": "ecom/promotion/service/src/main/java/com/cognora/ecom/promotion/controller/RecommendationController.java",
+          "class": "RecommendationController",
+          "javaMethod": "top",
+          "httpMethod": "GET",
+          "path": "/api/v1/promotions/recommendations/top",
+          "code": null,
+          "codes": [],
+          "exempt": true,
+          "exemptReason": "exemptPaths"
+        },
+        {
+          "file": "ecom/promotion/service/src/main/java/com/cognora/ecom/promotion/controller/RecommendationController.java",
+          "class": "RecommendationController",
+          "javaMethod": "markClicked",
+          "httpMethod": "POST",
+          "path": "/api/v1/promotions/recommendations/{logId}/click",
+          "code": null,
+          "codes": [],
+          "exempt": true,
+          "exemptReason": "exemptPaths"
+        },
+        {
+          "file": "ecom/promotion/service/src/main/java/com/cognora/ecom/promotion/controller/TieredPricingController.java",
+          "class": "TieredPricingController",
+          "javaMethod": "create",
+          "httpMethod": "POST",
+          "path": "/api/v1/promotions/tiered-pricing",
+          "code": null,
+          "codes": [],
+          "exempt": true,
+          "exemptReason": "exemptPaths"
+        },
+        {
+          "file": "ecom/promotion/service/src/main/java/com/cognora/ecom/promotion/controller/TieredPricingController.java",
+          "class": "TieredPricingController",
+          "javaMethod": "page",
+          "httpMethod": "GET",
+          "path": "/api/v1/promotions/tiered-pricing/page",
+          "code": null,
+          "codes": [],
+          "exempt": true,
+          "exemptReason": "exemptPaths"
+        },
+        {
+          "file": "ecom/promotion/service/src/main/java/com/cognora/ecom/promotion/controller/TieredPricingController.java",
+          "class": "TieredPricingController",
+          "javaMethod": "listByProduct",
+          "httpMethod": "GET",
+          "path": "/api/v1/promotions/tiered-pricing/product/{productId}",
+          "code": null,
+          "codes": [],
+          "exempt": true,
+          "exemptReason": "exemptPaths"
+        },
+        {
+          "file": "ecom/promotion/service/src/main/java/com/cognora/ecom/promotion/controller/TieredPricingController.java",
+          "class": "TieredPricingController",
+          "javaMethod": "quote",
+          "httpMethod": "GET",
+          "path": "/api/v1/promotions/tiered-pricing/quote",
+          "code": null,
+          "codes": [],
+          "exempt": true,
+          "exemptReason": "exemptPaths"
+        },
+        {
+          "file": "ecom/promotion/service/src/main/java/com/cognora/ecom/promotion/controller/TieredPricingController.java",
+          "class": "TieredPricingController",
+          "javaMethod": "delete",
+          "httpMethod": "DELETE",
+          "path": "/api/v1/promotions/tiered-pricing/{id}",
+          "code": null,
+          "codes": [],
+          "exempt": true,
+          "exemptReason": "exemptPaths"
+        },
+        {
+          "file": "ecom/promotion/service/src/main/java/com/cognora/ecom/promotion/controller/TieredPricingController.java",
+          "class": "TieredPricingController",
+          "javaMethod": "update",
+          "httpMethod": "PUT",
+          "path": "/api/v1/promotions/tiered-pricing/{id}",
           "code": null,
           "codes": [],
           "exempt": true,

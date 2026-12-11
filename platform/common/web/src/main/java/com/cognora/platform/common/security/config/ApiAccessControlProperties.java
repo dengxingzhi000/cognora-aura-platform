@@ -63,6 +63,11 @@ public class ApiAccessControlProperties {
             "/api/v1/mall/products/**/reviews",
             "/api/v1/mall/reviews",
             "/api/v1/mall/reviews/**",
+            // 收藏、浏览足迹与前台上架商品详情同样是会员自助读：userId 只从令牌取，
+            // 商品展示副本是公开可读的前台数据。
+            "/api/v1/mall/favorites/**",
+            "/api/v1/mall/history/**",
+            "/api/v1/mall/product-display/product/**",
             "/api/v1/members/**",
             "/api/v1/promotions/**",
             "/sys-user-notification",
