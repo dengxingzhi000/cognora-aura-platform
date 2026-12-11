@@ -5,6 +5,39 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.5.0] - 2026-12-11
+
+### Added
+
+- **Agent knowledge ingestion** — multipart batch upload (at most 20 files and
+  20 MB per request), a chunk preview call and an asynchronous import job with
+  a pollable status endpoint, signed end to end against the enterprise
+  runtime.
+- **E-commerce administration APIs** for the 23 tables that had no Java code:
+  seller shops, product display, review replies, favourites and browsing
+  history (mall); bundles, tiered pricing, recommendation log and A/B tests
+  (promotion); channel configuration and reconciliation (payment); order
+  payment, logistics, state history, events and order splits (order-center);
+  3PL, dropship and routing rules (fulfillment).
+- **E-commerce permission catalogue** — 53 API permission rows in
+  `scripts/db/seed/036_ecom_admin_permissions.sql`.
+- **E-commerce demo seed data** — `037`-`042` cover member, mall, promotion,
+  payment, order-center and fulfillment and are registered in `seed-all.sh`
+  and `seed-all.bat`.
+
+### Changed
+
+- `ApiAccessControlProperties` and both permission tooling scripts now exempt
+  the member self-service mall reads (favourites, browsing history and public
+  product display) from endpoint-level permission checks.
+- The permission mapping snapshot is regenerated for the new endpoints.
+
+### Documentation
+
+- `docs/api/ecom-platform.md` lists the e-commerce endpoints, the databases
+  they reuse and the gateway routes; `AGENTS.md` and `README.zh-CN.md`
+  describe the new management layer.
+
 ## [2.4.3] - 2026-12-11
 
 ### Fixed
