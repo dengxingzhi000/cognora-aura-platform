@@ -3,6 +3,7 @@ package com.cognora.platform.auth.controller;
 import com.cognora.platform.auth.domain.dto.WebauthnCredentialDTO;
 import com.cognora.platform.auth.service.IWebauthnCredentialService;
 import com.cognora.platform.common.log.annotation.AuditLog;
+import com.cognora.platform.common.log.util.LogUtils;
 import com.cognora.platform.common.response.ApiResponse;
 import com.cognora.platform.common.web.domain.SecurityUser;
 import io.swagger.v3.oas.annotations.Operation;
@@ -65,7 +66,8 @@ public class WebAuthnCredentialController {
 
         UUID userId = user.getUserId();
 
-        log.info("User {} updating device name for credential {}", (userId + "").replace("\r", "_").replace("\n", "_"), (credentialId + "").replace("\r", "_").replace("\n", "_"));
+        log.info("User {} updating device name for credential {}",
+                LogUtils.sanitizeForLog(userId), LogUtils.sanitizeForLog(credentialId));
 
         WebauthnCredentialDTO credential = credentialService.updateDeviceName(
                 userId, credentialId, deviceName);
@@ -83,7 +85,8 @@ public class WebAuthnCredentialController {
 
         UUID userId = user.getUserId();
 
-        log.info("User {} deleting credential {}", (userId + "").replace("\r", "_").replace("\n", "_"), (credentialId + "").replace("\r", "_").replace("\n", "_"));
+        log.info("User {} deleting credential {}",
+                LogUtils.sanitizeForLog(userId), LogUtils.sanitizeForLog(credentialId));
 
         credentialService.deleteCredential(userId, credentialId);
 
@@ -100,7 +103,8 @@ public class WebAuthnCredentialController {
 
         UUID userId = user.getUserId();
 
-        log.info("User {} deactivating credential {}", (userId + "").replace("\r", "_").replace("\n", "_"), (credentialId + "").replace("\r", "_").replace("\n", "_"));
+        log.info("User {} deactivating credential {}",
+                LogUtils.sanitizeForLog(userId), LogUtils.sanitizeForLog(credentialId));
 
         credentialService.deactivateCredential(userId, credentialId);
 

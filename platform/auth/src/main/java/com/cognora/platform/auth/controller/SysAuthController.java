@@ -11,6 +11,7 @@ import com.cognora.platform.common.dto.user.UserInfo;
 import com.cognora.platform.common.dto.user.UserSessionDTO;
 import com.cognora.platform.common.exception.BusinessException;
 import com.cognora.platform.common.log.annotation.AuditLog;
+import com.cognora.platform.common.log.util.LogUtils;
 import com.cognora.platform.common.response.ApiResponse;
 import com.cognora.platform.common.security.util.HttpServletRequestUtils;
 import com.cognora.platform.common.security.util.IpUtils;
@@ -66,7 +67,11 @@ public class SysAuthController {
         String traceId = TraceIdUtil.resolveAndSanitizeTraceId(httpRequest);
 
         LoginResponse response = authService.login(request, ipAddress, deviceId, userAgent, timezone);
-        log.info("login success traceId={} user={} ip={} device={}", (traceId + "").replace("\r", "_").replace("\n", "_"), (request.getUsername() + "").replace("\r", "_").replace("\n", "_"), (ipAddress + "").replace("\r", "_").replace("\n", "_"), (deviceId + "").replace("\r", "_").replace("\n", "_"));
+        log.info("login success traceId={} user={} ip={} device={}",
+                LogUtils.sanitizeForLog(traceId),
+                LogUtils.sanitizeForLog(request.getUsername()),
+                LogUtils.sanitizeForLog(ipAddress),
+                LogUtils.sanitizeForLog(deviceId));
 
         return ApiResponse.success(response);
     }
@@ -80,7 +85,8 @@ public class SysAuthController {
         String traceId = TraceIdUtil.resolveAndSanitizeTraceId(request);
 
         authService.logout(token, userId, "User initiated logout");
-        log.info("logout traceId={} userId={}", (traceId + "").replace("\r", "_").replace("\n", "_"), (userId + "").replace("\r", "_").replace("\n", "_"));
+        log.info("logout traceId={} userId={}",
+                LogUtils.sanitizeForLog(traceId), LogUtils.sanitizeForLog(userId));
 
         return ApiResponse.success();
     }
@@ -124,7 +130,8 @@ public class SysAuthController {
             return ApiResponse.fail(404, ex.getMessage());
         } catch (Exception ex) {
             String traceId = TraceIdUtil.resolveAndSanitizeTraceId(request);
-            log.error("getUserInfo failed traceId={} userId={}", (traceId + "").replace("\r", "_").replace("\n", "_"), (userId + "").replace("\r", "_").replace("\n", "_"), ex);
+            log.error("getUserInfo failed traceId={} userId={}",
+                    LogUtils.sanitizeForLog(traceId), LogUtils.sanitizeForLog(userId), ex);
             return ApiResponse.fail(503, "User service unavailable");
         }
     }
@@ -197,7 +204,8 @@ public class SysAuthController {
             @Parameter(description = "强制下线原因") @RequestParam @NotBlank(message = "Logout reason cannot be empty") String reason) {
 
         authService.forceLogout(userId, reason);
-        log.info("force logout userId={} reason={}", (userId + "").replace("\r", "_").replace("\n", "_"), (reason + "").replace("\r", "_").replace("\n", "_"));
+        log.info("force logout userId={} reason={}",
+                LogUtils.sanitizeForLog(userId), LogUtils.sanitizeForLog(reason));
 
         return ApiResponse.success();
     }

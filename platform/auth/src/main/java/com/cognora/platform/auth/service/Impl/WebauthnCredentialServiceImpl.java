@@ -8,6 +8,7 @@ import com.cognora.platform.auth.service.IWebauthnCredentialService;
 import com.cognora.platform.auth.webauthn.WebAuthnConfig;
 import com.cognora.platform.auth.webauthn.WebAuthnValidator;
 import com.cognora.platform.common.dto.auth.*;
+import com.cognora.platform.common.log.util.LogUtils;
 import com.cognora.platform.common.rest.client.SysUserServiceClient;
 import com.cognora.platform.common.security.properties.JwtProperties;
 import com.cognora.platform.common.security.util.JwtUtils;
@@ -79,7 +80,8 @@ public class WebauthnCredentialServiceImpl extends ServiceImpl<WebauthnCredentia
     @Override
     @Transactional(rollbackFor = Exception.class)
     public WebauthnCredentialDTO registerCredential(UUID userId, WebauthnRegistrationRequest request) {
-        log.info("Registering WebAuthn credential for user={}, credentialId={}", (userId + "").replace("\r", "_").replace("\n", "_"), (request.getCredentialId() + "").replace("\r", "_").replace("\n", "_"));
+        log.info("Registering WebAuthn credential for user={}, credentialId={}",
+                LogUtils.sanitizeForLog(userId), LogUtils.sanitizeForLog(request.getCredentialId()));
 
         WebauthnCredential existing = credentialMapper.findByUserIdAndCredId(userId, request.getCredentialId());
         if (existing != null) {
@@ -91,7 +93,8 @@ public class WebauthnCredentialServiceImpl extends ServiceImpl<WebauthnCredentia
         try {
             expectedChallenge = redisTemplate.opsForValue().get(challengeKey);
         } catch (Exception e) {
-            log.error("Redis GET failed for registration challenge of user={}: {}", (userId + "").replace("\r", "_").replace("\n", "_"), (e.getMessage() + "").replace("\r", "_").replace("\n", "_"));
+            log.error("Redis GET failed for registration challenge of user={}: {}",
+                    LogUtils.sanitizeForLog(userId), LogUtils.sanitizeForLog(e.getMessage()));
             throw new IllegalStateException("Failed to retrieve registration challenge", e);
         }
         if (expectedChallenge == null) {
@@ -107,7 +110,8 @@ public class WebauthnCredentialServiceImpl extends ServiceImpl<WebauthnCredentia
         try {
             redisTemplate.delete(challengeKey);
         } catch (Exception e) {
-            log.warn("Redis DELETE failed for registration challenge of user={}: {}", (userId + "").replace("\r", "_").replace("\n", "_"), (e.getMessage() + "").replace("\r", "_").replace("\n", "_"));
+            log.warn("Redis DELETE failed for registration challenge of user={}: {}",
+                    LogUtils.sanitizeForLog(userId), LogUtils.sanitizeForLog(e.getMessage()));
         }
 
         WebauthnCredential credential = WebauthnCredential.builder()
@@ -197,7 +201,8 @@ public class WebauthnCredentialServiceImpl extends ServiceImpl<WebauthnCredentia
     public TokenUpgradeResponse authenticateAndUpgradeToken(
             UUID userId, String username, WebauthnAuthenticationRequest request,
             String deviceId, String ipAddress, String userAgent, String timezone) {
-        log.info("Authenticating WebAuthn for user={}, credentialId={}", (userId + "").replace("\r", "_").replace("\n", "_"), (request.getCredentialId() + "").replace("\r", "_").replace("\n", "_"));
+        log.info("Authenticating WebAuthn for user={}, credentialId={}",
+                LogUtils.sanitizeForLog(userId), LogUtils.sanitizeForLog(request.getCredentialId()));
 
         String key = WA_CHALLENGE_PREFIX + userId + ":" + deviceId;
         Object expectedChallenge;
@@ -218,7 +223,10 @@ public class WebauthnCredentialServiceImpl extends ServiceImpl<WebauthnCredentia
 
         if (!credential.isCounterValid(request.getSignCount())) {
             log.warn("Invalid signature counter for user={}, credentialId={}, expected>{}, got={}",
-                    (userId + "").replace("\r", "_").replace("\n", "_"), (request.getCredentialId() + "").replace("\r", "_").replace("\n", "_"), (credential.getSignCount() + "").replace("\r", "_").replace("\n", "_"), (request.getSignCount() + "").replace("\r", "_").replace("\n", "_"));
+                    LogUtils.sanitizeForLog(userId),
+                    LogUtils.sanitizeForLog(request.getCredentialId()),
+                    LogUtils.sanitizeForLog(credential.getSignCount()),
+                    LogUtils.sanitizeForLog(request.getSignCount()));
             throw new IllegalStateException("Signature counter invalid, possible clone attack");
         }
 
@@ -270,7 +278,8 @@ public class WebauthnCredentialServiceImpl extends ServiceImpl<WebauthnCredentia
     @Override
     @Transactional(rollbackFor = Exception.class)
     public WebauthnCredentialDTO updateDeviceName(UUID userId, String credentialId, String deviceName) {
-        log.info("Updating device name for user={}, credentialId={}", (userId + "").replace("\r", "_").replace("\n", "_"), (credentialId + "").replace("\r", "_").replace("\n", "_"));
+        log.info("Updating device name for user={}, credentialId={}",
+                LogUtils.sanitizeForLog(userId), LogUtils.sanitizeForLog(credentialId));
 
         int updated = credentialMapper.updateDeviceName(userId, credentialId, deviceName);
         if (updated == 0) {
@@ -284,7 +293,8 @@ public class WebauthnCredentialServiceImpl extends ServiceImpl<WebauthnCredentia
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void deactivateCredential(UUID userId, String credentialId) {
-        log.info("Deactivating credential for user={}, credentialId={}", (userId + "").replace("\r", "_").replace("\n", "_"), (credentialId + "").replace("\r", "_").replace("\n", "_"));
+        log.info("Deactivating credential for user={}, credentialId={}",
+                LogUtils.sanitizeForLog(userId), LogUtils.sanitizeForLog(credentialId));
 
         int updated = credentialMapper.disableCredential(userId, credentialId);
         if (updated == 0) {
@@ -295,14 +305,16 @@ public class WebauthnCredentialServiceImpl extends ServiceImpl<WebauthnCredentia
         try {
             redisTemplate.delete(cacheKey);
         } catch (Exception e) {
-            log.warn("Redis DELETE failed for key={}: {}", (cacheKey + "").replace("\r", "_").replace("\n", "_"), (e.getMessage() + "").replace("\r", "_").replace("\n", "_"));
+            log.warn("Redis DELETE failed for key={}: {}",
+                    LogUtils.sanitizeForLog(cacheKey), LogUtils.sanitizeForLog(e.getMessage()));
         }
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void deleteCredential(UUID userId, String credentialId) {
-        log.info("Deleting credential for user={}, credentialId={}", (userId + "").replace("\r", "_").replace("\n", "_"), (credentialId + "").replace("\r", "_").replace("\n", "_"));
+        log.info("Deleting credential for user={}, credentialId={}",
+                LogUtils.sanitizeForLog(userId), LogUtils.sanitizeForLog(credentialId));
 
         int deleted = credentialMapper.deleteByUserIdAndCredId(userId, credentialId);
         if (deleted == 0) {
@@ -313,7 +325,8 @@ public class WebauthnCredentialServiceImpl extends ServiceImpl<WebauthnCredentia
         try {
             redisTemplate.delete(cacheKey);
         } catch (Exception e) {
-            log.warn("Redis DELETE failed for key={}: {}", (cacheKey + "").replace("\r", "_").replace("\n", "_"), (e.getMessage() + "").replace("\r", "_").replace("\n", "_"));
+            log.warn("Redis DELETE failed for key={}: {}",
+                    LogUtils.sanitizeForLog(cacheKey), LogUtils.sanitizeForLog(e.getMessage()));
         }
     }
 
@@ -359,12 +372,15 @@ public class WebauthnCredentialServiceImpl extends ServiceImpl<WebauthnCredentia
             redisTemplate.opsForHash().putAll(key, attempt);
             redisTemplate.expire(key, Duration.ofDays(webAuthnConfig.getAuthAttemptRetentionDays()));
         } catch (Exception e) {
-            log.error("Redis HSET+EXPIRE failed for key={}: {}", (key + "").replace("\r", "_").replace("\n", "_"), (e.getMessage() + "").replace("\r", "_").replace("\n", "_"));
+            log.error("Redis HSET+EXPIRE failed for key={}: {}",
+                    LogUtils.sanitizeForLog(key), LogUtils.sanitizeForLog(e.getMessage()));
         }
 
         if (!success) {
             log.warn("Failed WebAuthn authentication attempt for user={}, credentialId={}, ip={}",
-                    (userId + "").replace("\r", "_").replace("\n", "_"), (credentialId + "").replace("\r", "_").replace("\n", "_"), (ipAddress + "").replace("\r", "_").replace("\n", "_"));
+                    LogUtils.sanitizeForLog(userId),
+                    LogUtils.sanitizeForLog(credentialId),
+                    LogUtils.sanitizeForLog(ipAddress));
         }
     }
 

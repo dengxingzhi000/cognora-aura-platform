@@ -9,6 +9,7 @@ import com.cognora.platform.common.dto.auth.TokenUpgradeResponse;
 import com.cognora.platform.common.dto.auth.WebAuthnChallengeResponse;
 import com.cognora.platform.common.exception.BusinessException;
 import com.cognora.platform.common.log.annotation.AuditLog;
+import com.cognora.platform.common.log.util.LogUtils;
 import com.cognora.platform.common.response.ApiResponse;
 import com.cognora.platform.common.security.util.HttpServletRequestUtils;
 import com.cognora.platform.common.web.domain.SecurityUser;
@@ -58,7 +59,8 @@ public class WebAuthnAuthenticationController {
             HttpServletRequest request) {
 
         WebAuthnRequestContext ctx = WebAuthnRequestContext.of(user, request, httpServletRequestUtils);
-        log.info("User {} requesting authentication challenge from {}", (ctx.userId() + "").replace("\r", "_").replace("\n", "_"), (ctx.ipAddress() + "").replace("\r", "_").replace("\n", "_"));
+        log.info("User {} requesting authentication challenge from {}",
+                LogUtils.sanitizeForLog(ctx.userId()), LogUtils.sanitizeForLog(ctx.ipAddress()));
 
         WebAuthnChallengeResponse challenge = credentialService.generateAuthenticationChallenge(
                 ctx.userId(), ctx.deviceId(), webAuthnConfig.getId());
@@ -77,7 +79,8 @@ public class WebAuthnAuthenticationController {
 
         WebAuthnRequestContext ctx = WebAuthnRequestContext.of(user, httpRequest, httpServletRequestUtils);
         String timezone = httpRequest.getHeader(HttpHeaderConstants.TIMEZONE);
-        log.info("User {} authenticating with WebAuthn from {}", (ctx.userId() + "").replace("\r", "_").replace("\n", "_"), (ctx.ipAddress() + "").replace("\r", "_").replace("\n", "_"));
+        log.info("User {} authenticating with WebAuthn from {}",
+                LogUtils.sanitizeForLog(ctx.userId()), LogUtils.sanitizeForLog(ctx.ipAddress()));
 
         try {
             TokenUpgradeResponse response = credentialService.authenticateAndUpgradeToken(

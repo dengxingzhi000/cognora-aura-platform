@@ -2,6 +2,7 @@ package com.cognora.platform.auth.service.Impl;
 
 import com.cognora.platform.common.rest.client.SysUserServiceClient;
 import com.cognora.platform.system.api.UserDubboService;
+import com.cognora.platform.common.log.util.LogUtils;
 import com.cognora.platform.common.metrics.BusinessMetrics;
 import com.cognora.platform.common.web.domain.SecurityUser;
 import com.cognora.platform.common.security.properties.JwtProperties;
@@ -27,7 +28,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.data.redis.core.StringRedisTemplate;
-import org.springframework.data.redis.core.script.RedisScript;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.LockedException;
@@ -105,7 +105,8 @@ public class SysAuthServiceImpl implements ISysAuthService {
         } catch (LockedException e) {
             throw e;
         } catch (Exception e) {
-            log.error("Redis CHECK_AND_LOCK failed for user={}: {}", (username + "").replace("\r", "_").replace("\n", "_"), (e.getMessage() + "").replace("\r", "_").replace("\n", "_"));
+            log.error("Redis CHECK_AND_LOCK failed for user={}: {}",
+                    LogUtils.sanitizeForLog(username), LogUtils.sanitizeForLog(e.getMessage()));
             auditLogService.recordLoginFailure(username, ipAddress, "Security check unavailable: " + e.getMessage());
             throw new LockedException("Security service unavailable, please try later");
         }
@@ -181,7 +182,10 @@ public class SysAuthServiceImpl implements ISysAuthService {
             // 9. Metrics
             businessMetrics.recordLogin(true, deviceId);
 
-            log.info("User login success: {}, IP: {}, Device: {}", (username + "").replace("\r", "_").replace("\n", "_"), (ipAddress + "").replace("\r", "_").replace("\n", "_"), (deviceId + "").replace("\r", "_").replace("\n", "_"));
+            log.info("User login success: {}, IP: {}, Device: {}",
+                    LogUtils.sanitizeForLog(username),
+                    LogUtils.sanitizeForLog(ipAddress),
+                    LogUtils.sanitizeForLog(deviceId));
 
             return LoginResponse.builder()
                     .accessToken(accessToken)
@@ -206,7 +210,10 @@ public class SysAuthServiceImpl implements ISysAuthService {
                 message += ", attempts remaining: " + remainingAttempts;
             }
 
-            log.warn("Login failed for user: {}, IP: {}, Reason: {}", (username + "").replace("\r", "_").replace("\n", "_"), (ipAddress + "").replace("\r", "_").replace("\n", "_"), (e.getMessage() + "").replace("\r", "_").replace("\n", "_"));
+            log.warn("Login failed for user: {}, IP: {}, Reason: {}",
+                    LogUtils.sanitizeForLog(username),
+                    LogUtils.sanitizeForLog(ipAddress),
+                    LogUtils.sanitizeForLog(e.getMessage()));
 
             businessMetrics.recordLogin(false, deviceId);
             throw new BadCredentialsException(message);
@@ -219,7 +226,8 @@ public class SysAuthServiceImpl implements ISysAuthService {
             Integer attempts = (Integer) redisTemplate.opsForValue().get(attemptKey);
             return attempts != null ? attempts : 0;
         } catch (Exception e) {
-            log.warn("Redis GET failed for key={}: {}", (attemptKey + "").replace("\r", "_").replace("\n", "_"), (e.getMessage() + "").replace("\r", "_").replace("\n", "_"));
+            log.warn("Redis GET failed for key={}: {}",
+                    LogUtils.sanitizeForLog(attemptKey), LogUtils.sanitizeForLog(e.getMessage()));
             return 0;
         }
     }
@@ -232,7 +240,8 @@ public class SysAuthServiceImpl implements ISysAuthService {
                     Collections.singletonList(attemptKey),
                     String.valueOf(securityProperties.getLockDuration()));
         } catch (Exception e) {
-            log.error("Redis INCR+EXPIRE failed for key={}: {}", (attemptKey + "").replace("\r", "_").replace("\n", "_"), (e.getMessage() + "").replace("\r", "_").replace("\n", "_"));
+            log.error("Redis INCR+EXPIRE failed for key={}: {}",
+                    LogUtils.sanitizeForLog(attemptKey), LogUtils.sanitizeForLog(e.getMessage()));
         }
     }
 
@@ -241,7 +250,8 @@ public class SysAuthServiceImpl implements ISysAuthService {
         try {
             redisTemplate.delete(attemptKey);
         } catch (Exception e) {
-            log.warn("Redis DELETE failed for key={}: {}", (attemptKey + "").replace("\r", "_").replace("\n", "_"), (e.getMessage() + "").replace("\r", "_").replace("\n", "_"));
+            log.warn("Redis DELETE failed for key={}: {}",
+                    LogUtils.sanitizeForLog(attemptKey), LogUtils.sanitizeForLog(e.getMessage()));
         }
     }
 
@@ -262,7 +272,8 @@ public class SysAuthServiceImpl implements ISysAuthService {
                     .setIfAbsent(replayKey, System.currentTimeMillis(), Duration.ofSeconds(90));
             return Boolean.TRUE.equals(firstUse);
         } catch (Exception e) {
-            log.error("Redis SETNX failed for key={}: {}", (replayKey + "").replace("\r", "_").replace("\n", "_"), (e.getMessage() + "").replace("\r", "_").replace("\n", "_"));
+            log.error("Redis SETNX failed for key={}: {}",
+                    LogUtils.sanitizeForLog(replayKey), LogUtils.sanitizeForLog(e.getMessage()));
             return false;
         }
     }
@@ -307,7 +318,8 @@ public class SysAuthServiceImpl implements ISysAuthService {
     public void forceLogout(UUID userId, String reason) {
         jwtUtils.revokeAllUserTokens(userId);
         auditLogService.recordLogout(userId, "Admin force logout: " + reason);
-        log.info("User force logout: UserId={}, Reason={}", (userId + "").replace("\r", "_").replace("\n", "_"), (reason + "").replace("\r", "_").replace("\n", "_"));
+        log.info("User force logout: UserId={}, Reason={}",
+                LogUtils.sanitizeForLog(userId), LogUtils.sanitizeForLog(reason));
     }
 
     @Override

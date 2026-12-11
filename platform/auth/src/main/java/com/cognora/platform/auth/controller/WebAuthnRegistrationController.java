@@ -7,6 +7,7 @@ import com.cognora.platform.auth.webauthn.WebAuthnConfig;
 import com.cognora.platform.auth.webauthn.WebAuthnRequestContext;
 import com.cognora.platform.common.dto.auth.WebAuthnRegisterChallengeResponse;
 import com.cognora.platform.common.log.annotation.AuditLog;
+import com.cognora.platform.common.log.util.LogUtils;
 import com.cognora.platform.common.response.ApiResponse;
 import com.cognora.platform.common.security.util.HttpServletRequestUtils;
 import com.cognora.platform.common.security.util.UserAgentUtils;
@@ -56,7 +57,8 @@ public class WebAuthnRegistrationController {
             HttpServletRequest request) {
 
         WebAuthnRequestContext ctx = WebAuthnRequestContext.of(user, request, httpServletRequestUtils);
-        log.info("User {} requesting registration challenge from {}", (ctx.userId() + "").replace("\r", "_").replace("\n", "_"), (ctx.ipAddress() + "").replace("\r", "_").replace("\n", "_"));
+        log.info("User {} requesting registration challenge from {}",
+                LogUtils.sanitizeForLog(ctx.userId()), LogUtils.sanitizeForLog(ctx.ipAddress()));
 
         WebAuthnRegisterChallengeResponse challenge = credentialService.generateRegistrationChallenge(
                 ctx.userId(), ctx.username(), ctx.deviceId(), webAuthnConfig.getId());
@@ -81,7 +83,8 @@ public class WebAuthnRegistrationController {
                 request.setDeviceName(deviceName);
             }
         }
-        log.info("User {} registering new WebAuthn credential from {}", (ctx.userId() + "").replace("\r", "_").replace("\n", "_"), (ctx.ipAddress() + "").replace("\r", "_").replace("\n", "_"));
+        log.info("User {} registering new WebAuthn credential from {}",
+                LogUtils.sanitizeForLog(ctx.userId()), LogUtils.sanitizeForLog(ctx.ipAddress()));
 
         WebauthnCredentialDTO credential = credentialService.registerCredential(ctx.userId(), request);
 

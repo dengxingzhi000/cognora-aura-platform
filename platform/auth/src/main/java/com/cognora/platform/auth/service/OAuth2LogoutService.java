@@ -1,5 +1,6 @@
 package com.cognora.platform.auth.service;
 
+import com.cognora.platform.common.log.util.LogUtils;
 import com.cognora.platform.common.security.util.JwtUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -39,9 +40,11 @@ public class OAuth2LogoutService {
                 authorizationService.findByToken(accessToken, OAuth2TokenType.ACCESS_TOKEN);
         if (authorization != null) {
             authorizationService.remove(authorization);
-            log.info("Revoked authorization for userId={} clientId={}", (userId + "").replace("\r", "_").replace("\n", "_"), (clientId + "").replace("\r", "_").replace("\n", "_"));
+            log.info("Revoked authorization for userId={} clientId={}",
+                    LogUtils.sanitizeForLog(userId), LogUtils.sanitizeForLog(clientId));
         } else {
-            log.warn("Authorization not found for userId={} clientId={}", (userId + "").replace("\r", "_").replace("\n", "_"), (clientId + "").replace("\r", "_").replace("\n", "_"));
+            log.warn("Authorization not found for userId={} clientId={}",
+                    LogUtils.sanitizeForLog(userId), LogUtils.sanitizeForLog(clientId));
         }
     }
 
