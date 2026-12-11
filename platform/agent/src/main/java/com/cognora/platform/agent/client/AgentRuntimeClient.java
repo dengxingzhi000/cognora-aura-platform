@@ -87,7 +87,29 @@ public class AgentRuntimeClient {
 
     private RuntimeResponse send(String runtime, URI baseUrl, String method, String path, String query,
                                  Object body, AgentIdentity identity, boolean includePlatformToken) {
-        HttpRequest request = buildRequest(baseUrl, method, path, query, body, identity, includePlatformToken);
+        return sendRequest(runtime, method,
+                buildRequest(baseUrl, method, path, query, body, identity, includePlatformToken));
+    }
+
+    /**
+     * 上传透传：浏览器上传的原始字节原样转给运行时，签名覆盖同一份字节。
+     */
+    public RuntimeResponse enterpriseMultipart(String path, String filename, String contentType,
+                                               byte[] payload, AgentIdentity identity) {
+        return enterpriseMultipart(path,
+                List.of(new MultipartPart(filename, contentType, payload)), identity);
+    }
+
+    /** 批量上传：一个请求携带多个 ``files`` 分片。 */
+    public RuntimeResponse enterpriseMultipart(String path, List<MultipartPart> parts,
+                                               AgentIdentity identity) {
+        RawBody raw = multipartBody(parts);
+        HttpRequest request = buildRawRequest(properties.enterpriseBaseUrl(), "POST", path, null,
+                raw.bytes(), raw.contentType(), identity, true);
+        return sendRequest("enterprise", "POST", request);
+    }
+
+    private RuntimeResponse sendRequest(String runtime, String method, HttpRequest request) {
         try {
             HttpResponse<String> response = execute(runtime, method.toUpperCase(Locale.ROOT), request,
                     HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
@@ -163,8 +185,18 @@ public class AgentRuntimeClient {
 
     private HttpRequest buildRequest(URI baseUrl, String method, String path, String query,
                                      Object body, AgentIdentity identity, boolean includePlatformToken) {
+        byte[] raw = body == null ? new byte[0] : writeJson(body).getBytes(StandardCharsets.UTF_8);
+        return buildRawRequest(baseUrl, method, path, query, raw, "application/json",
+                identity, includePlatformToken);
+    }
+
+    /**
+     * 按原始字节签名：多部分表单不能先转成 String 再哈希，否则二进制内容会被改坏。
+     */
+    private HttpRequest buildRawRequest(URI baseUrl, String method, String path, String query,
+                                        byte[] rawBody, String contentType,
+                                        AgentIdentity identity, boolean includePlatformToken) {
         String normalizedMethod = method.toUpperCase(Locale.ROOT);
-        String jsonBody = body == null ? "" : writeJson(body);
         String timestamp = Long.toString(System.currentTimeMillis());
         String nonce = UUID.randomUUID().toString();
         String platformToken = includePlatformToken ? identity.platformToken() : null;
@@ -172,16 +204,16 @@ public class AgentRuntimeClient {
         String idempotencyKey = identity.idempotencyKey() == null ? "" : identity.idempotencyKey();
         String deviceId = includePlatformToken && identity.deviceId() != null ? identity.deviceId() : "";
         String payload = RuntimeRequestSigner.canonicalPayload(new RuntimeRequestSigner.SignatureFields(
-                normalizedMethod, path, query, jsonBody, timestamp, nonce,
+                normalizedMethod, path, query, null, timestamp, nonce,
                 properties.internalAppId(), identity.tenantId(), identity.userId(), identity.role(),
-                tokenHash, deviceId, idempotencyKey));
+                tokenHash, deviceId, idempotencyKey), rawBody);
         String signature = RuntimeRequestSigner.hmac(payload, secret);
 
         String target = trimTrailingSlash(baseUrl.toString()) + path
                 + (query == null || query.isEmpty() ? "" : "?" + query);
         HttpRequest.Builder builder = HttpRequest.newBuilder(URI.create(target))
                 .timeout(properties.readTimeout())
-                .header("Content-Type", "application/json")
+                .header("Content-Type", contentType)
                 .header("Accept", "application/json")
                 .header(HttpHeaderConstants.SIGNATURE_APP_ID, properties.internalAppId())
                 .header(HttpHeaderConstants.SIGNATURE_TIMESTAMP, timestamp)
@@ -202,11 +234,42 @@ public class AgentRuntimeClient {
 
         return switch (normalizedMethod) {
             case "GET" -> builder.GET().build();
-            case "POST" -> builder.POST(HttpRequest.BodyPublishers.ofString(jsonBody, StandardCharsets.UTF_8)).build();
-            case "PUT" -> builder.PUT(HttpRequest.BodyPublishers.ofString(jsonBody, StandardCharsets.UTF_8)).build();
+            case "POST" -> builder.POST(HttpRequest.BodyPublishers.ofByteArray(rawBody)).build();
+            case "PUT" -> builder.PUT(HttpRequest.BodyPublishers.ofByteArray(rawBody)).build();
             case "DELETE" -> builder.DELETE().build();
             default -> throw new IllegalArgumentException("Unsupported method: " + normalizedMethod);
         };
+    }
+
+    private record RawBody(byte[] bytes, String contentType) {
+    }
+
+    /** 一个 multipart 文件分片；字段名固定为 ``files``，与运行时端点约定一致。 */
+    public record MultipartPart(String filename, String contentType, byte[] payload) {
+    }
+
+    /**
+     * 组装 multipart/form-data：``filename`` 走 ASCII 兜底，``filename*`` 按 RFC 5987 带 UTF-8，
+     * 这样中文文件名不会被 latin-1 解成乱码。
+     */
+    private static RawBody multipartBody(List<MultipartPart> parts) {
+        String boundary = "----cognora" + UUID.randomUUID().toString().replace("-", "");
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+        for (MultipartPart part : parts) {
+            String name = part.filename() == null || part.filename().isBlank() ? "upload.bin" : part.filename();
+            String asciiName = name.replaceAll("[^\\x20-\\x7E]", "_").replace("\"", "_");
+            String encodedName = java.net.URLEncoder.encode(name, StandardCharsets.UTF_8).replace("+", "%20");
+            String head = "--" + boundary + "\r\n"
+                    + "Content-Disposition: form-data; name=\"files\"; filename=\"" + asciiName
+                    + "\"; filename*=UTF-8''" + encodedName + "\r\n"
+                    + "Content-Type: " + (part.contentType() == null || part.contentType().isBlank()
+                    ? "application/octet-stream" : part.contentType()) + "\r\n\r\n";
+            out.writeBytes(head.getBytes(StandardCharsets.UTF_8));
+            out.writeBytes(part.payload());
+            out.writeBytes("\r\n".getBytes(StandardCharsets.UTF_8));
+        }
+        out.writeBytes(("--" + boundary + "--\r\n").getBytes(StandardCharsets.UTF_8));
+        return new RawBody(out.toByteArray(), "multipart/form-data; boundary=" + boundary);
     }
 
     private String writeJson(Object body) {

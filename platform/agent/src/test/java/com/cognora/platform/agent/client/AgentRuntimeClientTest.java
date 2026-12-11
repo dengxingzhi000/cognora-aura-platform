@@ -195,8 +195,65 @@ class AgentRuntimeClientTest {
         return new AgentIdentity("tenant-1", "user-1", "manager", "user-jwt", "device-1", "idem-1");
     }
 
-    private AgentRuntimeClient client(HttpClient httpClient, MeterRegistry registry) {
-        InternalSignatureSecretResolver resolver = mock(InternalSignatureSecretResolver.class);
+    /**
+     * 上传走二进制签名：签名必须覆盖服务端实际收到的那串字节，否则运行时校验会失败。
+     */
+    @Test
+    void multipartUploadIsSignedOverTheExactBytesTheRuntimeReceives() throws Exception {
+        AtomicReference<byte[]> received = new AtomicReference<>();
+        AtomicReference<String> contentType = new AtomicReference<>();
+        AtomicReference<String> signature = new AtomicReference<>();
+        AtomicReference<String> nonce = new AtomicReference<>();
+        AtomicReference<String> timestamp = new AtomicReference<>();
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/knowledge/documents/upload", exchange -> {
+            received.set(exchange.getRequestBody().readAllBytes());
+            contentType.set(exchange.getRequestHeaders().getFirst("Content-Type"));
+            signature.set(exchange.getRequestHeaders().getFirst("X-Signature"));
+            nonce.set(exchange.getRequestHeaders().getFirst("X-Nonce"));
+            timestamp.set(exchange.getRequestHeaders().getFirst("X-Timestamp"));
+            byte[] response = "{\"staged_id\":\"abc\"}".getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().set("Content-Type", "application/json");
+            exchange.sendResponseHeaders(201, response.length);
+            exchange.getResponseBody().write(response);
+            exchange.close();
+        });
+        server.start();
+        try {
+            InternalSignatureSecretResolver resolver = mock(InternalSignatureSecretResolver.class);
+            when(resolver.resolveSecret()).thenReturn(SECRET);
+            AgentRuntimeClient client = new AgentRuntimeClient(
+                    properties(URI.create("http://127.0.0.1:" + server.getAddress().getPort())),
+                    resolver, new ObjectMapper(), new SimpleMeterRegistry());
+            AgentIdentity identity = new AgentIdentity("tenant-1", "user-1", "manager", "user-jwt", "device-1", "");
+
+            byte[] payload = "运维手册正文".getBytes(StandardCharsets.UTF_8);
+            AgentRuntimeClient.RuntimeResponse response = client.enterpriseMultipart(
+                    "/knowledge/documents/upload", "运维手册.pdf", "application/pdf", payload, identity);
+
+            assertTrue(response.isSuccess());
+            assertEquals("abc", response.body().path("staged_id").asText());
+            assertTrue(contentType.get().startsWith("multipart/form-data; boundary="));
+
+            String body = new String(received.get(), StandardCharsets.UTF_8);
+            assertTrue(body.contains("name=\"files\""));
+            assertTrue(body.contains("filename*=UTF-8''%E8%BF%90%E7%BB%B4%E6%89%8B%E5%86%8C.pdf"));
+            assertTrue(body.contains("运维手册正文"));
+
+            String expected = RuntimeRequestSigner.hmac(
+                    RuntimeRequestSigner.canonicalPayload(new RuntimeRequestSigner.SignatureFields(
+                            "POST", "/knowledge/documents/upload", "", null,
+                            timestamp.get(), nonce.get(), "platform-agent", "tenant-1", "user-1",
+                            "manager", RuntimeRequestSigner.sha256("user-jwt"), "device-1", ""),
+                            received.get()),
+                    SECRET);
+            assertEquals(expected, signature.get());
+        } finally {
+            server.stop(0);
+        }
+    }
+
+    private AgentRuntimeClient client(HttpClient httpClient, MeterRegistry registry) {        InternalSignatureSecretResolver resolver = mock(InternalSignatureSecretResolver.class);
         when(resolver.resolveSecret()).thenReturn(SECRET);
         return new AgentRuntimeClient(properties(URI.create("http://127.0.0.1:1")), resolver,
                 new ObjectMapper(), registry, httpClient);

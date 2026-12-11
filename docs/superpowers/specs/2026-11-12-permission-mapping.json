@@ -2425,6 +2425,32 @@
         {
           "file": "platform/agent/src/main/java/com/cognora/platform/agent/controller/AgentController.java",
           "class": "AgentController",
+          "javaMethod": "previewKnowledge",
+          "httpMethod": "POST",
+          "path": "/api/v1/agent/knowledge/documents/preview",
+          "code": "agent:knowledge:manage",
+          "codes": [
+            "agent:knowledge:manage"
+          ],
+          "exempt": false,
+          "exemptReason": null
+        },
+        {
+          "file": "platform/agent/src/main/java/com/cognora/platform/agent/controller/AgentController.java",
+          "class": "AgentController",
+          "javaMethod": "uploadKnowledge",
+          "httpMethod": "POST",
+          "path": "/api/v1/agent/knowledge/documents/upload",
+          "code": "agent:knowledge:manage",
+          "codes": [
+            "agent:knowledge:manage"
+          ],
+          "exempt": false,
+          "exemptReason": null
+        },
+        {
+          "file": "platform/agent/src/main/java/com/cognora/platform/agent/controller/AgentController.java",
+          "class": "AgentController",
           "javaMethod": "deleteKnowledge",
           "httpMethod": "DELETE",
           "path": "/api/v1/agent/knowledge/documents/{documentId}/{version}",
@@ -2432,6 +2458,43 @@
           "codes": [
             "agent:knowledge:delete"
           ],
+          "exempt": false,
+          "exemptReason": null
+        },
+        {
+          "file": "platform/agent/src/main/java/com/cognora/platform/agent/controller/AgentController.java",
+          "class": "AgentController",
+          "javaMethod": "knowledgeDocument",
+          "httpMethod": "GET",
+          "path": "/api/v1/agent/knowledge/documents/{documentId}/{version}",
+          "code": "agent:knowledge:view",
+          "codes": [
+            "agent:knowledge:view"
+          ],
+          "exempt": false,
+          "exemptReason": null
+        },
+        {
+          "file": "platform/agent/src/main/java/com/cognora/platform/agent/controller/AgentController.java",
+          "class": "AgentController",
+          "javaMethod": "createKnowledgeImport",
+          "httpMethod": "POST",
+          "path": "/api/v1/agent/knowledge/imports",
+          "code": "agent:knowledge:manage",
+          "codes": [
+            "agent:knowledge:manage"
+          ],
+          "exempt": false,
+          "exemptReason": null
+        },
+        {
+          "file": "platform/agent/src/main/java/com/cognora/platform/agent/controller/AgentController.java",
+          "class": "AgentController",
+          "javaMethod": "knowledgeImportStatus",
+          "httpMethod": "GET",
+          "path": "/api/v1/agent/knowledge/imports/{jobId}",
+          "code": null,
+          "codes": [],
           "exempt": false,
           "exemptReason": null
         },

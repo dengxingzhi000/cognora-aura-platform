@@ -171,6 +171,25 @@ class AgentControllerTest {
     }
 
     @Test
+    void knowledgeDocumentDetailIsForwardedWithoutLeakingTheDocKey() throws Exception {
+        when(client.enterprise(eq("GET"), eq("/knowledge/documents/finance-policy/v2.1"), isNull(), isNull(), any()))
+                .thenReturn(new RuntimeResponse(200, objectMapper.readTree(
+                        "{\"document_id\":\"finance-policy\",\"version\":\"v2.1\","
+                                + "\"chunk_count\":1,\"chunks\":[{\"chunk_id\":0,\"text\":\"正文\"}]}")));
+
+        mvc.perform(get("/api/v1/agent/knowledge/documents/finance-policy/v2.1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.document_id").value("finance-policy"))
+                .andExpect(jsonPath("$.data.chunks[0].text").value("正文"));
+
+        verify(client).enterprise(eq("GET"), eq("/knowledge/documents/finance-policy/v2.1"),
+                isNull(), isNull(), any());
+
+        mvc.perform(get("/api/v1/agent/knowledge/documents/-bad/v1"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void invalidPaginationIsRejectedBeforeCallingRuntime() throws Exception {
         mvc.perform(get("/api/v1/agent/browser/tasks").param("limit", "101"))
                 .andExpect(status().isBadRequest());

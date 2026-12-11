@@ -11,6 +11,8 @@ import com.cognora.platform.agent.dto.AssistancePredictRequest;
 import com.cognora.platform.agent.dto.BrowserTaskRequest;
 import com.cognora.platform.agent.dto.ChatRequest;
 import com.cognora.platform.agent.dto.KnowledgeDocumentRequest;
+import com.cognora.platform.agent.dto.KnowledgeImportRequest;
+import com.cognora.platform.agent.dto.KnowledgePreviewRequest;
 import com.cognora.platform.agent.dto.OpsActionRequest;
 import com.cognora.platform.agent.dto.WorkflowRunRequest;
 import com.cognora.platform.agent.dto.WritingAssistanceRequest;
@@ -83,6 +85,36 @@ public class AgentPayloads {
         return payload;
     }
 
+    public Map<String, Object> knowledgePreview(KnowledgePreviewRequest request) {
+        Map<String, Object> payload = new HashMap<>();
+        payload.put("text", request.text());
+        payload.put("limit", request.limit() == null ? 3 : request.limit());
+        return payload;
+    }
+
+    public Map<String, Object> knowledgeImport(KnowledgeImportRequest request) {
+        Map<String, Object> payload = new HashMap<>();
+        putIfPresent(payload, "staged_id", request.stagedId());
+        putIfPresent(payload, "text", request.text());
+        putIfPresent(payload, "document_id", request.documentId());
+        if (request.documents() != null && !request.documents().isEmpty()) {
+            List<Map<String, Object>> documents = new java.util.ArrayList<>();
+            for (KnowledgeImportRequest.DocumentRef ref : request.documents()) {
+                Map<String, Object> document = new HashMap<>();
+                document.put("staged_id", ref.stagedId());
+                if (ref.documentId() != null && !ref.documentId().isBlank()) {
+                    document.put("document_id", ref.documentId());
+                }
+                documents.add(document);
+            }
+            payload.put("documents", documents);
+        }
+        payload.put("version", defaultIfBlank(request.version(), "v1"));
+        payload.put("department", defaultIfBlank(request.department(), "general"));
+        payload.put("permission", defaultIfBlank(request.permission(), "employee"));
+        return payload;
+    }
+
     public Map<String, Object> browserTask(BrowserTaskRequest request, AgentIdentity identity) {
         Map<String, Object> target = new LinkedHashMap<>();
         target.put("system", request.target().system());
@@ -135,5 +167,11 @@ public class AgentPayloads {
 
     private static String defaultIfBlank(String value, String fallback) {
         return value == null || value.isBlank() ? fallback : value;
+    }
+
+    private static void putIfPresent(Map<String, Object> payload, String key, String value) {
+        if (value != null && !value.isBlank()) {
+            payload.put(key, value);
+        }
     }
 }

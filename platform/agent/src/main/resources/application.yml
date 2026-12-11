@@ -36,8 +36,9 @@ spring:
         group: ${NACOS_GROUP:DEFAULT_GROUP}
   servlet:
     multipart:
-      max-file-size: 2MB
-      max-request-size: 2MB
+      max-file-size: ${KNOWLEDGE_UPLOAD_MAX_BYTES:20MB}
+      max-request-size: ${KNOWLEDGE_UPLOAD_MAX_REQUEST_BYTES:24MB}
+      file-size-threshold: 1MB
 
 cognora:
   agent:

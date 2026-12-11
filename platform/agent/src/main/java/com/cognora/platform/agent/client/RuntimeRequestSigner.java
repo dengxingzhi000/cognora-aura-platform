@@ -32,8 +32,19 @@ final class RuntimeRequestSigner {
     }
 
     static String canonicalPayload(SignatureFields fields) {
+        return canonicalPayload(fields, sha256(fields.body() == null ? "" : fields.body()));
+    }
+
+    /**
+     * Binary overload: multipart bodies cannot survive a String round trip, so the digest is
+     * computed over the exact bytes the runtime will receive.
+     */
+    static String canonicalPayload(SignatureFields fields, byte[] body) {
+        return canonicalPayload(fields, sha256(body == null ? new byte[0] : body));
+    }
+
+    private static String canonicalPayload(SignatureFields fields, String bodyHash) {
         String query = fields.query() == null ? "" : fields.query();
-        String body = fields.body() == null ? "" : fields.body();
         String[] signedFields = {
                 fields.method(), fields.path(), query, fields.timestamp(), fields.nonce(), fields.appId(),
                 fields.tenantId(), fields.userId(), fields.role(), fields.tokenHash(), fields.deviceId(),
@@ -51,7 +62,7 @@ final class RuntimeRequestSigner {
                 fields.method().toUpperCase(Locale.ROOT),
                 fields.path(),
                 canonicalQuery(query),
-                sha256(body),
+                bodyHash,
                 fields.timestamp(),
                 fields.nonce(),
                 fields.appId(),
@@ -84,9 +95,12 @@ final class RuntimeRequestSigner {
     }
 
     static String sha256(String value) {
+        return sha256(value.getBytes(StandardCharsets.UTF_8));
+    }
+
+    static String sha256(byte[] value) {
         try {
-            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
-                    .digest(value.getBytes(StandardCharsets.UTF_8)));
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(value));
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException("SHA-256 is unavailable", e);
         }

@@ -18,15 +18,15 @@
 | 指标 | 数量 |
 | --- | ---: |
 | 服务（有 controller 的模块） | 25 |
-| 端点总数 | 861 |
+| 端点总数 | 866 |
 | 运行时候选码 > 1 的端点 | 146 |
 | seed 目录行 / 唯一 (url, method) 对 | 701 / 700 |
-| 已映射到权限码 | 708 |
+| 已映射到权限码 | 712 |
 | 豁免端点 | 101 |
 | 其中既命中目录又被豁免 | 24 |
-| **目录缺口** | **76** |
+| **目录缺口** | **77** |
 
-`已映射 + 豁免 - 既映射又豁免 + 缺口 = 708 + 101 - 24 + 76 = 861`。「既命中目录又被豁免」的端点（如 `/api/v1/payments/{id}`）运行时先命中豁免，目录行不参与放行。
+`已映射 + 豁免 - 既映射又豁免 + 缺口 = 712 + 101 - 24 + 77 = 866`。「既命中目录又被豁免」的端点（如 `/api/v1/payments/{id}`）运行时先命中豁免，目录行不参与放行。
 
 豁免端点按规则分布：
 
@@ -50,7 +50,7 @@
 | `ecom/promotion/service` | 12 | 2 | 12 | 0 |
 | `ecom/search/service` | 8 | 5 | 8 | 0 |
 | `lms/tms/service` | 56 | 36 | 0 | 20 |
-| `platform/agent` | 38 | 38 | 0 | 0 |
+| `platform/agent` | 43 | 42 | 0 | 1 |
 | `platform/approval/service` | 10 | 10 | 0 | 0 |
 | `platform/audit/service` | 10 | 9 | 1 | 0 |
 | `platform/auth` | 23 | 0 | 14 | 9 |
@@ -93,6 +93,12 @@
 | POST | `/api/v1/tms-sla/scan` | `scan` | `lms/tms/service/src/main/java/com/cognora/lms/logistics/controller/TmsSlaController.java` |
 | POST | `/api/v1/tms-sla/{id}/ack` | `acknowledge` | `lms/tms/service/src/main/java/com/cognora/lms/logistics/controller/TmsSlaController.java` |
 | POST | `/api/v1/tms-tracking/callback/{carrierCode}` | `callback` | `lms/tms/service/src/main/java/com/cognora/lms/logistics/controller/TmsTrackingController.java` |
+
+### `platform/agent`（1 个）
+
+| HTTP | 路径 | Java 方法 | 源文件 |
+| --- | --- | --- | --- |
+| GET | `/api/v1/agent/knowledge/imports/{jobId}` | `knowledgeImportStatus` | `platform/agent/src/main/java/com/cognora/platform/agent/controller/AgentController.java` |
 
 ### `platform/auth`（9 个）
 

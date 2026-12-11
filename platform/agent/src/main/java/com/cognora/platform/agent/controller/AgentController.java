@@ -1,5 +1,8 @@
 package com.cognora.platform.agent.controller;
 
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -13,6 +16,8 @@ import com.cognora.platform.agent.dto.AssistancePredictRequest;
 import com.cognora.platform.agent.dto.BrowserTaskRequest;
 import com.cognora.platform.agent.dto.ChatRequest;
 import com.cognora.platform.agent.dto.KnowledgeDocumentRequest;
+import com.cognora.platform.agent.dto.KnowledgeImportRequest;
+import com.cognora.platform.agent.dto.KnowledgePreviewRequest;
 import com.cognora.platform.agent.dto.WorkflowRunRequest;
 import com.cognora.platform.agent.exception.RuntimeCallException;
 import com.cognora.platform.agent.identity.AgentIdentityResolver;
@@ -34,6 +39,7 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -44,7 +50,9 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
 /**
@@ -58,6 +66,9 @@ import org.springframework.web.server.ResponseStatusException;
 @RequestMapping("/api/v1/agent")
 @RequiredArgsConstructor
 public class AgentController {
+
+    private static final long KNOWLEDGE_UPLOAD_MAX_BYTES = 20L * 1024 * 1024;
+    private static final int KNOWLEDGE_UPLOAD_MAX_FILES = 20;
 
     private final AgentRuntimeClient client;
     private final AgentRuntimeOperations operations;
@@ -198,6 +209,14 @@ public class AgentController {
                 "limit=" + page.limit() + "&offset=" + page.offset(), null);
     }
 
+    @GetMapping("/knowledge/documents/{documentId}/{version}")
+    @PreAuthorize("hasAuthority('agent:knowledge:view')")
+    public ResponseEntity<ApiResponse<Object>> knowledgeDocument(
+            @PathVariable @NotBlank @Size(max = 128) @Pattern(regexp = AgentPatterns.DOCUMENT_ID) String documentId,
+            @PathVariable @NotBlank @Size(max = 128) @Pattern(regexp = AgentPatterns.DOCUMENT_ID) String version) {
+        return forwardEnterprise("GET", "/knowledge/documents/" + documentId + "/" + version, null, null);
+    }
+
     @PostMapping("/knowledge/documents")
     @PreAuthorize("hasAuthority('agent:knowledge:manage')")
     @AuditLog(operation = "录入 Agent 知识文档", businessType = "AGENT_KNOWLEDGE", riskLevel = 2,
@@ -205,6 +224,65 @@ public class AgentController {
     public ResponseEntity<ApiResponse<Object>> ingestKnowledge(
             @Valid @RequestBody KnowledgeDocumentRequest request) {
         return forwardEnterprise("POST", "/knowledge/documents", null, payloads.knowledgeIngest(request));
+    }
+
+    @PostMapping("/knowledge/documents/preview")
+    @PreAuthorize("hasAuthority('agent:knowledge:manage')")
+    public ResponseEntity<ApiResponse<Object>> previewKnowledge(
+            @Valid @RequestBody KnowledgePreviewRequest request) {
+        return forwardEnterprise("POST", "/knowledge/documents/preview", null,
+                payloads.knowledgePreview(request));
+    }
+
+    /**
+     * 批量上传只做「抽取 + 暂存 + 预览」，真正入库要再调一次 /knowledge/imports，
+     * 这样用户能先看到每个文件的分片结果再决定是否覆盖同名文档。
+     */
+    @PostMapping(value = "/knowledge/documents/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("hasAuthority('agent:knowledge:manage')")
+    @AuditLog(operation = "上传 Agent 知识文档", businessType = "AGENT_KNOWLEDGE", riskLevel = 2,
+            recordParams = false, recordResult = false)
+    public ResponseEntity<ApiResponse<Object>> uploadKnowledge(
+            @RequestPart("files") List<MultipartFile> files) throws IOException {
+        if (files == null || files.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "at least one file is required");
+        }
+        if (files.size() > KNOWLEDGE_UPLOAD_MAX_FILES) {
+            throw new ResponseStatusException(HttpStatus.PAYLOAD_TOO_LARGE,
+                    "at most " + KNOWLEDGE_UPLOAD_MAX_FILES + " files per upload");
+        }
+        long total = 0;
+        List<AgentRuntimeClient.MultipartPart> parts = new ArrayList<>(files.size());
+        for (MultipartFile file : files) {
+            if (file == null || file.isEmpty()) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "each file must not be empty");
+            }
+            total += file.getSize();
+            if (total > KNOWLEDGE_UPLOAD_MAX_BYTES) {
+                throw new ResponseStatusException(HttpStatus.PAYLOAD_TOO_LARGE,
+                        "upload exceeds " + (KNOWLEDGE_UPLOAD_MAX_BYTES / 1024 / 1024) + " MB");
+            }
+            parts.add(new AgentRuntimeClient.MultipartPart(
+                    file.getOriginalFilename(), file.getContentType(), file.getBytes()));
+        }
+        return operations.forward(client.enterpriseMultipart(
+                "/knowledge/documents/upload", parts, AgentIdentityResolver.current()));
+    }
+
+    @PostMapping("/knowledge/imports")
+    @PreAuthorize("hasAuthority('agent:knowledge:manage')")
+    @AuditLog(operation = "提交 Agent 知识导入", businessType = "AGENT_KNOWLEDGE", riskLevel = 2,
+            recordParams = false, recordResult = false)
+    public ResponseEntity<ApiResponse<Object>> createKnowledgeImport(
+            @Valid @RequestBody KnowledgeImportRequest request) {
+        return forwardEnterprise("POST", "/knowledge/imports", null, payloads.knowledgeImport(request));
+    }
+
+    @GetMapping("/knowledge/imports/{jobId}")
+    @PreAuthorize("hasAuthority('agent:knowledge:manage')")
+    public ResponseEntity<ApiResponse<Object>> knowledgeImportStatus(
+            @PathVariable @NotBlank @Pattern(regexp = "[a-f0-9]{32}") String jobId) {
+        return forwardEnterprise("GET", "/knowledge/imports/" + jobId, null, null);
     }
 
     @GetMapping("/knowledge/search")
