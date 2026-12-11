@@ -69,6 +69,14 @@ db_logistics:015_logistics.sql
 db_finance:016_finance.sql
 db_purchase:017_purchase.sql
 db_notify:018_notify.sql
+# 电商层：会员 -> db_user、商城/订单中心 -> db_order、营销 -> db_promotion、
+# 支付 -> db_finance、履约 -> db_warehouse（与各服务 application.yml 的库表复用一致）
+db_user:037_ecom_member_seed.sql
+db_order:038_ecom_mall_seed.sql
+db_promotion:039_ecom_promotion_seed.sql
+db_finance:040_ecom_payment_seed.sql
+db_order:041_ecom_order_center_seed.sql
+db_warehouse:042_ecom_fulfillment_seed.sql
 EOF
 
 echo

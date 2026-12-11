@@ -1,0 +1,179 @@
+-- ======================================================================
+-- 本地开发种子数据 039 — 电商营销（活动、券模板、券、秒杀、拼团、套餐、阶梯价、推荐、AB）
+-- 目标库：db_promotion
+--
+-- 目的：让「电商中心 → 优惠券 / 秒杀活动 / 拼团活动」以及本轮新增的套餐、
+-- 阶梯价、推荐日志、A/B 实验页面都有可展示的数据。
+-- 固定 ID + 先删后插，可重复执行。
+-- ======================================================================
+BEGIN;
+
+ALTER TABLE pro_activity             ADD COLUMN IF NOT EXISTS tenant_id UUID;
+ALTER TABLE pro_coupon_template      ADD COLUMN IF NOT EXISTS tenant_id UUID;
+ALTER TABLE pro_coupon               ADD COLUMN IF NOT EXISTS tenant_id UUID;
+ALTER TABLE pro_flash_sale           ADD COLUMN IF NOT EXISTS tenant_id UUID;
+ALTER TABLE pro_group_buy            ADD COLUMN IF NOT EXISTS tenant_id UUID;
+ALTER TABLE pro_group_buy_member     ADD COLUMN IF NOT EXISTS tenant_id UUID;
+ALTER TABLE pro_group_buy_member     ADD COLUMN IF NOT EXISTS order_no VARCHAR(64);
+ALTER TABLE pro_group_buy_member     ADD COLUMN IF NOT EXISTS status SMALLINT DEFAULT 1;
+ALTER TABLE pro_bundle               ADD COLUMN IF NOT EXISTS tenant_id UUID;
+ALTER TABLE pro_bundle_item          ADD COLUMN IF NOT EXISTS tenant_id UUID;
+ALTER TABLE pro_tiered_pricing       ADD COLUMN IF NOT EXISTS tenant_id UUID;
+ALTER TABLE pro_recommendation_log   ADD COLUMN IF NOT EXISTS tenant_id UUID;
+ALTER TABLE pro_ab_test              ADD COLUMN IF NOT EXISTS tenant_id UUID;
+ALTER TABLE pro_ab_test_assignment   ADD COLUMN IF NOT EXISTS tenant_id UUID;
+
+DELETE FROM pro_ab_test_assignment   WHERE id BETWEEN 920000000000000401 AND 920000000000000499;
+DELETE FROM pro_ab_test              WHERE id BETWEEN 920000000000000401 AND 920000000000000499;
+DELETE FROM pro_recommendation_log   WHERE id BETWEEN 920000000000000401 AND 920000000000000499;
+DELETE FROM pro_tiered_pricing       WHERE id BETWEEN 920000000000000401 AND 920000000000000499;
+DELETE FROM pro_bundle_item          WHERE id BETWEEN 920000000000000401 AND 920000000000000499;
+DELETE FROM pro_bundle               WHERE id BETWEEN 920000000000000401 AND 920000000000000499;
+DELETE FROM pro_group_buy_member     WHERE id BETWEEN 920000000000000401 AND 920000000000000499;
+DELETE FROM pro_group_buy            WHERE id BETWEEN 920000000000000401 AND 920000000000000499;
+DELETE FROM pro_flash_sale           WHERE id BETWEEN 920000000000000401 AND 920000000000000499;
+DELETE FROM pro_coupon               WHERE id BETWEEN 920000000000000401 AND 920000000000000499;
+DELETE FROM pro_coupon_template      WHERE id BETWEEN 920000000000000401 AND 920000000000000499;
+DELETE FROM pro_activity             WHERE id BETWEEN 920000000000000401 AND 920000000000000499;
+
+INSERT INTO pro_activity (
+    id, tenant_id, activity_name, activity_type, start_time, end_time,
+    status, rules_json, applicable_scope, created_by, created_at
+) VALUES
+    (920000000000000401, '019a0aee-0000-7000-8000-000000000002', '618 年中大促', 'DISCOUNT',
+     NOW() - INTERVAL '20 days', NOW() + INTERVAL '40 days', 1,
+     '{"threshold": 0, "discountRate": 0.95}'::jsonb, 'ALL', 'admin', NOW() - INTERVAL '25 days'),
+    (920000000000000402, '019a0aee-0000-7000-8000-000000000002', '3C 品类满减', 'FULL_REDUCTION',
+     NOW() - INTERVAL '10 days', NOW() + INTERVAL '20 days', 1,
+     '{"threshold": 5000, "reduce": 300}'::jsonb, 'CATEGORY', 'admin', NOW() - INTERVAL '12 days')
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO pro_coupon_template (
+    id, tenant_id, template_name, coupon_type, discount_value, min_amount,
+    max_discount, total_count, issued_count, start_time, end_time, status, created_at
+) VALUES
+    (920000000000000411, '019a0aee-0000-7000-8000-000000000002', '新人 100 元无门槛券', 'CASH',
+     100.00, 0.00, 100.00, 1000, 6, NOW() - INTERVAL '60 days', NOW() + INTERVAL '120 days', 1,
+     NOW() - INTERVAL '60 days'),
+    (920000000000000412, '019a0aee-0000-7000-8000-000000000002', '满 1000 减 120', 'CASH',
+     120.00, 1000.00, 120.00, 500, 4, NOW() - INTERVAL '30 days', NOW() + INTERVAL '60 days', 1,
+     NOW() - INTERVAL '30 days'),
+    (920000000000000413, '019a0aee-0000-7000-8000-000000000002', '全场 95 折', 'DISCOUNT',
+     0.95, 500.00, 500.00, 300, 3, NOW() - INTERVAL '15 days', NOW() + INTERVAL '45 days', 1,
+     NOW() - INTERVAL '15 days')
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO pro_coupon (
+    id, tenant_id, template_id, user_id, coupon_code, status, used_at, order_no, created_at
+) VALUES
+    (920000000000000421, '019a0aee-0000-7000-8000-000000000002', 920000000000000411,
+     '019a0aee-0000-7000-8000-000000000101', 'CPN-2026-0001', 2, NOW() - INTERVAL '13 days', 'ORD-2026-1001', NOW() - INTERVAL '60 days'),
+    (920000000000000422, '019a0aee-0000-7000-8000-000000000002', 920000000000000411,
+     '019a0aee-0000-7000-8000-000000000102', 'CPN-2026-0002', 1, NULL, NULL, NOW() - INTERVAL '45 days'),
+    (920000000000000423, '019a0aee-0000-7000-8000-000000000002', 920000000000000412,
+     '019a0aee-0000-7000-8000-000000000101', 'CPN-2026-0003', 1, NULL, NULL, NOW() - INTERVAL '20 days'),
+    (920000000000000424, '019a0aee-0000-7000-8000-000000000002', 920000000000000412,
+     '019a0aee-0000-7000-8000-000000000103', 'CPN-2026-0004', 2, NOW() - INTERVAL '12 days', 'ORD-2026-1003', NOW() - INTERVAL '20 days'),
+    (920000000000000425, '019a0aee-0000-7000-8000-000000000002', 920000000000000413,
+     '019a0aee-0000-7000-8000-000000000104', 'CPN-2026-0005', 3, NULL, NULL, NOW() - INTERVAL '50 days'),
+    (920000000000000426, '019a0aee-0000-7000-8000-000000000002', 920000000000000413,
+     '019a0aee-0000-7000-8000-000000000103', 'CPN-2026-0006', 1, NULL, NULL, NOW() - INTERVAL '10 days')
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO pro_flash_sale (
+    id, tenant_id, activity_id, product_id, sku_id, original_price, flash_price,
+    flash_stock, sold_count, start_time, end_time, status
+) VALUES
+    (920000000000000431, '019a0aee-0000-7000-8000-000000000002', 920000000000000401, 101, 201,
+     9999.00, 8999.00, 50, 12, NOW() - INTERVAL '1 hours', NOW() + INTERVAL '5 hours', 1),
+    (920000000000000432, '019a0aee-0000-7000-8000-000000000002', 920000000000000401, 104, 205,
+     1999.00, 1499.00, 200, 86, NOW() - INTERVAL '1 hours', NOW() + INTERVAL '5 hours', 1),
+    (920000000000000433, '019a0aee-0000-7000-8000-000000000002', 920000000000000401, 103, 204,
+     7499.00, 6599.00, 30, 30, NOW() - INTERVAL '3 days', NOW() - INTERVAL '1 days', 0)
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO pro_group_buy (
+    id, tenant_id, activity_id, product_id, sku_id, group_price, group_size,
+    current_size, expire_time, status, created_at
+) VALUES
+    (920000000000000441, '019a0aee-0000-7000-8000-000000000002', 920000000000000401, 102, 203,
+     7999.00, 3, 2, NOW() + INTERVAL '2 days', 1, NOW() - INTERVAL '1 days'),
+    (920000000000000442, '019a0aee-0000-7000-8000-000000000002', 920000000000000402, 107, 208,
+     4499.00, 5, 5, NOW() - INTERVAL '1 days', 2, NOW() - INTERVAL '6 days')
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO pro_group_buy_member (
+    id, tenant_id, group_buy_id, user_id, is_leader, joined_at, order_no, status
+) VALUES
+    (920000000000000451, '019a0aee-0000-7000-8000-000000000002', 920000000000000441,
+     '019a0aee-0000-7000-8000-000000000101', TRUE, NOW() - INTERVAL '1 days', 'ORD-2026-1021', 1),
+    (920000000000000452, '019a0aee-0000-7000-8000-000000000002', 920000000000000441,
+     '019a0aee-0000-7000-8000-000000000102', FALSE, NOW() - INTERVAL '20 hours', 'ORD-2026-1022', 1),
+    (920000000000000453, '019a0aee-0000-7000-8000-000000000002', 920000000000000442,
+     '019a0aee-0000-7000-8000-000000000103', TRUE, NOW() - INTERVAL '6 days', 'ORD-2026-1018', 2)
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO pro_bundle (
+    id, tenant_id, bundle_name, bundle_type, discount_type, discount_value,
+    min_quantity, status, created_at
+) VALUES
+    (920000000000000461, '019a0aee-0000-7000-8000-000000000002', '手机 + 耳机套装', 'FIXED_COMBO',
+     'AMOUNT_OFF', 300.00, 2, 1, NOW() - INTERVAL '25 days'),
+    (920000000000000462, '019a0aee-0000-7000-8000-000000000002', '办公三件套 9 折', 'FIXED_COMBO',
+     'PERCENT_OFF', 0.90, 3, 1, NOW() - INTERVAL '18 days')
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO pro_bundle_item (
+    id, tenant_id, bundle_id, product_id, sku_id, quantity, is_required
+) VALUES
+    (920000000000000471, '019a0aee-0000-7000-8000-000000000002', 920000000000000461, 101, 201, 1, TRUE),
+    (920000000000000472, '019a0aee-0000-7000-8000-000000000002', 920000000000000461, 104, 205, 1, TRUE),
+    (920000000000000473, '019a0aee-0000-7000-8000-000000000002', 920000000000000462, 102, 203, 1, TRUE),
+    (920000000000000474, '019a0aee-0000-7000-8000-000000000002', 920000000000000462, 106, 207, 1, TRUE),
+    (920000000000000475, '019a0aee-0000-7000-8000-000000000002', 920000000000000462, 107, 208, 1, FALSE)
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO pro_tiered_pricing (
+    id, tenant_id, activity_id, product_id, min_quantity, max_quantity, unit_price, discount_rate
+) VALUES
+    (920000000000000481, '019a0aee-0000-7000-8000-000000000002', 920000000000000402, 104, 1, 4, 1899.00, 1.00),
+    (920000000000000482, '019a0aee-0000-7000-8000-000000000002', 920000000000000402, 104, 5, 19, 1799.00, 0.95),
+    (920000000000000483, '019a0aee-0000-7000-8000-000000000002', 920000000000000402, 104, 20, NULL, 1699.00, 0.89),
+    (920000000000000484, '019a0aee-0000-7000-8000-000000000002', 920000000000000402, 107, 1, 9, 4799.00, 1.00),
+    (920000000000000485, '019a0aee-0000-7000-8000-000000000002', 920000000000000402, 107, 10, NULL, 4599.00, 0.96)
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO pro_recommendation_log (
+    id, tenant_id, user_id, product_id, recommendation_type, score, position, clicked, created_at
+) VALUES
+    (920000000000000491, '019a0aee-0000-7000-8000-000000000002', '019a0aee-0000-7000-8000-000000000101', 102, 'HOMEPAGE', 0.9200, 1, TRUE, NOW() - INTERVAL '3 hours'),
+    (920000000000000492, '019a0aee-0000-7000-8000-000000000002', '019a0aee-0000-7000-8000-000000000101', 107, 'HOMEPAGE', 0.8700, 2, FALSE, NOW() - INTERVAL '3 hours'),
+    (920000000000000493, '019a0aee-0000-7000-8000-000000000002', '019a0aee-0000-7000-8000-000000000102', 101, 'DETAIL', 0.8100, 1, TRUE, NOW() - INTERVAL '1 days'),
+    (920000000000000494, '019a0aee-0000-7000-8000-000000000002', '019a0aee-0000-7000-8000-000000000103', 106, 'CART', 0.7600, 1, FALSE, NOW() - INTERVAL '1 days'),
+    (920000000000000495, '019a0aee-0000-7000-8000-000000000002', '019a0aee-0000-7000-8000-000000000104', 104, 'HOMEPAGE', 0.9300, 1, TRUE, NOW() - INTERVAL '5 hours'),
+    (920000000000000496, '019a0aee-0000-7000-8000-000000000002', '019a0aee-0000-7000-8000-000000000104', 103, 'HOMEPAGE', 0.6900, 3, FALSE, NOW() - INTERVAL '5 hours')
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO pro_ab_test (
+    id, tenant_id, test_name, test_type, variants_json, traffic_split,
+    status, start_time, end_time, created_at
+) VALUES
+    (920000000000000497, '019a0aee-0000-7000-8000-000000000002', '首页推荐位样式实验', 'UI',
+     '{"A": "大图单列", "B": "双列瀑布流"}'::jsonb, '{"A": 50, "B": 50}'::jsonb,
+     1, NOW() - INTERVAL '7 days', NOW() + INTERVAL '14 days', NOW() - INTERVAL '8 days')
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO pro_ab_test_assignment (
+    id, tenant_id, test_id, user_id, variant, assigned_at
+) VALUES
+    (920000000000000498, '019a0aee-0000-7000-8000-000000000002', 920000000000000497,
+     '019a0aee-0000-7000-8000-000000000101', 'A', NOW() - INTERVAL '6 days'),
+    (920000000000000499, '019a0aee-0000-7000-8000-000000000002', 920000000000000497,
+     '019a0aee-0000-7000-8000-000000000102', 'B', NOW() - INTERVAL '6 days'),
+    (920000000000000487, '019a0aee-0000-7000-8000-000000000002', 920000000000000497,
+     '019a0aee-0000-7000-8000-000000000103', 'A', NOW() - INTERVAL '5 days'),
+    (920000000000000488, '019a0aee-0000-7000-8000-000000000002', 920000000000000497,
+     '019a0aee-0000-7000-8000-000000000104', 'B', NOW() - INTERVAL '2 days')
+ON CONFLICT (id) DO NOTHING;
+
+COMMIT;
