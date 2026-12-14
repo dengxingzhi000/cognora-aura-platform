@@ -7,19 +7,19 @@ This directory contains operational runbooks for the SCM platform.
 
 ### Incident Response
 - [Incident Response Process](incident-response.md)
-- [Escalation Matrix](escalation-matrix.md)
 
 ### Infrastructure
 - [Database Failover](database-failover.md)
 - [Redis Failover](redis-failover.md)
-- [Kubernetes Node Failure](k8s-node-failure.md)
 
 ### Deployment
 - [Deployment Rollback](deployment-rollback.md)
-- [Canary Deployment Issues](canary-deployment-issues.md)
 
-### Application
-- [High Error Rate](high-error-rate.md)
-- [High Latency](high-latency.md)
-- [Memory Leak](memory-leak.md)
+### Related
 - [告警外发与验证（Prometheus → Alertmanager）](../ALERTING.md)
+
+## Planned (not yet written)
+- Escalation matrix
+- Kubernetes node failure
+- Canary deployment issues
+- High error rate / high latency / memory leak

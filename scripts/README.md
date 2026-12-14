@@ -1,6 +1,21 @@
 # 脚本工具说明
 
-本目录包含用于POM文件命名规范管理的脚本工具。
+本目录包含构建、质量门禁与发版相关脚本。
+
+## 发布与版本（`scripts/release`、`scripts/ci`）
+
+| 脚本 | 说明 | 平台 |
+|------|------|------|
+| `release/cut-release.ps1` | 发版：校验 master / CI 全绿 → 用 versions-maven-plugin 统一 bump 全部 pom → 提交、打 tag、推送 | Windows PowerShell |
+| `release/cut-release.sh` | 同上 | Linux/macOS |
+| `ci/check_release_version.py` | 校验全部 pom 版本一致；`--expected <x.y.z>` 额外要求等于 tag 版本。分支 CI 与 tag 发布门禁都会执行 | 跨平台 |
+
+仓库不维护 `CHANGELOG.md`：发版说明由 GitHub Releases 从 PR 标签自动生成，分类见
+`.github/release.yml`。完整流程见 [CONTRIBUTING.md](../CONTRIBUTING.md#release-process)。
+
+---
+
+以下为历史脚本（POM 命名规范）：
 
 ## 📋 文件清单
 
@@ -232,7 +247,6 @@ sed -i 's/\r$//' scripts/fix-pom-naming.sh
 
 ## 📚 相关文档
 
-- [POM命名规范分析报告](../docs/POM_NAMING_ISSUES.md) - 详细的问题分析和修复建议
 - [Maven官方文档](https://maven.apache.org/guides/introduction/introduction-to-the-pom.html)
 - [Maven命名约定](https://maven.apache.org/guides/mini/guide-naming-conventions.html)
 

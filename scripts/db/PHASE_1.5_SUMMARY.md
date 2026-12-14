@@ -434,7 +434,7 @@ VALUES ('BASIC', '基础版', 1, ...);
 - [MyBatis-Plus 3.5.15](https://baomidou.com/)
 - [Spring Boot 3.x](https://spring.io/projects/spring-boot)
 - [Seata 2.2.0](https://seata.io/)
-- [项目架构设计文档](../../docs/ARCHITECTURE_DESIGN.md)
+- [项目架构设计文档](../../docs/design/ARCHITECTURE.md)
 
 ---
 

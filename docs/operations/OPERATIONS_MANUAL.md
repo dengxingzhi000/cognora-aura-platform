@@ -10,45 +10,50 @@
 
 ### 1.1 服务拓扑
 
+**当前部署（单 VM + docker-compose）**：基础设施与电商层跑在容器里，核心服务
+（网关/认证/系统/业务）以 JVM 进程运行，全部注册到同一个 Nacos。
+
 ```
 Internet
    ↓
-[Nginx LB] ×2
-   ↓
-[API Gateway] ×3 (Port 9095)
+[platform-gateway] :8761  （Spring Cloud Gateway，JVM 进程）
    ↓
 ┌──────────┬──────────┬──────────┬──────────┬──────────┬──────────┐
-│   Auth   │ Product  │Inventory │  Order   │Warehouse │Logistics │
-│  ×2      │  ×3      │  ×3      │  ×3      │  ×2      │  ×2      │
+│  Auth    │ System   │ Product  │Inventory │  Order   │Warehouse │
+│ (JVM)    │ (JVM)    │ (JVM)    │ (JVM)    │ (JVM)    │ (JVM)    │
 └──────────┴──────────┴──────────┴──────────┴──────────┴──────────┘
-   ↓           ↓           ↓           ↓           ↓           ↓
+   ↓（Nacos 注册与发现）
 ┌──────────────────────────────────────────────────────────────────┐
-│                       中间件层                                     │
+│        docker-compose（默认 profile：基础设施；ecommerce profile：电商层）│
 ├──────────┬──────────┬──────────┬──────────┬──────────┬──────────┤
-│  Nacos   │  Redis   │   ES     │  Seata   │ XXL-Job  │PostgreSQL│
-│   ×3     │  ×3      │   ×3     │   ×3     │   ×2     │ 1主2从   │
+│  Nacos   │PostgreSQL│  Redis   │  Kafka   │ RabbitMQ │   ES     │
+│          │+PgBouncer│+sentinel │          │          │          │
+├──────────┼──────────┼──────────┼──────────┼──────────┼──────────┤
+│  Seata   │ XXL-Job  │ Sentinel │Prometheus│ Grafana  │SkyWalking│
 └──────────┴──────────┴──────────┴──────────┴──────────┴──────────┘
 ```
+
+> 下文的"实例 ×N"是容量规划目标，不是当前现状；扩容时按此目标水平扩展。
 
 ### 1.2 端口清单
 
 | 服务 | 端口 | 协议 | 用途 |
 |-----|------|------|------|
-| Nginx | 80, 443 | HTTP/HTTPS | 负载均衡 |
-| API Gateway | 9095 | HTTP | 网关 |
-| Auth Service | 8106 | HTTPS | 认证服务 |
+| Nginx | 80, 443 | HTTP/HTTPS | 负载均衡（部署机可选前置） |
+| API Gateway | 8761 | HTTP | 网关 |
+| Auth Service | 8106 | HTTP | 认证服务 |
 | Product Service | 8201 | HTTP | 商品服务 |
 | Inventory Service | 8202 | HTTP | 库存服务 |
 | Order Service | 8203 | HTTP | 订单服务 |
 | Nacos | 8848 | HTTP | 注册中心 |
 | Redis | 6379 | TCP | 缓存 |
 | Elasticsearch | 9200 | HTTP | 搜索引擎 |
-| PostgreSQL | 5432 | TCP | 数据库 |
+| PostgreSQL | 5432 / 6432 | TCP | 数据库 / PgBouncer |
 | Seata | 7091, 8091 | TCP | 分布式事务 |
 | XXL-Job Admin | 8088 | HTTP | 任务调度 |
 | Prometheus | 9090 | HTTP | 监控 |
-| Alertmanager | 9093 | HTTP | 告警路由（详见 [ALERTING.md](ALERTING.md)） |
-| Grafana | 3000 | HTTP | 可视化 |
+| Alertmanager | 9094 | HTTP | 告警路由（详见 [ALERTING.md](ALERTING.md)） |
+| Grafana | 13000 | HTTP | 可视化（容器内 3000） |
 
 ---
 
@@ -179,7 +184,7 @@ Nginx (2 节点)
 ```
 cognora-aura-platform/
 ├── common.yaml             # 公共配置
-├── scm-gateway.yaml        # 网关配置
+├── platform-gateway.yaml   # 网关配置
 ├── scm-order.yaml          # 订单服务配置
 ├── scm-order-dev.yaml      # 订单服务开发环境
 ├── scm-order-prod.yaml     # 订单服务生产环境

@@ -178,7 +178,7 @@ mybatis_query_seconds{mapper="SysUserMapper"}
 
 ### Configuration in scm-system/service
 
-**File**: `scm-system/service/src/main/resources/application.yaml`
+**File**: `platform/system/service/src/main/resources/application.yaml`
 
 Add the following to enable Prometheus metrics export:
 
@@ -246,15 +246,15 @@ logging:
     console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n"
   level:
     # Enable debug logging for read-write routing (to verify @Slave/@Master)
-    com.frog.common.data.rw: INFO
-    com.frog.system.service.query: DEBUG
-    com.frog.system.service.command: DEBUG
+    com.cognora.platform.common.data.rw: INFO
+    com.cognora.platform.system.service.query: DEBUG
+    com.cognora.platform.system.service.command: DEBUG
 
     # HikariCP connection pool logging
     com.zaxxer.hikari: INFO
 
     # MyBatis SQL logging (disable in production)
-    com.frog.system.mapper: ${SQL_LOG_LEVEL:INFO}
+    com.cognora.platform.system.mapper: ${SQL_LOG_LEVEL:INFO}
 ```
 
 ### Prometheus Server Configuration
@@ -1013,9 +1013,9 @@ Add these to dashboard for dynamic filtering:
 ### D. Related Documentation
 
 - [Development Standards](DEVELOPMENT_STANDARDS.md) - Code quality guidelines
-- [Multi-Tenant Design](../multi-tenant/PERMISSION_MULTI_TENANT_DESIGN.md) - Multi-database architecture
+- [Multi-Tenant Design](../multi-tenant/MULTI_TENANT_GUIDE.md) - Multi-database architecture
 - [Read-Write Separation Guide](../guides/READ_WRITE_SEPARATION_GUIDE.md) - @Slave/@Master usage
-- [CLAUDE.md](../../CLAUDE.md) - Project overview and commands
+- [AGENTS.md](../../AGENTS.md) - Project overview and commands
 
 ---
 

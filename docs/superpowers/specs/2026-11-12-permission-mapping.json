@@ -1059,6 +1059,32 @@
           "exemptReason": "exemptPaths"
         },
         {
+          "file": "ecom/mall/service/src/main/java/com/cognora/ecom/mall/controller/MemberActivityAdminController.java",
+          "class": "MemberActivityAdminController",
+          "javaMethod": "favorites",
+          "httpMethod": "GET",
+          "path": "/api/v1/mall/member-activity/favorites/page",
+          "code": "mall:favorite:page",
+          "codes": [
+            "mall:favorite:page"
+          ],
+          "exempt": false,
+          "exemptReason": null
+        },
+        {
+          "file": "ecom/mall/service/src/main/java/com/cognora/ecom/mall/controller/MemberActivityAdminController.java",
+          "class": "MemberActivityAdminController",
+          "javaMethod": "history",
+          "httpMethod": "GET",
+          "path": "/api/v1/mall/member-activity/history/page",
+          "code": "mall:history:page",
+          "codes": [
+            "mall:history:page"
+          ],
+          "exempt": false,
+          "exemptReason": null
+        },
+        {
           "file": "ecom/mall/service/src/main/java/com/cognora/ecom/mall/controller/ProductDisplayController.java",
           "class": "ProductDisplayController",
           "javaMethod": "upsert",
@@ -1203,11 +1229,26 @@
         {
           "file": "ecom/mall/service/src/main/java/com/cognora/ecom/mall/controller/SellerController.java",
           "class": "SellerController",
+          "javaMethod": "page",
+          "httpMethod": "GET",
+          "path": "/api/v1/mall/sellers/page",
+          "code": "mall:seller:page",
+          "codes": [
+            "mall:seller:page",
+            "mall:seller:view"
+          ],
+          "exempt": false,
+          "exemptReason": null
+        },
+        {
+          "file": "ecom/mall/service/src/main/java/com/cognora/ecom/mall/controller/SellerController.java",
+          "class": "SellerController",
           "javaMethod": "getSeller",
           "httpMethod": "GET",
           "path": "/api/v1/mall/sellers/{sellerId}",
           "code": "mall:seller:view",
           "codes": [
+            "mall:seller:page",
             "mall:seller:view"
           ],
           "exempt": false,
@@ -1619,6 +1660,20 @@
           "code": "order-center:history:append",
           "codes": [
             "order-center:history:append"
+          ],
+          "exempt": false,
+          "exemptReason": null
+        },
+        {
+          "file": "ecom/order-center/service/src/main/java/com/cognora/ecom/ordercenter/controller/OrderCenterController.java",
+          "class": "OrderCenterController",
+          "javaMethod": "getOrderItems",
+          "httpMethod": "GET",
+          "path": "/api/v1/orders/{orderNo}/items",
+          "code": "order-center:item:list",
+          "codes": [
+            "order-center:item:list",
+            "order:order:get-items"
           ],
           "exempt": false,
           "exemptReason": null
@@ -2118,6 +2173,61 @@
           "exemptReason": "exemptPaths"
         },
         {
+          "file": "ecom/promotion/service/src/main/java/com/cognora/ecom/promotion/controller/CouponTemplateController.java",
+          "class": "CouponTemplateController",
+          "javaMethod": "create",
+          "httpMethod": "POST",
+          "path": "/api/v1/promotions/coupon-templates",
+          "code": null,
+          "codes": [],
+          "exempt": true,
+          "exemptReason": "exemptPaths"
+        },
+        {
+          "file": "ecom/promotion/service/src/main/java/com/cognora/ecom/promotion/controller/CouponTemplateController.java",
+          "class": "CouponTemplateController",
+          "javaMethod": "page",
+          "httpMethod": "GET",
+          "path": "/api/v1/promotions/coupon-templates/page",
+          "code": null,
+          "codes": [],
+          "exempt": true,
+          "exemptReason": "exemptPaths"
+        },
+        {
+          "file": "ecom/promotion/service/src/main/java/com/cognora/ecom/promotion/controller/CouponTemplateController.java",
+          "class": "CouponTemplateController",
+          "javaMethod": "delete",
+          "httpMethod": "DELETE",
+          "path": "/api/v1/promotions/coupon-templates/{id}",
+          "code": null,
+          "codes": [],
+          "exempt": true,
+          "exemptReason": "exemptPaths"
+        },
+        {
+          "file": "ecom/promotion/service/src/main/java/com/cognora/ecom/promotion/controller/CouponTemplateController.java",
+          "class": "CouponTemplateController",
+          "javaMethod": "get",
+          "httpMethod": "GET",
+          "path": "/api/v1/promotions/coupon-templates/{id}",
+          "code": null,
+          "codes": [],
+          "exempt": true,
+          "exemptReason": "exemptPaths"
+        },
+        {
+          "file": "ecom/promotion/service/src/main/java/com/cognora/ecom/promotion/controller/CouponTemplateController.java",
+          "class": "CouponTemplateController",
+          "javaMethod": "update",
+          "httpMethod": "PUT",
+          "path": "/api/v1/promotions/coupon-templates/{id}",
+          "code": null,
+          "codes": [],
+          "exempt": true,
+          "exemptReason": "exemptPaths"
+        },
+        {
           "file": "ecom/promotion/service/src/main/java/com/cognora/ecom/promotion/controller/CouponController.java",
           "class": "CouponController",
           "javaMethod": "issueCoupon",
@@ -2179,6 +2289,17 @@
         {
           "file": "ecom/promotion/service/src/main/java/com/cognora/ecom/promotion/controller/FlashSaleController.java",
           "class": "FlashSaleController",
+          "javaMethod": "create",
+          "httpMethod": "POST",
+          "path": "/api/v1/promotions/flash-sales",
+          "code": null,
+          "codes": [],
+          "exempt": true,
+          "exemptReason": "exemptPaths"
+        },
+        {
+          "file": "ecom/promotion/service/src/main/java/com/cognora/ecom/promotion/controller/FlashSaleController.java",
+          "class": "FlashSaleController",
           "javaMethod": "getActiveFlashSales",
           "httpMethod": "GET",
           "path": "/api/v1/promotions/flash-sales/active",
@@ -2201,9 +2322,64 @@
         {
           "file": "ecom/promotion/service/src/main/java/com/cognora/ecom/promotion/controller/FlashSaleController.java",
           "class": "FlashSaleController",
+          "javaMethod": "page",
+          "httpMethod": "GET",
+          "path": "/api/v1/promotions/flash-sales/page",
+          "code": null,
+          "codes": [],
+          "exempt": true,
+          "exemptReason": "exemptPaths"
+        },
+        {
+          "file": "ecom/promotion/service/src/main/java/com/cognora/ecom/promotion/controller/FlashSaleController.java",
+          "class": "FlashSaleController",
           "javaMethod": "purchase",
           "httpMethod": "POST",
           "path": "/api/v1/promotions/flash-sales/purchase",
+          "code": null,
+          "codes": [],
+          "exempt": true,
+          "exemptReason": "exemptPaths"
+        },
+        {
+          "file": "ecom/promotion/service/src/main/java/com/cognora/ecom/promotion/controller/FlashSaleController.java",
+          "class": "FlashSaleController",
+          "javaMethod": "delete",
+          "httpMethod": "DELETE",
+          "path": "/api/v1/promotions/flash-sales/{id}",
+          "code": null,
+          "codes": [],
+          "exempt": true,
+          "exemptReason": "exemptPaths"
+        },
+        {
+          "file": "ecom/promotion/service/src/main/java/com/cognora/ecom/promotion/controller/FlashSaleController.java",
+          "class": "FlashSaleController",
+          "javaMethod": "get",
+          "httpMethod": "GET",
+          "path": "/api/v1/promotions/flash-sales/{id}",
+          "code": null,
+          "codes": [],
+          "exempt": true,
+          "exemptReason": "exemptPaths"
+        },
+        {
+          "file": "ecom/promotion/service/src/main/java/com/cognora/ecom/promotion/controller/FlashSaleController.java",
+          "class": "FlashSaleController",
+          "javaMethod": "update",
+          "httpMethod": "PUT",
+          "path": "/api/v1/promotions/flash-sales/{id}",
+          "code": null,
+          "codes": [],
+          "exempt": true,
+          "exemptReason": "exemptPaths"
+        },
+        {
+          "file": "ecom/promotion/service/src/main/java/com/cognora/ecom/promotion/controller/FlashSaleController.java",
+          "class": "FlashSaleController",
+          "javaMethod": "updateStatus",
+          "httpMethod": "PUT",
+          "path": "/api/v1/promotions/flash-sales/{id}/status",
           "code": null,
           "codes": [],
           "exempt": true,
@@ -9087,6 +9263,7 @@
           "path": "/api/v1/orders/{id}/items",
           "code": "order:order:get-items",
           "codes": [
+            "order-center:item:list",
             "order:order:get-items"
           ],
           "exempt": false,

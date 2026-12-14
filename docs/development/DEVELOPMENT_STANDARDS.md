@@ -1,7 +1,7 @@
 # SCM Platform 开发规范
 
-> **版本**: v2.0.0
-> **最后更新**: 2025-12-26
+> **版本**: v2.1.0
+> **最后更新**: 2026-12-14（包名 `com.cognora.*`、服务名 `platform-*` 按当前代码校准）
 > **维护者**: SCM Platform Team
 
 本文档提供SCM平台的完整开发规范，包括代码规范、配置管理、API设计、数据库规范等，便于AI和开发人员快速理解项目标准。
@@ -42,13 +42,13 @@
 
 ### 1.2 包结构规范
 
-**统一包名格式**: `com.frog.{module}`
+**统一包名格式**: `com.cognora.{domain}.{module}`
 
 ```
-✅ com.frog.product
-✅ com.frog.order
-✅ com.frog.inventory
-✅ com.frog.system
+✅ com.cognora.platform.product
+✅ com.cognora.scm.order
+✅ com.cognora.platform.inventory
+✅ com.cognora.platform.system
 
 ❌ scm.product
 ❌ scm.order
@@ -59,14 +59,14 @@
 scm-{module}/
 ├── api/                          # Dubbo RPC 接口
 │   └── src/main/java/
-│       └── com.frog.{module}.api/
+│       └── com.cognora.{domain}.{module}.api/
 │           ├── dto/              # 数据传输对象
 │           ├── enums/            # 枚举
 │           └── {Module}DubboService.java
 │
 └── service/                      # 服务实现
     ├── src/main/java/
-    │   └── com.frog.{module}/
+    │   └── com.cognora.{domain}.{module}/
     │       ├── {Module}ServiceApplication.java  # 启动类
     │       ├── controller/        # REST 控制器
     │       ├── service/           # 业务逻辑层
@@ -94,13 +94,13 @@ scm-{module}/
 #### 标准模板
 
 ```java
-package com.frog.{module}.controller;
+package com.cognora.{domain}.{module}.controller;
 
-import com.frog.common.domain.PageResult;
-import com.frog.common.log.annotation.AuditLog;
-import com.frog.common.response.ApiResponse;
-import com.frog.{module}.domain.dto.{Resource}DTO;
-import com.frog.{module}.service.I{Resource}Service;
+import com.cognora.platform.common.domain.PageResult;
+import com.cognora.platform.common.log.annotation.AuditLog;
+import com.cognora.platform.common.response.ApiResponse;
+import com.cognora.{domain}.{module}.domain.dto.{Resource}DTO;
+import com.cognora.{domain}.{module}.service.I{Resource}Service;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -257,10 +257,10 @@ return ApiResponse.error(ErrorCode.BUSINESS_ERROR, "业务错误");
 #### 接口定义
 
 ```java
-package com.frog.{module}.service;
+package com.cognora.{domain}.{module}.service;
 
-import com.frog.common.domain.PageResult;
-import com.frog.{module}.domain.dto.{Resource}DTO;
+import com.cognora.platform.common.domain.PageResult;
+import com.cognora.{domain}.{module}.domain.dto.{Resource}DTO;
 
 import java.util.UUID;
 
@@ -302,17 +302,17 @@ public interface I{Resource}Service {
 #### 实现类模板
 
 ```java
-package com.frog.{module}.service.impl;
+package com.cognora.{domain}.{module}.service.impl;
 
 import com.baomidou.dynamic.datasource.annotation.DS;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import com.frog.common.domain.PageResult;
-import com.frog.common.exception.BusinessException;
-import com.frog.{module}.domain.dto.{Resource}DTO;
-import com.frog.{module}.domain.entity.{Resource};
-import com.frog.{module}.mapper.{Resource}Mapper;
-import com.frog.{module}.service.I{Resource}Service;
+import com.cognora.platform.common.domain.PageResult;
+import com.cognora.platform.common.exception.BusinessException;
+import com.cognora.{domain}.{module}.domain.dto.{Resource}DTO;
+import com.cognora.{domain}.{module}.domain.entity.{Resource};
+import com.cognora.{domain}.{module}.mapper.{Resource}Mapper;
+import com.cognora.{domain}.{module}.service.I{Resource}Service;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -502,7 +502,7 @@ public class OrderServiceImpl implements IOrderService {
 #### 标准模板
 
 ```java
-package com.frog.{module}.domain.entity;
+package com.cognora.{domain}.{module}.domain.entity;
 
 import com.baomidou.mybatisplus.annotation.*;
 import lombok.Data;
@@ -593,7 +593,7 @@ public class {Resource} implements Serializable {
 ### 1.6 DTO规范
 
 ```java
-package com.frog.{module}.domain.dto;
+package com.cognora.{domain}.{module}.domain.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
@@ -730,7 +730,7 @@ spring:
 # MyBatis-Plus配置
 mybatis-plus:
   mapper-locations: classpath*:/mapper/**/*.xml
-  type-aliases-package: com.frog.{module}.domain.entity
+  type-aliases-package: com.cognora.{domain}.{module}.domain.entity
 
   global-config:
     db-config:
@@ -782,7 +782,7 @@ management:
 logging:
   level:
     root: INFO
-    com.frog.{module}: DEBUG
+    com.cognora.{domain}.{module}: DEBUG
     com.baomidou.mybatisplus: DEBUG
   pattern:
     console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
@@ -798,10 +798,10 @@ server:
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.frog.{module}.mapper.{Resource}Mapper">
+<mapper namespace="com.cognora.{domain}.{module}.mapper.{Resource}Mapper">
 
     <!-- 基础结果映射 -->
-    <resultMap id="BaseResultMap" type="com.frog.{module}.domain.entity.{Resource}">
+    <resultMap id="BaseResultMap" type="com.cognora.{domain}.{module}.domain.entity.{Resource}">
         <id column="id" property="id" jdbcType="OTHER"/>
         <result column="name" property="name" jdbcType="VARCHAR"/>
         <result column="tenant_id" property="tenantId" jdbcType="VARCHAR"/>
@@ -1307,11 +1307,11 @@ public class GlobalExceptionHandler {
 
 ---
 
-## 12. 认证服务设计 (scm-auth)
+## 12. 认证服务设计 (platform-auth)
 
 ### 12.1 架构概述
 
-**scm-auth** 是 SCM 平台的核心认证服务，提供企业级的身份认证和授权功能。服务采用多因素认证策略，支持传统密码、TOTP、WebAuthn（FIDO2）等多种认证方式，并提供 OAuth2 授权服务器能力。
+**platform-auth** 是 SCM 平台的核心认证服务，提供企业级的身份认证和授权功能。服务采用多因素认证策略，支持传统密码、TOTP、WebAuthn（FIDO2）等多种认证方式，并提供 OAuth2 授权服务器能力。
 
 **核心特性**:
 - 多因素认证 (MFA): 密码 + TOTP + WebAuthn
@@ -1324,15 +1324,15 @@ public class GlobalExceptionHandler {
 
 **服务信息**:
 - 端口: `8106`
-- 服务名: `auth-service`
+- 服务名: `platform-auth`
 - 数据库: PostgreSQL (WebAuthn credentials)
 - 缓存: Redis (challenges, login attempts, token blacklist)
 
 ### 12.2 目录结构
 
 ```
-scm-auth/
-├── src/main/java/com/frog/auth/
+platform/auth/
+├── src/main/java/com/cognora/platform/auth/
 │   ├── AuthApplication.java           # 启动类
 │   ├── controller/                    # REST API 控制器
 │   │   ├── SysAuthController.java     # 核心认证 (login/logout/refresh)
@@ -2067,7 +2067,7 @@ localStorage.setItem('access_token', data.accessToken);  // 包含 AMR: ["pwd", 
 
 ```java
 @FeignClient(
-    name = "auth-service",
+    name = "platform-auth",
     fallback = AuthServiceFallback.class
 )
 public interface AuthServiceClient {
@@ -2333,11 +2333,11 @@ public ApiResponse<LoginResponse> login(
 **Q2: 如何实现单点登录 (SSO)？**
 ```
 使用 OAuth2 Authorization Code Flow:
-1. 用户访问应用A → 重定向到 scm-auth OAuth2 授权端点
-2. 用户在 scm-auth 登录（如已登录则跳过）
-3. scm-auth 返回授权码
+1. 用户访问应用A → 重定向到 platform-auth OAuth2 授权端点
+2. 用户在 platform-auth 登录（如已登录则跳过）
+3. platform-auth 返回授权码
 4. 应用A 使用授权码换取 Access Token
-5. 用户访问应用B → 检测到 scm-auth 已登录 → 直接授权
+5. 用户访问应用B → 检测到 platform-auth 已登录 → 直接授权
 
 参考: OAuth2AuthorizationServerConfig
 ```
@@ -2432,7 +2432,7 @@ public void updateLastLogin(UUID userId, String ip, String device) {
 
 ### 13.1 Controller层检查清单
 
-- [ ] 包名: `com.frog.{module}.controller`
+- [ ] 包名: `com.cognora.{domain}.{module}.controller`
 - [ ] 使用 `@RequiredArgsConstructor`
 - [ ] URL格式: `/api/v1/{module}/{resource}`
 - [ ] 返回类型: `ApiResponse<T>`
@@ -2443,7 +2443,7 @@ public void updateLastLogin(UUID userId, String ip, String device) {
 
 ### 12.2 Service层检查清单
 
-- [ ] 包名: `com.frog.{module}.service.impl`
+- [ ] 包名: `com.cognora.{domain}.{module}.service.impl`
 - [ ] 继承: `ServiceImpl<Mapper, Entity>`
 - [ ] 使用 `@RequiredArgsConstructor`
 - [ ] 添加 `@DS("{datasource}")` 数据源路由
@@ -2453,7 +2453,7 @@ public void updateLastLogin(UUID userId, String ip, String device) {
 
 ### 12.3 Entity层检查清单
 
-- [ ] 包名: `com.frog.{module}.domain.entity`
+- [ ] 包名: `com.cognora.{domain}.{module}.domain.entity`
 - [ ] 主键: `UUID` + `@TableId(type = IdType.ASSIGN_UUID)`
 - [ ] 必需字段: `tenant_id`, 审计字段, `deleted`
 - [ ] 使用 `@TableField` 自动填充

@@ -872,7 +872,7 @@ seata_branch_transaction_total   # 分支事务总数
 - [Seata 官方文档](https://seata.io/zh-cn/docs/overview/what-is-seata.html)
 - [Seata AT 模式原理](https://seata.io/zh-cn/docs/dev/mode/at-mode.html)
 - [Spring Cloud Alibaba Seata](https://github.com/alibaba/spring-cloud-alibaba/wiki/Seata)
-- [SCM Platform CLAUDE.md](../CLAUDE.md)
+- [SCM Platform AGENTS.md](../../AGENTS.md)
 
 ---
 

@@ -30,7 +30,7 @@ node scripts/api/fetch-openapi.mjs <host> --out docs/api
 
 ## 电商层（ecom-*）
 
-电商层 8 个服务的接口清单目前是**手写维护**的，见 [ecom-platform.md](ecom-platform.md)：
+电商层 9 个服务的接口清单目前是**手写维护**的，见 [ecom-platform.md](ecom-platform.md)：
 
 | 服务 | 端口 | 数据库 | 说明 |
 |------|------|--------|------|
@@ -42,12 +42,13 @@ node scripts/api/fetch-openapi.mjs <host> --out docs/api
 | ecom-fulfillment | 8306 | db_warehouse | 履约单、轨迹、3PL、代销、路由规则 |
 | ecom-search | 8307 | —（Elasticsearch） | 商品检索与索引 |
 | ecom-analytics | 8308 | db_analytics + ClickHouse | 元数据、治理、受控查询 |
+| ecom-live | 8309 | db_order（`flyway_history_live`） | 直播间、小黄车、礼物、打赏、评价、互动消息 |
 
 这些服务的 `openapi-ecom-*.json` 尚未入库——需要服务实际启动后抓取：
 
 ```bash
-# 依次对 8301..8308 执行（服务无须网关注册，直连 /api/public/v3/api-docs）
-node scripts/api/fetch-openapi.mjs 192.168.0.132:8301 --out docs/api
+# 依次对 8301..8309 执行（服务无须网关注册，直连 /api/public/v3/api-docs）
+node scripts/api/fetch-openapi.mjs 192.168.0.121:8301 --out docs/api
 ```
 
 抓取后按上表把文件命名为 `openapi-ecom-<name>.json` 并在本页登记。
@@ -83,6 +84,7 @@ node scripts/api/fetch-openapi.mjs 192.168.0.132:8301 --out docs/api
 /ecom-fulfillment/api/v1/**  -> ecom-fulfillment (:8306)
 /ecom-search/api/v1/**       -> ecom-search      (:8307)
 /ecom-analytics/api/v1/**    -> ecom-analytics   (:8308)
+/ecom-live/api/v1/**         -> ecom-live        (:8309)
 ```
 
 ## 生成 TypeScript 客户端

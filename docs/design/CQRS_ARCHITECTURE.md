@@ -929,7 +929,7 @@ Search for usages of `CrossDatabaseQueryService`:
 
 ```bash
 # Find all references
-grep -r "CrossDatabaseQueryService" scm-system/service/src/main/java/
+grep -r "CrossDatabaseQueryService" platform/system/service/src/main/java/
 ```
 
 **Example Result**:
@@ -995,17 +995,17 @@ public class SysUserServiceImpl implements ISysUserService {
 
 **Old Imports**:
 ```java
-import com.frog.system.service.CrossDatabaseQueryService;
+import com.cognora.platform.system.service.CrossDatabaseQueryService;
 ```
 
 **New Imports**:
 ```java
-import com.frog.system.service.query.UserCrossDatabaseQueryService;
-import com.frog.system.service.query.RoleCrossDatabaseQueryService;
-import com.frog.system.service.query.DeptCrossDatabaseQueryService;
-import com.frog.system.service.query.PermissionCrossDatabaseQueryService;
-import com.frog.system.service.command.UserRoleCrossDatabaseCommandService;
-import com.frog.system.service.command.DeptRoleCrossDatabaseCommandService;
+import com.cognora.platform.system.service.query.UserCrossDatabaseQueryService;
+import com.cognora.platform.system.service.query.RoleCrossDatabaseQueryService;
+import com.cognora.platform.system.service.query.DeptCrossDatabaseQueryService;
+import com.cognora.platform.system.service.query.PermissionCrossDatabaseQueryService;
+import com.cognora.platform.system.service.command.UserRoleCrossDatabaseCommandService;
+import com.cognora.platform.system.service.command.DeptRoleCrossDatabaseCommandService;
 ```
 
 #### Step 4: Test Migration
@@ -1609,7 +1609,7 @@ public class ApprovalCrossDatabaseQueryService {
 #### Package Structure
 
 ```
-scm-system/service/src/main/java/com/frog/system/
+platform/system/service/src/main/java/com/cognora/platform/system/
 ├── service/
 │   ├── ISysUserService.java                      # Business service interface
 │   ├── ISysRoleService.java

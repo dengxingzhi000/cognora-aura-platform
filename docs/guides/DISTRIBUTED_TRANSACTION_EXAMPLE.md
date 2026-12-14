@@ -21,10 +21,10 @@
 
 ### Step 1: 创建订单实体类
 
-**文件**: `scm-order/service/src/main/java/com/frog/order/domain/entity/Order.java`
+**文件**: `scm/order/service/src/main/java/com/cognora/scm/order/domain/entity/Order.java`
 
 ```java
-package com.frog.order.domain.entity;
+package com.cognora.scm.order.domain.entity;
 
 import com.baomidou.mybatisplus.annotation.*;
 import lombok.Data;
@@ -109,10 +109,10 @@ public class Order {
 
 ### Step 2: 创建库存实体类
 
-**文件**: `scm-inventory/service/src/main/java/com/frog/inventory/domain/entity/Inventory.java`
+**文件**: `platform/inventory/service/src/main/java/com/cognora/platform/inventory/domain/entity/Inventory.java`
 
 ```java
-package com.frog.inventory.domain.entity;
+package com.cognora.platform.inventory.domain.entity;
 
 import com.baomidou.mybatisplus.annotation.*;
 import lombok.Data;
@@ -171,16 +171,16 @@ public class Inventory {
 
 ### Step 3: 实现库存服务 (RM - Resource Manager)
 
-**文件**: `scm-inventory/service/src/main/java/com/frog/inventory/service/impl/InventoryDubboServiceImpl.java`
+**文件**: `platform/inventory/service/src/main/java/com/cognora/platform/inventory/service/impl/InventoryDubboServiceImpl.java`
 
 ```java
-package com.frog.inventory.service.impl;
+package com.cognora.platform.inventory.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
-import com.frog.inventory.api.InventoryDubboService;
-import com.frog.inventory.domain.entity.Inventory;
-import com.frog.inventory.mapper.InvInventoryMapper;
+import com.cognora.platform.inventory.api.InventoryDubboService;
+import com.cognora.platform.inventory.domain.entity.Inventory;
+import com.cognora.platform.inventory.mapper.InvInventoryMapper;
 import io.seata.core.context.RootContext;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.dubbo.config.annotation.DubboService;
@@ -303,16 +303,16 @@ public class InventoryDubboServiceImpl implements InventoryDubboService {
 
 ### Step 4: 实现订单服务 (TM - Transaction Manager)
 
-**文件**: `scm-order/service/src/main/java/com/frog/order/service/impl/OrderDubboServiceImpl.java`
+**文件**: `scm/order/service/src/main/java/com/cognora/scm/order/service/impl/OrderDubboServiceImpl.java`
 
 ```java
-package com.frog.order.service.impl;
+package com.cognora.scm.order.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.frog.inventory.api.InventoryDubboService;
-import com.frog.order.api.OrderDubboService;
-import com.frog.order.domain.entity.Order;
-import com.frog.order.mapper.OrdOrderMapper;
+import com.cognora.platform.inventory.api.InventoryDubboService;
+import com.cognora.scm.order.api.OrderDubboService;
+import com.cognora.scm.order.domain.entity.Order;
+import com.cognora.scm.order.mapper.OrdOrderMapper;
 import io.seata.core.context.RootContext;
 import io.seata.spring.annotation.GlobalTransactional;
 import lombok.extern.slf4j.Slf4j;
@@ -475,13 +475,13 @@ public class OrderDubboServiceImpl implements OrderDubboService {
 
 ### Step 5: 创建 Mapper
 
-**文件**: `scm-order/service/src/main/java/com/frog/order/mapper/OrdOrderMapper.java`
+**文件**: `scm/order/service/src/main/java/com/cognora/scm/order/mapper/OrdOrderMapper.java`
 
 ```java
-package com.frog.order.mapper;
+package com.cognora.scm.order.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
-import com.frog.order.domain.entity.Order;
+import com.cognora.scm.order.domain.entity.Order;
 import org.apache.ibatis.annotations.Mapper;
 
 /**

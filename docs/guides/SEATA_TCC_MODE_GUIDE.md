@@ -715,7 +715,7 @@ ALTER TABLE inv_tcc_reservation ADD CONSTRAINT uk_business_key UNIQUE (business_
 
 - [Seata TCC 模式官方文档](https://seata.io/zh-cn/docs/dev/mode/tcc-mode.html)
 - [SEATA_INTEGRATION_GUIDE.md](./SEATA_INTEGRATION_GUIDE.md) - AT 模式集成指南
-- [PHASE_1_DISTRIBUTED_TRANSACTION_EXAMPLE.md](./PHASE_1_DISTRIBUTED_TRANSACTION_EXAMPLE.md) - AT 模式示例
+- [DISTRIBUTED_TRANSACTION_EXAMPLE.md](./DISTRIBUTED_TRANSACTION_EXAMPLE.md) - AT 模式示例
 
 ---
 

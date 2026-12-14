@@ -410,6 +410,13 @@ recommendation log/A/B tests (promotion), channel config + reconciliation
 - New endpoints are registered in `scripts/db/seed/036_ecom_admin_permissions.sql`
   (one permission code per `(api_path, http_method)`, unique code names per path —
   `hasAnyAuthority` is only needed where catalog rows genuinely overlap).
+  The second batch (seller page, admin favourites/history under
+  `/api/v1/mall/member-activity/**`, order items) is
+  `scripts/db/seed/043_ecom_admin_permissions_batch2.sql`. Two overlaps make
+  `hasAnyAuthority` mandatory there: `/api/v1/mall/sellers/page` vs
+  `/api/v1/mall/sellers/{sellerId}`, and ecom-order-center's
+  `/api/v1/orders/{orderNo}/items` vs scm-order's `/api/v1/orders/{id}/items`
+  (same URL space after the gateway strips the service prefix).
   After adding/renaming a controller run
   `python scripts/tools/permission_annotation_map.py` so the committed
   `docs/superpowers/specs/2026-11-12-permission-mapping.json` stays in sync.
@@ -417,6 +424,15 @@ recommendation log/A/B tests (promotion), channel config + reconciliation
   order-center/fulfillment rows with fixed IDs and a delete-then-insert pattern.
   `oc_order` is partitioned by `created_at`, so `041` creates the surrounding
   monthly partitions before inserting.
+- Promotion admin config lives under the exempt `/api/v1/promotions/**` prefix,
+  so coupon templates (`/coupon-templates/**`) and flash-sale administration
+  (`/flash-sales/page|{id}`) keep `@AuditLog` only. Buyer self-service favourites
+  and browsing history stay login-only and self-scoped; the admin cross-user
+  reads are `/api/v1/mall/member-activity/{favorites,history}/page` and do carry
+  `@PreAuthorize`. Fulfilment routing (`/routing-rules/resolve`) now evaluates
+  `conditions_json` (`all`/`any` groups, `eq/ne/gt/gte/lt/lte/in/nin/contains/exists`);
+  a missing context field never matches, so an empty context only hits
+  condition-less rules.
 
 ### Read-write separation
 
@@ -1042,6 +1058,19 @@ Other workflows: `codeql.yml`, `backup.yml` (daily 02:00 DB backup),
 (SonarCloud, only when `SONAR_ORG` is set), `security-scan` (OWASP dependency
 check, `continue-on-error`), and `docker-build` → `deploy-dev`/`deploy-prod`.
 
+**Releases are tag-driven and there is no changelog file.** GitHub Releases are
+the single source of truth; their notes are generated from PR labels
+(`.github/release.yml`, fed by `.github/labeler.yml`). Never edit a version by
+hand: `scripts/release/cut-release.ps1|sh` bumps every module with
+versions-maven-plugin, commits, tags and pushes. `release-docker.yml` then
+refuses to build unless the tag is on `master`, `maven-build.yml` is green for
+that commit, and every `pom.xml` declares the tag version
+(`scripts/ci/check_release_version.py`). Images are pushed to GHCR with an SBOM
+and a build-provenance attestation, and the release carries
+`release-manifest.txt` with every image digest. `deploy-prod` runs behind the
+`production` environment (required reviewers) and a `production-deploy`
+concurrency lock.
+
 ## What not to do
 
 - No `javax.servlet` — use `jakarta.servlet` (enforced by maven-enforcer).
@@ -1058,14 +1087,17 @@ check, `continue-on-error`), and `docker-build` → `deploy-dev`/`deploy-prod`.
   `scripts/db/migrations/<svc>_NNN_<topic>.sql`.
 - Do not rename `com.cognora.*` packages or the `cognora.*` config prefixes
   without a repo-wide sweep.
+- Do not reintroduce a hand-written `CHANGELOG.md`, and do not edit module
+  versions by hand — use `scripts/release/cut-release.ps1|sh`.
 - Do not put the permission list back into the access token
   (`JwtUtilsTokenSizeTest` fails past 4KB), and do not let a permission-lookup
   failure continue as "roles only" — see
   `docs/security/PERMISSION_RESOLUTION_CONTRACT.md`.
 - Do not authorise a service-to-service endpoint by adding it to
   `exempt-paths`; add it to `internal-signature-paths` so the HMAC is required.
-- Do not try to "repair" the mojibake in Chinese comments/strings — 247 files
-  carry unrecoverable UTF-8 corruption (`docs/mojibake-report.md` lists them).
+- Do not try to "repair" the mojibake in Chinese comments/strings — 194 files
+  carry unrecoverable UTF-8 corruption (`docs/mojibake-report.md` lists them,
+  regenerated 2026-12-14 against the current `com.cognora` paths).
   Leave those lines alone unless you are rewriting the comment anyway.
 
 ## Where to read more
@@ -1079,9 +1111,8 @@ check, `continue-on-error`), and `docker-build` → `deploy-dev`/`deploy-prod`.
 - `docs/operations/OPERATIONS_MANUAL.md` + `docs/operations/runbooks/`
 - `README.md` — setup and architecture (accurate);
   `QUICK_START.md` is Chinese and partly stale (it omits
-  `-f com.scm.parent/pom.xml` and links two doc paths that no longer exist).
+  `-f com.scm.parent/pom.xml`).
 
 Agent skills are **not** vendored in this repo — there is no `.opencode/`
 directory. The `skill` tool loads skills from the user's global OpenCode
-config; `docs/opencode-setup.md` describes the intended agent-driven workflow
-(AGENTS.md + the `skill` tool, no plugin system).
+config; there is no in-repo plugin system.

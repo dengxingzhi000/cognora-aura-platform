@@ -18,21 +18,21 @@
 | 指标 | 数量 |
 | --- | ---: |
 | 服务（有 controller 的模块） | 25 |
-| 端点总数 | 952 |
-| 运行时候选码 > 1 的端点 | 146 |
-| seed 目录行 / 唯一 (url, method) 对 | 754 / 753 |
-| 已映射到权限码 | 765 |
-| 豁免端点 | 134 |
+| 端点总数 | 967 |
+| 运行时候选码 > 1 的端点 | 150 |
+| seed 目录行 / 唯一 (url, method) 对 | 758 / 757 |
+| 已映射到权限码 | 769 |
+| 豁免端点 | 145 |
 | 其中既命中目录又被豁免 | 24 |
 | **目录缺口** | **77** |
 
-`已映射 + 豁免 - 既映射又豁免 + 缺口 = 765 + 134 - 24 + 77 = 952`。「既命中目录又被豁免」的端点（如 `/api/v1/payments/{id}`）运行时先命中豁免，目录行不参与放行。
+`已映射 + 豁免 - 既映射又豁免 + 缺口 = 769 + 145 - 24 + 77 = 967`。「既命中目录又被豁免」的端点（如 `/api/v1/payments/{id}`）运行时先命中豁免，目录行不参与放行。
 
 豁免端点按规则分布：
 
 | 豁免规则 | 数量 |
 | --- | ---: |
-| `exemptPaths` | 120 |
+| `exemptPaths` | 131 |
 | `internalSignaturePaths` | 7 |
 | `signatureOrPermissionPaths` | 5 |
 | `whitelist` | 2 |
@@ -43,11 +43,11 @@
 | --- | ---: | ---: | ---: | ---: |
 | `ecom/analytics/service` | 36 | 36 | 0 | 0 |
 | `ecom/fulfillment/service` | 34 | 34 | 0 | 0 |
-| `ecom/mall/service` | 31 | 12 | 19 | 0 |
+| `ecom/mall/service` | 34 | 15 | 19 | 0 |
 | `ecom/member/service` | 14 | 4 | 14 | 0 |
-| `ecom/order-center/service` | 20 | 19 | 1 | 0 |
+| `ecom/order-center/service` | 21 | 20 | 1 | 0 |
 | `ecom/payment/service` | 20 | 14 | 7 | 0 |
-| `ecom/promotion/service` | 34 | 2 | 34 | 0 |
+| `ecom/promotion/service` | 45 | 2 | 45 | 0 |
 | `ecom/search/service` | 8 | 5 | 8 | 0 |
 | `lms/tms/service` | 56 | 36 | 0 | 20 |
 | `platform/agent` | 43 | 42 | 0 | 1 |

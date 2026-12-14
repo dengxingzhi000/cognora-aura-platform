@@ -698,7 +698,7 @@ public void execute() {
 
 - [XXL-Job 官方文档](https://www.xuxueli.com/xxl-job/)
 - [XXL-Job GitHub](https://github.com/xuxueli/xxl-job)
-- [SCM Platform CLAUDE.md](../CLAUDE.md)
+- [SCM Platform AGENTS.md](../../AGENTS.md)
 
 ---
 

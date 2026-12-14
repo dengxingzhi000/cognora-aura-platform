@@ -2,7 +2,7 @@
 
 - 覆盖服务：`ecom-member`(8302)、`ecom-mall`(8301)、`ecom-promotion`(8303)、
   `ecom-payment`(8304)、`ecom-order-center`(8305)、`ecom-fulfillment`(8306)、
-  `ecom-search`(8307)、`ecom-analytics`(8308)
+  `ecom-search`(8307)、`ecom-analytics`(8308)、`ecom-live`(8309)
 - 认证：Bearer JWT（`Authorization` 头），网关统一校验；服务间调用走 Dubbo / HMAC-SHA256-V3。
 - 网关访问：每个服务通过 Nacos 发现定位器以 `/<service-id>/**` 暴露
   （`/ecom-member/api/v1/**` 等），`StripPrefix` 由定位器完成；历史前缀
@@ -71,7 +71,8 @@
 | POST | `/api/v1/mall/history` | 上报浏览（同商品保留最新） | 本人 |
 | DELETE | `/api/v1/mall/history` | 清空足迹 | 本人 |
 | POST | `/api/v1/mall/sellers` | 卖家入驻 | `mall:seller:create` |
-| GET | `/api/v1/mall/sellers/{sellerId}` | 卖家档案 | `mall:seller:view` |
+| GET | `/api/v1/mall/sellers/page` | 卖家分页（名称/状态） | `mall:seller:page` 或 `mall:seller:view` |
+| GET | `/api/v1/mall/sellers/{sellerId}` | 卖家档案 | `mall:seller:view` 或 `mall:seller:page` |
 | GET | `/api/v1/mall/shops/page` | 店铺分页 | `mall:shop:page` |
 | GET | `/api/v1/mall/shops/seller/{sellerId}` | 卖家名下店铺 | `mall:shop:list-by-seller` |
 | GET | `/api/v1/mall/shops/detail/{id}` | 店铺详情 | `mall:shop:view` |
@@ -83,6 +84,11 @@
 | POST | `/api/v1/mall/product-display` | 按商品幂等维护展示位 | `mall:display:upsert` |
 | POST | `/api/v1/mall/product-display/stats/{productId}` | 刷新评分/评论/销量聚合 | `mall:display:refresh-stats` |
 | DELETE | `/api/v1/mall/product-display/{id}` | 删除展示位（下架请置 status=0） | `mall:display:delete` |
+| GET | `/api/v1/mall/member-activity/favorites/page` | 后台按用户查收藏（userId 可空） | `mall:favorite:page` |
+| GET | `/api/v1/mall/member-activity/history/page` | 后台按用户查浏览足迹（userId 可空） | `mall:history:page` |
+
+> 收藏/足迹的买家自助接口（`/api/v1/mall/favorites/**`、`/api/v1/mall/history/**`）在豁免清单内，
+> 身份只取登录态并强制「仅本人」；后台跨用户核对走上面的 `member-activity` 只读端点。
 
 ## ecom-promotion（8303，db_promotion）
 
@@ -93,6 +99,17 @@
 | POST | `/api/v1/promotions/coupons/verify` | 校验券可用性 | 本人 |
 | POST | `/api/v1/promotions/coupons/use` | 核销券（同订单幂等） | 本人 |
 | GET | `/api/v1/promotions/coupons/user/{userId}` | 我的券 | 本人 |
+| GET | `/api/v1/promotions/coupon-templates/page` | 优惠券模板分页 | 管理端 |
+| GET | `/api/v1/promotions/coupon-templates/{id}` | 模板详情 | 管理端 |
+| POST | `/api/v1/promotions/coupon-templates` | 新建模板（发券前必建） | 管理端 |
+| PUT | `/api/v1/promotions/coupon-templates/{id}` | 更新模板（总量不得小于已发） | 管理端 |
+| DELETE | `/api/v1/promotions/coupon-templates/{id}` | 删除模板（已发券禁删） | 管理端 |
+| GET | `/api/v1/promotions/flash-sales/page` | 秒杀场次分页 | 管理端 |
+| GET | `/api/v1/promotions/flash-sales/{id}` | 秒杀场次详情 | 管理端 |
+| POST | `/api/v1/promotions/flash-sales` | 新建秒杀场次（默认停用） | 管理端 |
+| PUT | `/api/v1/promotions/flash-sales/{id}` | 更新场次（库存不得小于已售） | 管理端 |
+| PUT | `/api/v1/promotions/flash-sales/{id}/status` | 启动/停用场次 | 管理端 |
+| DELETE | `/api/v1/promotions/flash-sales/{id}` | 删除场次 | 管理端 |
 | GET | `/api/v1/promotions/flash-sales/active` | 进行中的秒杀 | 公开读 |
 | POST | `/api/v1/promotions/flash-sales/check-stock` | 秒杀库存检查 | 本人 |
 | POST | `/api/v1/promotions/flash-sales/purchase` | 秒杀下单扣减 | 本人 |
@@ -166,6 +183,7 @@
 | POST | `/api/v1/orders/{orderNo}/ship` | 发货 | 管理端 |
 | POST | `/api/v1/orders/{orderNo}/deliver` | 签收 | 管理端 |
 | POST | `/api/v1/orders/{orderNo}/confirm` | 确认收货 | 本人 |
+| GET | `/api/v1/orders/{orderNo}/items` | 订单明细（商品行） | `order-center:item:list` 或 `order:order:get-items` |
 | GET | `/api/v1/orders/{orderNo}/payments` | 订单支付记录 | `order-center:payment:list` |
 | POST | `/api/v1/orders/{orderNo}/payments` | 登记支付记录 | `order-center:payment:record` |
 | GET | `/api/v1/orders/{orderNo}/logistics` | 订单运单 | `order-center:logistics:list` |
@@ -242,10 +260,42 @@
 | GET/POST/PUT/DELETE | `/api/v1/analytics/quality/rules/**` | 质量规则与执行结果 |
 | POST | `/api/v1/analytics/query` | 受控 SQL 查询（数据集 + 维度 + 指标 + 行权限注入） |
 
+## ecom-live（8309，db_order — `flyway_history_live`）
+
+直播域：直播间、小黄车商品链接、礼物目录、打赏流水、直播评价与互动消息（6 张 `live_*` 表，
+与 ecom-mall / ecom-order-center 共用 db_order）。
+
+| 方法 | 路径 | 说明 |
+|------|------|------|
+| GET | `/api/v1/live/rooms/page` | 直播间分页 |
+| GET | `/api/v1/live/rooms/detail/{id}`、`/rooms/{roomId}/detail` | 直播间详情 |
+| POST/PUT/DELETE | `/api/v1/live/rooms`、`/rooms/{id}` | 直播间维护 |
+| POST | `/api/v1/live/rooms/{id}/start`、`/rooms/{id}/end` | 开播 / 下播 |
+| POST | `/api/v1/live/rooms/{roomId}/view`、`/rooms/{roomId}/like` | 观看/点赞计数 |
+| GET/POST | `/api/v1/live/rooms/{roomId}/messages` | 互动消息 |
+| GET | `/api/v1/live/rooms/{roomId}/products/page` | 小黄车商品分页 |
+| POST | `/api/v1/live/rooms/{roomId}/products` | 加商品到小黄车 |
+| PUT/DELETE | `/api/v1/live/live-products/{id}` | 维护商品链接 |
+| POST | `/api/v1/live/live-products/{id}/pin` | 置顶讲解 |
+| POST | `/api/v1/live/live-products/{id}/click` | 商品点击计数 |
+| GET | `/api/v1/live/gifts/page`、`/gift-catalog` | 打赏流水分页 / 礼物目录 |
+| POST/PUT/DELETE | `/api/v1/live/gifts`、`/gifts/{id}` | 礼物目录维护 |
+| POST | `/api/v1/live/rooms/{roomId}/tips` | 发起打赏 |
+| POST | `/api/v1/live/tips/{tipNo}/paid` | 打赏支付完成回调标记 |
+| GET | `/api/v1/live/tips/{tipNo}`、`/tips/page`、`/rooms/{roomId}/tips/rank` | 打赏查询 / 榜单 |
+| GET/POST/DELETE | `/api/v1/live/rooms/{roomId}/reviews`、`/reviews/{id}` | 直播评价 |
+| GET | `/api/v1/live/reviews/page` | 评价后台分页 |
+| POST | `/api/v1/live/reviews/{id}/moderate`、`/reviews/{id}/reply` | 审核 / 回复 |
+
+> ecom-live 走 `flyway_history_live` 独立迁移历史；网关经 Nacos 定位器以
+> `/ecom-live/api/v1/live/**` 暴露。
+
 ---
 
 ## 变更记录
 
 | 日期 | 内容 |
 |------|------|
+| 2026-12-14 | 补入 `ecom-live`（8309 直播域）端点清单，服务清单 8→9 |
+| 2026-12-11 | 补第二批管理端缺口：卖家分页、收藏/足迹后台跨用户分页、订单明细、优惠券模板 CRUD、秒杀场次管理；新增 `043_ecom_admin_permissions_batch2.sql` |
 | 2026-12-10 | 补入 23 张空表对应端点（店铺/展示位/评价回复/收藏足迹、套餐/阶梯价/推荐/AB、渠道配置/对账、订单子资源、3PL/代销/路由），并新增 `036_ecom_admin_permissions.sql` |

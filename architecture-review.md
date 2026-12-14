@@ -14,7 +14,7 @@
 - **前端仓库版本**：`cognora-aura-web` 位于 `main`（tag `v0.4.0`），另有未提交的用户管理/2FA 相关改动。
 - **验证手段**：定向单元测试全绿——认证/服务间签名 24 项、库存状态机+CSV 9 项、租户 SQL 隔离 16 项。构建 `test-compile` 通过。
 - **运行态未知项**：性能 TPS/QPS、可用性 SLO、缓存失效时延、权限链路 P99 增量等，仅有静态证据，标注为「待实测」，不下确定结论。
-- **过时报告提醒**：`docs/ARCHITECTURE_AUDIT_2026.md`、`docs/superpowers/specs/2026-06-10-architecture-review.md` 列的多项 P0（scm-common 上帝模块、ShardingSphere、无 Flyway、租户四大缺口）**多数已修复**，不应照旧当现状。
+- **过时报告提醒**：`docs/superpowers/specs/2026-06-10-architecture-review.md` 及已移除的 `ARCHITECTURE_AUDIT_2026.md`（见 git 历史）列的多项 P0（scm-common 上帝模块、ShardingSphere、无 Flyway、租户四大缺口）**多数已修复**，不应照旧当现状。
 
 ---
 

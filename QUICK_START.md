@@ -376,8 +376,8 @@ docker-compose restart postgres
 
 环境搭建完成后，建议阅读：
 
-1. **开发规范**: `docs/DEVELOPMENT_STANDARDS.md`
-2. **架构设计**: `docs/architecture/ADR.md`
+1. **开发规范**: `docs/development/DEVELOPMENT_STANDARDS.md`
+2. **架构设计**: `docs/design/ADR.md`
 3. **API 文档**: `docs/technical/API_DESIGN.md`
 4. **数据库设计**: `docs/technical/DATABASE_DESIGN.md`
 

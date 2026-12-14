@@ -1,8 +1,8 @@
 # SCM Platform 微服务架构文档
 
 > **文档类型**: 系统架构设计
-> **版本**: v2.0
-> **最后更新**: 2025-12-26
+> **版本**: v2.1
+> **最后更新**: 2026-12-14（服务名 `platform-*`、端口与启动顺序按当前代码校准）
 > **维护者**: SCM Platform Team
 
 本文档提供SCM平台完整的微服务架构设计、数据库设计思想、技术栈选型和最佳实践。
@@ -31,28 +31,32 @@
 
 | 服务名 | 端口 | 数据库 | 说明 |
 |-------|------|--------|------|
-| scm-gateway | 9095 | - | API 网关 (Spring Cloud Gateway) |
-| scm-auth | 8106 | - | 认证服务 (JWT, OAuth2, WebAuthn) |
-| scm-system | - | db_user, db_org, db_permission | 用户/组织/权限服务 (合并) |
+| platform-gateway | 8761 | - | API 网关 (Spring Cloud Gateway) |
+| platform-auth | 8106 | - | 认证服务 (JWT, OAuth2, WebAuthn) |
+| platform-system | 8081 | db_user, db_org, db_permission | 用户/组织/权限服务 (合并，`@DS` 多数据源) |
+| platform-agent | 8217 | db_agent | Agent BFF（enterprise/browser runtime 的唯一公网入口） |
 
 #### 基础服务层 (Base Services Layer)
 
 | 服务名 | 端口 | 数据库 | 说明 |
 |-------|------|--------|------|
-| scm-approval | 8209 | db_approval | 审批流程服务 |
-| scm-audit | 8210 | db_audit | 审计日志服务 (分区表) |
-| scm-notify | 8211 | db_notify | 多渠道通知服务 (邮件/短信/站内信) |
-| scm-tenant | 8212 | db_tenant | 租户管理服务 (SaaS 多租户、配额、计费) |
+| platform-approval | 8209 | db_approval | 审批流程服务 |
+| platform-audit | 8210 | db_audit | 审计日志服务 (分区表) |
+| platform-notify | 8211 | db_notify | 多渠道通知服务 (邮件/短信/站内信) |
+| platform-tenant | 8212 | db_tenant | 租户管理服务 (SaaS 多租户、配额、计费) |
+| platform-document | 8213 | db_document | 文档服务 |
+| platform-file | 8214 | db_file | 文件服务 |
+| platform-message | 8215 | db_message | 消息服务 |
 
 #### 供应链核心层 (Supply Chain Core Layer)
 
 | 服务名 | 端口 | 数据库 | 说明 |
 |-------|------|--------|------|
-| scm-product | 8201 | db_product | 商品服务 (SPU/SKU) |
-| scm-inventory | 8202 | db_inventory | 库存服务 (分库分表) |
+| platform-product | 8201 | db_product | 商品服务 (SPU/SKU) |
+| platform-inventory | 8202 | db_inventory | 库存服务 (分库分表) |
 | scm-order | 8203 | db_order | 订单服务 (分区表) |
 | scm-warehouse | 8204 | db_warehouse | 仓储服务 (WMS 波次拣货) |
-| scm-logistics | 8205 | db_logistics | 物流服务 (TMS 轨迹追踪) |
+| lms-tms | 8205 | db_logistics | 物流服务 (TMS 轨迹追踪) |
 | scm-purchase | 8207 | db_purchase | 采购服务 (询价/合同/订单) |
 
 #### 供应商与财务层 (Supplier & Finance Layer)
@@ -67,16 +71,16 @@
 所有业务服务采用统一的 **API + Service** 结构:
 
 ```
-scm-<service>/
+<domain>/<service>/
 ├── pom.xml                          # 父 POM
 ├── api/                             # Dubbo RPC API 定义
 │   ├── pom.xml
-│   └── src/main/java/com/frog/<service>/api/
+│   └── src/main/java/com/cognora/<domain>/<service>/api/
 └── service/                         # 服务实现
     ├── pom.xml
     └── src/
         ├── main/
-        │   ├── java/com/frog/<service>/
+        │   ├── java/com/cognora/<domain>/<service>/
         │   │   ├── <Service>Application.java    # 启动类
         │   │   ├── controller/                   # REST API
         │   │   ├── service/                      # 业务逻辑
@@ -87,6 +91,13 @@ scm-<service>/
         │       └── mapper/                       # MyBatis XML
         └── test/
 ```
+
+其中 `<domain>` 为 `platform` / `scm` / `ecom` / `lms`，包根为
+`com.cognora.platform.*`、`com.cognora.scm.*`、`com.cognora.ecom.*`、`com.cognora.lms.*`。
+电商层 9 个服务（`ecom-member`(8302)、`ecom-mall`(8301)、`ecom-promotion`(8303)、
+`ecom-payment`(8304)、`ecom-order-center`(8305)、`ecom-fulfillment`(8306)、
+`ecom-search`(8307)、`ecom-analytics`(8308)、`ecom-live`(8309)）与核心服务同仓构建、
+独立部署，接口清单见 `docs/api/ecom-platform.md`。
 
 ---
 
@@ -183,29 +194,29 @@ scm-<service>/
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
-│                      API Gateway (9095)                      │
-│                     scm-gateway                              │
+│                      API Gateway (8761)                      │
+│                    platform-gateway                          │
 └────────────────────────┬────────────────────────────────────┘
                          │
         ┌────────────────┴────────────────┬───────────────────┐
         │                                 │                   │
-┌───────▼────────┐              ┌────────▼────────┐  ┌──────▼──────┐
-│  scm-auth      │              │  scm-system     │  │ scm-approval│
-│  (8106)        │              │  (用户/权限)     │  │  (8209)     │
-└────────────────┘              └─────────────────┘  └─────────────┘
+┌───────▼────────┐              ┌────────▼────────┐  ┌───────▼─────────┐
+│ platform-auth  │              │ platform-system │  │platform-approval│
+│  (8106)        │              │  (8081) 用户/权限│  │  (8209)         │
+└────────────────┘              └─────────────────┘  └─────────────────┘
                                          │
                     ┌────────────────────┼────────────────────┐
                     │                    │                    │
             ┌───────▼────────┐  ┌───────▼────────┐  ┌───────▼────────┐
-            │  scm-product   │  │  scm-inventory │  │   scm-order    │
-            │    (8201)      │  │     (8202)     │  │    (8203)      │
+            │platform-product│  │  platform-     │  │   scm-order    │
+            │   (8201)       │  │  inventory(8202)│ │    (8203)      │
             └────────────────┘  └────────────────┘  └────────┬───────┘
                                          │                    │
                     ┌────────────────────┼────────────────────┘
                     │                    │
             ┌───────▼────────┐  ┌───────▼────────┐
-            │  scm-warehouse │  │  scm-logistics │
-            │    (8204)      │  │     (8205)     │
+            │  scm-warehouse │  │    lms-tms     │
+            │    (8204)      │  │    (8205)      │
             └────────────────┘  └────────────────┘
 ```
 
@@ -513,39 +524,46 @@ WHERE shipping_address->>'phone' LIKE '138%';
 
 ### 6.1 启动顺序
 
+启动顺序有依赖：**基础设施 → 网关 → Auth → System → 业务服务**。
+服务在 Nacos 健康之前启动无法注册；在 `platform-system` 之前启动无法通过 Dubbo 完成权限解析。
+
 ```bash
 # 1. 启动基础设施
-docker-compose up -d              # Nacos, Redis, PostgreSQL, Kafka, RabbitMQ
+docker-compose up -d              # Nacos, Redis, PostgreSQL, Kafka, RabbitMQ ...
 
-# 2. 启动认证服务
-cd scm-auth/auth && mvn spring-boot:run
+# 2. 网关
+cd platform/gateway && mvn spring-boot:run
 
-# 3. 启动基础服务 (任意顺序)
-cd scm-system/service && mvn spring-boot:run
-cd scm-tenant/service && mvn spring-boot:run
-cd scm-approval/service && mvn spring-boot:run
-cd scm-audit/service && mvn spring-boot:run
-cd scm-notify/service && mvn spring-boot:run
+# 3. 认证
+cd platform/auth && mvn spring-boot:run
 
-# 4. 启动业务服务 (任意顺序)
-cd scm-product/service && mvn spring-boot:run
-cd scm-inventory/service && mvn spring-boot:run
-cd scm-order/service && mvn spring-boot:run
-cd scm-warehouse/service && mvn spring-boot:run
-cd scm-logistics/service && mvn spring-boot:run
-cd scm-purchase/service && mvn spring-boot:run
-cd scm-supplier/service && mvn spring-boot:run
-cd scm-finance/service && mvn spring-boot:run
+# 4. 系统（权限解析依赖）
+cd platform/system/service && mvn spring-boot:run
 
-# 5. 最后启动网关
-cd scm-gateway/gateway && mvn spring-boot:run
+# 5. 基础服务 (任意顺序)
+cd platform/tenant/service && mvn spring-boot:run
+cd platform/approval/service && mvn spring-boot:run
+cd platform/audit/service && mvn spring-boot:run
+cd platform/notify/service && mvn spring-boot:run
+
+# 6. 业务服务 (任意顺序)
+cd platform/product/service && mvn spring-boot:run
+cd platform/inventory/service && mvn spring-boot:run
+cd scm/order/service && mvn spring-boot:run
+cd scm/warehouse/service && mvn spring-boot:run
+cd lms/tms/service && mvn spring-boot:run
+cd scm/purchase/service && mvn spring-boot:run
+cd scm/supplier/service && mvn spring-boot:run
+cd scm/finance/service && mvn spring-boot:run
 ```
+
+> 在仓库根目录直接运行 Maven 需带 `-f com.scm.parent/pom.xml`（仓库根没有 `pom.xml`）。
 
 ### 6.2 服务健康检查
 
 ```bash
 # Gateway 健康检查
-curl http://localhost:9095/actuator/health
+curl http://localhost:8761/actuator/health
 
 # 各服务健康检查
 curl http://localhost:8201/actuator/health  # Product
@@ -561,7 +579,7 @@ curl http://localhost:8212/actuator/health  # Tenant
 
 ### 6.3 API 文档访问
 
-- **Knife4j 文档**: http://localhost:9095/doc.html
+- **Knife4j 文档**: http://localhost:8761/doc.html
 - **各服务 Swagger**: http://localhost:<port>/swagger-ui/index.html
 
 ### 6.4 Nacos 配置
@@ -574,7 +592,7 @@ ${spring.application.name}-${spring.profiles.active}.yaml
 示例:
 - `scm-purchase-dev.yaml`
 - `scm-finance-dev.yaml`
-- `scm-approval-dev.yaml`
+- `platform-approval-dev.yaml`
 
 ---
 

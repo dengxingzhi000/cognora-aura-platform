@@ -168,7 +168,7 @@ public interface SysUserServiceClient {
 ```yaml
 logging:
   level:
-    com.frog.common.rest.config.RestClientHttpExchangeConfig: DEBUG
+    com.cognora.platform.common.rest.config.RestClientHttpExchangeConfig: DEBUG
     org.springframework.cloud.loadbalancer: DEBUG
 ```
 
@@ -296,4 +296,4 @@ curl http://localhost:8761/actuator/health
 
 - [Spring Cloud LoadBalancer 官方文档](https://docs.spring.io/spring-cloud-commons/docs/current/reference/html/#spring-cloud-loadbalancer)
 - [Nacos 服务发现最佳实践](https://nacos.io/zh-cn/docs/quick-start-spring-cloud.html)
-- [项目 CLAUDE.md](../../CLAUDE.md) - 项目架构说明
+- [项目 AGENTS.md](../../AGENTS.md) - 项目架构说明

@@ -546,7 +546,7 @@ gunzip < /backup/db_order_20250101.sql.gz | psql -U postgres -d db_order
 - [PostgreSQL 16 文档](https://www.postgresql.org/docs/16/)
 - [MyBatis-Plus 文档](https://baomidou.com/)
 - [Spring State Machine](https://spring.io/projects/spring-statemachine)
-- [SCM_DESIGN_PLAN.md](../../docs/SCM_DESIGN_PLAN.md) - 技术设计方案
+- [SCM_DESIGN_PLAN.md](../../docs/design/SCM_DESIGN_PLAN.md) - 技术设计方案
 - [API_DESIGN.md](../../docs/technical/API_DESIGN.md) - API设计文档
 
 ---
