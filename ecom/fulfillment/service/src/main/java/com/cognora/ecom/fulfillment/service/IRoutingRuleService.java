@@ -6,6 +6,7 @@ import com.cognora.ecom.fulfillment.domain.entity.RoutingRule;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 public interface IRoutingRuleService extends IService<RoutingRule> {
 
@@ -20,8 +21,15 @@ public interface IRoutingRuleService extends IService<RoutingRule> {
     List<RoutingRule> listActive();
 
     /**
-     * 取优先级最高的生效规则所指向的仓库；仅按优先级排序，不做条件表达式求值
-     * （条件 JSON 的求值留给后续路由引擎）。
+     * 按优先级升序找出第一条「条件命中且配置了目标仓库」的生效规则。
+     *
+     * @param context 试算上下文，字段名与 {@code conditions_json} 对齐
+     * @return 命中的规则；没有命中时返回 {@link Optional#empty()}
+     */
+    Optional<RoutingRule> resolveRule(Map<String, Object> context);
+
+    /**
+     * 路由试算：返回命中规则的目标仓库，没有命中时返回 {@code null}。
      */
     Long resolveWarehouse(Map<String, Object> context);
 }

@@ -123,6 +123,23 @@ class OrderCenterServiceImplTest {
     }
 
     @Test
+    void listItemsReturnsRowsForOrder() {
+        OcOrderItem item = new OcOrderItem().setId(1L).setOrderNo("ORD-1")
+                .setProductName("测试商品").setQuantity(2);
+        when(orderItemMapper.selectList(any(Wrapper.class))).thenReturn(List.of(item));
+
+        List<OcOrderItem> items = orderService.listItems("ORD-1");
+
+        assertEquals(1, items.size());
+        assertEquals("测试商品", items.get(0).getProductName());
+    }
+
+    @Test
+    void listItemsRejectsBlankOrderNo() {
+        assertThrows(IllegalArgumentException.class, () -> orderService.listItems(" "));
+    }
+
+    @Test
     void pageQueryRejectsInvalidPage() {
         assertThrows(IllegalArgumentException.class,
                 () -> orderService.pageQuery(0, 20, null, null, null));

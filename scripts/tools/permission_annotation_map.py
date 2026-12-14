@@ -129,11 +129,23 @@ EXEMPT_PATHS = [
     "/api/v1/payments/*/cancel",
     "/api/v1/payments/refunds",
     "/api/v1/payments/refunds/*",
+    "/api/v1/live/rooms/*/detail",
+    "/api/v1/live/rooms/*/view",
+    "/api/v1/live/rooms/*/like",
+    "/api/v1/live/rooms/*/messages",
+    "/api/v1/live/rooms/*/reviews",
+    "/api/v1/live/rooms/*/reviews/*",
+    "/api/v1/live/rooms/*/tips",
+    "/api/v1/live/rooms/*/tips/rank",
+    "/api/v1/live/tips/*",
+    "/api/v1/live/live-products/*/click",
+    "/api/v1/live/gift-catalog",
 ]
 
 EXEMPT_PATH_EXCLUSIONS = [
     "/api/v1/payments/page",
     "/api/v1/payments/refunds/page",
+    "/api/v1/live/tips/page",
 ]
 
 INTERNAL_SIGNATURE_PATHS = [
@@ -147,6 +159,7 @@ INTERNAL_SIGNATURE_PATHS = [
     "/api/system/permissions/user/**",
     "/api/v1/pur-order/in-transit",
     "/api/v1/orders/*/pay",
+    "/api/v1/live/tips/*/paid",
 ]
 
 SIGNATURE_OR_PERMISSION_PATHS = [

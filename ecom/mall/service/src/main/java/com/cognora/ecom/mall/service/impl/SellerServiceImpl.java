@@ -1,5 +1,7 @@
 package com.cognora.ecom.mall.service.impl;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
 import com.cognora.ecom.mall.domain.entity.Seller;
 import com.cognora.ecom.mall.mapper.SellerMapper;
@@ -34,5 +36,19 @@ public class SellerServiceImpl extends ServiceImpl<SellerMapper, Seller> impleme
     @Override
     public Seller getSeller(Long sellerId) {
         return getById(sellerId);
+    }
+
+    @Override
+    public Page<Seller> pageQuery(int page, int size, String keyword, Integer status) {
+        if (page < 1) {
+            throw new IllegalArgumentException("page must be greater than zero");
+        }
+        if (size < 1 || size > 100) {
+            throw new IllegalArgumentException("size must be between 1 and 100");
+        }
+        return page(new Page<>(page, size), new LambdaQueryWrapper<Seller>()
+                .like(keyword != null && !keyword.isBlank(), Seller::getSellerName, keyword)
+                .eq(status != null, Seller::getStatus, status)
+                .orderByDesc(Seller::getCreatedAt));
     }
 }

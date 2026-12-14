@@ -14,6 +14,11 @@ public interface IOrderCenterService extends IService<OcOrder> {
 
     OcOrder getOrder(String orderNo);
 
+    /**
+     * 订单明细：按订单号返回全部商品行（下单顺序）。
+     */
+    List<OcOrderItem> listItems(String orderNo);
+
     Page<OcOrder> pageQuery(int page, int size, String orderNo, String userId, Integer status);
 
     void cancelOrder(String orderNo, String reason);

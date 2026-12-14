@@ -115,6 +115,16 @@ public class OrderCenterServiceImpl extends ServiceImpl<OcOrderMapper, OcOrder> 
     }
 
     @Override
+    public List<OcOrderItem> listItems(String orderNo) {
+        if (!StringUtils.hasText(orderNo)) {
+            throw new IllegalArgumentException("orderNo is required");
+        }
+        return orderItemMapper.selectList(new LambdaQueryWrapper<OcOrderItem>()
+                .eq(OcOrderItem::getOrderNo, orderNo)
+                .orderByAsc(OcOrderItem::getId));
+    }
+
+    @Override
     @Transactional(rollbackFor = Exception.class)
     public void cancelOrder(String orderNo, String reason) {
         OcOrder order = getOrder(orderNo);

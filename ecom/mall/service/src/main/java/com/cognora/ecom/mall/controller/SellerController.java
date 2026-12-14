@@ -1,5 +1,6 @@
 package com.cognora.ecom.mall.controller;
 
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.cognora.ecom.mall.domain.entity.Seller;
 import com.cognora.ecom.mall.service.ISellerService;
 import com.cognora.platform.common.log.annotation.AuditLog;
@@ -14,6 +15,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RequiredArgsConstructor
@@ -34,9 +36,19 @@ public class SellerController {
         return sellerService.registerSeller(seller);
     }
 
+    @Operation(summary = "分页查询卖家", description = "按名称关键字与状态分页查询入驻卖家。")
+    @GetMapping("/page")
+    @PreAuthorize("hasAnyAuthority('mall:seller:page', 'mall:seller:view')")
+    public Page<Seller> page(@Parameter(description = "页码，默认 1") @RequestParam(defaultValue = "1") int page,
+                             @Parameter(description = "每页数量，默认 20") @RequestParam(defaultValue = "20") int size,
+                             @Parameter(description = "卖家名称关键字") @RequestParam(required = false) String keyword,
+                             @Parameter(description = "状态：1-启用，0-停用") @RequestParam(required = false) Integer status) {
+        return sellerService.pageQuery(page, size, keyword, status);
+    }
+
     @Operation(summary = "查询卖家信息", description = "根据卖家 ID 获取卖家的详细信息。")
     @GetMapping("/{sellerId}")
-    @PreAuthorize("hasAuthority('mall:seller:view')")
+    @PreAuthorize("hasAnyAuthority('mall:seller:view', 'mall:seller:page')")
     public Seller getSeller(@Parameter(description = "卖家 ID") @PathVariable Long sellerId) {
         return sellerService.getSeller(sellerId);
     }

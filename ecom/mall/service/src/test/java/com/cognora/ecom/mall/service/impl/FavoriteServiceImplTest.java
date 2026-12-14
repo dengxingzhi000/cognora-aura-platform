@@ -12,6 +12,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -60,5 +61,17 @@ class FavoriteServiceImplTest {
         when(favoriteMapper.selectCount(any(Wrapper.class))).thenReturn(1L);
 
         assertTrue(favoriteService.isFavorited("user-1", 101L));
+    }
+
+    @Test
+    void adminPageQueryRejectsInvalidPage() {
+        assertThrows(IllegalArgumentException.class,
+                () -> favoriteService.pageQuery(null, 0, 20));
+    }
+
+    @Test
+    void adminPageQueryRejectsOversizedPageSize() {
+        assertThrows(IllegalArgumentException.class,
+                () -> favoriteService.pageQuery(null, 1, 101));
     }
 }

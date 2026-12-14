@@ -48,6 +48,8 @@ for %%s in (
     "db_permission:033_replenishment_permissions.sql"
     "db_permission:035_agent_permissions.sql"
     "db_permission:036_ecom_admin_permissions.sql"
+    "db_permission:043_ecom_admin_permissions_batch2.sql"
+    "db_permission:044_ecom_live_permissions.sql"
     "db_permission:025_finance_period_close_permissions.sql"
     "db_permission:026_finance_bad_debt_permissions.sql"
     "db_org:003_org_dept.sql"
@@ -70,6 +72,7 @@ for %%s in (
     "db_finance:040_ecom_payment_seed.sql"
     "db_order:041_ecom_order_center_seed.sql"
     "db_warehouse:042_ecom_fulfillment_seed.sql"
+    "db_order:045_ecom_live_seed.sql"
 ) do (
     for /f "tokens=1,2 delims=:" %%a in (%%s) do (
         echo [种子数据] %%a ^<- %%b

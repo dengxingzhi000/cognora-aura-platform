@@ -12,6 +12,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -68,11 +69,17 @@ public class RoutingRuleController {
         return true;
     }
 
-    @Operation(summary = "路由试算", description = "按优先级返回命中的目标仓库；条件求值暂未实现，仅取最高优先级规则。")
+    @Operation(summary = "路由试算", description = "按优先级升序对生效规则逐条求值 conditions_json，返回第一条命中的规则与目标仓库。")
     @PostMapping("/resolve")
     @PreAuthorize("hasAuthority('fulfillment:routing:resolve')")
     public Map<String, Object> resolve(@RequestBody(required = false) Map<String, Object> context) {
-        Long warehouseId = routingRuleService.resolveWarehouse(context);
-        return Map.of("warehouseId", warehouseId == null ? "" : warehouseId);
+        RoutingRule matched = routingRuleService.resolveRule(context).orElse(null);
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("matched", matched != null);
+        result.put("ruleId", matched == null ? null : matched.getId());
+        result.put("ruleName", matched == null ? null : matched.getRuleName());
+        result.put("warehouseId", matched == null || matched.getWarehouseId() == null
+                ? "" : matched.getWarehouseId());
+        return result;
     }
 }

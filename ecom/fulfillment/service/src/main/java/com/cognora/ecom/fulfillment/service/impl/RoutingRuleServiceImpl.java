@@ -6,6 +6,7 @@ import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
 import com.cognora.ecom.fulfillment.domain.entity.RoutingRule;
 import com.cognora.ecom.fulfillment.mapper.RoutingRuleMapper;
 import com.cognora.ecom.fulfillment.service.IRoutingRuleService;
+import com.cognora.ecom.fulfillment.service.support.RoutingConditionEvaluator;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -15,6 +16,7 @@ import org.springframework.util.StringUtils;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 @RequiredArgsConstructor
 @Slf4j
@@ -91,13 +93,23 @@ public class RoutingRuleServiceImpl extends ServiceImpl<RoutingRuleMapper, Routi
     }
 
     @Override
-    public Long resolveWarehouse(Map<String, Object> context) {
+    public Optional<RoutingRule> resolveRule(Map<String, Object> context) {
         List<RoutingRule> rules = listActive();
         for (RoutingRule rule : rules) {
-            if (rule.getWarehouseId() != null) {
-                return rule.getWarehouseId();
+            if (rule.getWarehouseId() != null
+                    && RoutingConditionEvaluator.matches(rule.getConditionsJson(), context)) {
+                log.info("Routing rule matched: id={}, priority={}, warehouseId={}",
+                        rule.getId(), rule.getPriority(), rule.getWarehouseId());
+                return Optional.of(rule);
             }
         }
-        return null;
+        log.info("No routing rule matched the context keys: {}",
+                context == null ? "[]" : context.keySet());
+        return Optional.empty();
+    }
+
+    @Override
+    public Long resolveWarehouse(Map<String, Object> context) {
+        return resolveRule(context).map(RoutingRule::getWarehouseId).orElse(null);
     }
 }

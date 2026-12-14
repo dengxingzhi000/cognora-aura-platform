@@ -101,7 +101,7 @@ scm-payment:
 
 scm-order-center:
   - changed-files:
-      - any-glob-to-any-file: scm-order-center/**/*
+      - any-glob-to-any-file: ecom/order-center/**/*
 
 scm-fulfillment:
   - changed-files:

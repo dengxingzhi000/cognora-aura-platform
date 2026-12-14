@@ -65,6 +65,13 @@ public class OrderCenterController {
         return orderService.getOrder(orderNo);
     }
 
+    @Operation(summary = "查询订单明细", description = "按订单号返回订单中心的商品行（下单顺序）。")
+    @GetMapping("/{orderNo}/items")
+    @PreAuthorize("hasAnyAuthority('order-center:item:list', 'order:order:get-items')")
+    public List<OcOrderItem> getOrderItems(@Parameter(description = "订单号") @PathVariable String orderNo) {
+        return orderService.listItems(orderNo);
+    }
+
     @Operation(summary = "取消订单", description = "按订单号取消订单并记录取消原因。")
     @PostMapping("/{orderNo}/cancel")
     @PreAuthorize("hasAuthority('order-center:order:cancel-order')")

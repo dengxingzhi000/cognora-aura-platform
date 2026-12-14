@@ -52,6 +52,19 @@ public class FavoriteServiceImpl extends ServiceImpl<FavoriteMapper, Favorite> i
     }
 
     @Override
+    public Page<Favorite> pageQuery(String userId, int page, int size) {
+        if (page < 1) {
+            throw new IllegalArgumentException("page must be greater than zero");
+        }
+        if (size < 1 || size > 100) {
+            throw new IllegalArgumentException("size must be between 1 and 100");
+        }
+        return page(new Page<>(page, size), new LambdaQueryWrapper<Favorite>()
+                .eq(userId != null && !userId.isBlank(), Favorite::getUserId, userId)
+                .orderByDesc(Favorite::getCreatedAt));
+    }
+
+    @Override
     @Transactional(rollbackFor = Exception.class)
     public void remove(String userId, Long productId) {
         remove(new LambdaQueryWrapper<Favorite>()

@@ -13,6 +13,11 @@ public interface IFavoriteService extends IService<Favorite> {
 
     Page<Favorite> pageByUser(String userId, int page, int size);
 
+    /**
+     * 管理端分页：{@code userId} 可为空（查全部用户），仅用于后台核对。
+     */
+    Page<Favorite> pageQuery(String userId, int page, int size);
+
     void remove(String userId, Long productId);
 
     boolean isFavorited(String userId, Long productId);

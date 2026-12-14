@@ -45,6 +45,19 @@ public class BrowsingHistoryServiceImpl extends ServiceImpl<BrowsingHistoryMappe
     }
 
     @Override
+    public Page<BrowsingHistory> pageQuery(String userId, int page, int size) {
+        if (page < 1) {
+            throw new IllegalArgumentException("page must be greater than zero");
+        }
+        if (size < 1 || size > 100) {
+            throw new IllegalArgumentException("size must be between 1 and 100");
+        }
+        return page(new Page<>(page, size), new LambdaQueryWrapper<BrowsingHistory>()
+                .eq(userId != null && !userId.isBlank(), BrowsingHistory::getUserId, userId)
+                .orderByDesc(BrowsingHistory::getCreatedAt));
+    }
+
+    @Override
     @Transactional(rollbackFor = Exception.class)
     public void clearByUser(String userId) {
         remove(new LambdaQueryWrapper<BrowsingHistory>().eq(BrowsingHistory::getUserId, userId));

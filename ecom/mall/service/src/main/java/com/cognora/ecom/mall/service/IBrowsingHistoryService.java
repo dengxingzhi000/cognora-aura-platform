@@ -10,5 +10,10 @@ public interface IBrowsingHistoryService extends IService<BrowsingHistory> {
 
     Page<BrowsingHistory> pageByUser(String userId, int page, int size);
 
+    /**
+     * 管理端分页：{@code userId} 可为空（查全部用户），仅用于后台核对。
+     */
+    Page<BrowsingHistory> pageQuery(String userId, int page, int size);
+
     void clearByUser(String userId);
 }

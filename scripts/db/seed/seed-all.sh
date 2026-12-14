@@ -57,6 +57,8 @@ db_permission:032_user_import_export_permissions.sql
 db_permission:033_replenishment_permissions.sql
 db_permission:035_agent_permissions.sql
 db_permission:036_ecom_admin_permissions.sql
+db_permission:043_ecom_admin_permissions_batch2.sql
+db_permission:044_ecom_live_permissions.sql
 db_org:003_org_dept.sql
 db_user:004_admin_user.sql
 db_product:010_product.sql
@@ -77,6 +79,7 @@ db_promotion:039_ecom_promotion_seed.sql
 db_finance:040_ecom_payment_seed.sql
 db_order:041_ecom_order_center_seed.sql
 db_warehouse:042_ecom_fulfillment_seed.sql
+db_order:045_ecom_live_seed.sql
 EOF
 
 echo

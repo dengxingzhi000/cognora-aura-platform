@@ -119,7 +119,7 @@ public class OrdOrderController {
      */
     @Operation(summary = "查询订单明细", description = "根据订单 ID 查询该订单下的全部明细项。")
     @GetMapping("/{id}/items")
-    @PreAuthorize("hasAuthority('order:order:get-items')")
+    @PreAuthorize("hasAnyAuthority('order:order:get-items', 'order-center:item:list')")
     public ApiResponse<List<OrderItemResponse>> getItems(@Parameter(description = "订单 ID") @PathVariable UUID id) {
         log.info("[API] 查询订单明细: id={}", id);
         return ApiResponse.success(queryService.listItemResponses(id));
