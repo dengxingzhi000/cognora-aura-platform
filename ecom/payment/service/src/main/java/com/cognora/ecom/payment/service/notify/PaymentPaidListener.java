@@ -7,7 +7,10 @@ import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
 
 /**
- * 把「支付已验签并落库」转成对 order-center 的一次签名回调。
+ * 把「支付已验签并落库」转成对下游的一次签名回调。
+ *
+ * <p>打赏支付单（orderNo 以 {@code LIVETIP-} 开头）回调 ecom-live，
+ * 其余订单回调 order-center。</p>
  *
  * <p><strong>为什么是 {@code AFTER_COMMIT}：</strong>在支付单事务提交之前通知订单，
  * 一旦支付事务回滚，就会出现「订单已付但支付单未落库」的不一致；提交之后通知则最坏是
@@ -22,10 +25,21 @@ import org.springframework.transaction.event.TransactionalEventListener;
 @RequiredArgsConstructor
 public class PaymentPaidListener {
 
+    /**
+     * 打赏支付单号前缀。ecom-live 的 LiveTipServiceImpl 使用同一字面量生成打赏单号，
+     * 两边必须同步修改。
+     */
+    static final String LIVE_TIP_ORDER_PREFIX = "LIVETIP-";
+
     private final OrderPaidNotifier orderPaidNotifier;
+    private final LiveTipPaidNotifier liveTipPaidNotifier;
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onPaymentPaid(PaymentPaidEvent event) {
+        if (isLiveTip(event)) {
+            notifyLiveTip(event);
+            return;
+        }
         try {
             boolean delivered = orderPaidNotifier.notifyOrderPaid(
                     event.orderNo(), event.paymentNo(), event.paidAmount(), event.transactionId());
@@ -42,6 +56,28 @@ public class PaymentPaidListener {
                             + "the payment stays settled, the order must be reconciled",
                     safe(event.orderNo()), safe(event.paymentNo()), ex);
         }
+    }
+
+    private void notifyLiveTip(PaymentPaidEvent event) {
+        try {
+            boolean delivered = liveTipPaidNotifier.notifyTipPaid(
+                    event.orderNo(), event.paymentNo(), event.paidAmount(),
+                    event.transactionId(), event.tenantId());
+            if (!delivered) {
+                log.error("LIVE_TIP_PAID_NOT_DELIVERED tipNo={}, paymentNo={}, transactionId={} "
+                                + "- the payment is settled but the tip was not advanced; "
+                                + "reconcile and replay this notification",
+                        safe(event.orderNo()), safe(event.paymentNo()), safe(event.transactionId()));
+            }
+        } catch (RuntimeException ex) {
+            log.error("LIVE_TIP_PAID_NOT_DELIVERED tipNo={}, paymentNo={} - notification threw; "
+                            + "the payment stays settled, the tip must be reconciled",
+                    safe(event.orderNo()), safe(event.paymentNo()), ex);
+        }
+    }
+
+    private static boolean isLiveTip(PaymentPaidEvent event) {
+        return event.orderNo() != null && event.orderNo().startsWith(LIVE_TIP_ORDER_PREFIX);
     }
 
     private static String safe(String value) {

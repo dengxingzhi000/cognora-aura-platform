@@ -21,7 +21,7 @@
 
 ```bash
 docker-compose up -d                            # 默认 profile：基础设施
-docker-compose --profile ecommerce up -d        # +8 个 ecom 容器
+docker-compose --profile ecommerce up -d        # +9 个 ecom 容器
 docker compose --profile agent up -d --build    # +Agent BFF/runtime（可选）
 ```
 

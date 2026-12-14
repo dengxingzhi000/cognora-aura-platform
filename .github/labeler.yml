@@ -115,6 +115,10 @@ scm-analytics:
   - changed-files:
       - any-glob-to-any-file: ecom/analytics/**/*
 
+scm-live:
+  - changed-files:
+      - any-glob-to-any-file: ecom/live/**/*
+
 # ─── Cross-cutting by area ─────────────────────────────────────────────
 # 前端已拆分到 cognora-aura-web，本仓库不再有 frontend 标签。
 

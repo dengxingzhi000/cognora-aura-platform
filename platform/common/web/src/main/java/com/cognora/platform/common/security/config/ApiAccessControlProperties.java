@@ -82,7 +82,21 @@ public class ApiAccessControlProperties {
             "/api/v1/payments/*",
             "/api/v1/payments/*/cancel",
             "/api/v1/payments/refunds",
-            "/api/v1/payments/refunds/*"
+            "/api/v1/payments/refunds/*",
+            // 直播买家自助：进入/点赞/弹幕/打赏/评价都只操作当前登录用户自己的数据，
+            // 房间与商品是前台可读数据；管理端端点使用 /rooms/page、/gifts/**、
+            // /reviews/**、/tips/page 等独立路径，仍走权限目录。
+            "/api/v1/live/rooms/*/detail",
+            "/api/v1/live/rooms/*/view",
+            "/api/v1/live/rooms/*/like",
+            "/api/v1/live/rooms/*/messages",
+            "/api/v1/live/rooms/*/reviews",
+            "/api/v1/live/rooms/*/reviews/*",
+            "/api/v1/live/rooms/*/tips",
+            "/api/v1/live/rooms/*/tips/rank",
+            "/api/v1/live/tips/*",
+            "/api/v1/live/live-products/*/click",
+            "/api/v1/live/gift-catalog"
     ));
 
     /**
@@ -94,7 +108,9 @@ public class ApiAccessControlProperties {
      */
     private List<String> exemptPathExclusions = new ArrayList<>(List.of(
             "/api/v1/payments/page",
-            "/api/v1/payments/refunds/page"
+            "/api/v1/payments/refunds/page",
+            // 打赏分页是管理端端点；豁免清单里的 /api/v1/live/tips/* 只用于打赏人查自己的单。
+            "/api/v1/live/tips/page"
     ));
 
     /**
@@ -125,7 +141,10 @@ public class ApiAccessControlProperties {
             // 订单中心的「支付成功」回写：唯一合法调用方是 ecom-payment 在渠道验签通过之后。
             // 只认服务间 HMAC 签名，浏览器与任意登录用户都进不来——在此之前该口径是
             // 「任意登录用户传一个 paymentNo 就能把订单置为已支付」。
-            "/api/v1/orders/*/pay"
+            "/api/v1/orders/*/pay",
+            // 直播打赏的「支付成功」回写：同样只允许 ecom-payment 验签后带签名调用，
+            // 否则任何人都能把一笔待支付打赏标记为已支付并累计主播收益。
+            "/api/v1/live/tips/*/paid"
     ));
 
     /**

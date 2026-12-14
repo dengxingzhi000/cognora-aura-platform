@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Generate the e-commerce k8s manifests.
 
-The ecom layer shipped 8 services with Dockerfiles but no manifests at all
-(P2-1: "code written, delivery not wired up"). Writing 8 near-identical
-~90-line YAML files by hand invites drift — a wrong database name or a missing
-secret is invisible until a pod fails to start — so the per-service facts are
-derived from each service's own `application.yml` and checked against the table
-below. Any mismatch fails the run instead of emitting a wrong manifest.
+The ecom layer ships services with Dockerfiles but no manifests (P2-1: "code
+written, delivery not wired up"). Writing near-identical ~90-line YAML files
+by hand invites drift — a wrong database name or a missing secret is invisible
+until a pod fails to start — so the per-service facts are derived from each
+service's own `application.yml` and checked against the table below. Any
+mismatch fails the run instead of emitting a wrong manifest.
 
 Run from the repo root:
 
@@ -37,6 +37,9 @@ class Service:
     database: str | None
     elasticsearch: bool = False
     clickhouse: bool = False
+    # Most ecom services nest resources under service/src; ecom-live is a flat
+    # module (src/main/resources directly under ecom/live).
+    flat: bool = False
 
 
 SERVICES = [
@@ -49,6 +52,7 @@ SERVICES = [
     # ecom-search keeps its index in Elasticsearch; it has no relational datasource.
     Service("search", "ecom-search", 8307, None, elasticsearch=True),
     Service("analytics", "ecom-analytics", 8308, "db_analytics", clickhouse=True),
+    Service("live", "ecom-live", 8309, "db_order", flat=True),
 ]
 
 # (env var, configmap key) — mirrors the keys defined by the scm-config ConfigMap.
@@ -204,7 +208,7 @@ def render(svc: Service) -> str:
 def verify(root: Path, svc: Service) -> list[str]:
     """Cross-check the table against the service's application.yml."""
     problems: list[str] = []
-    cfg = root / "ecom" / svc.module / "service" / "src" / "main" / "resources" / "application.yml"
+    cfg = root / "ecom" / svc.module / ("src" if svc.flat else "service/src") / "main" / "resources" / "application.yml"
     if not cfg.exists():
         return [f"{svc.app}: missing {cfg.relative_to(root)}"]
     text = cfg.read_text(encoding="utf-8", errors="replace")

@@ -729,6 +729,30 @@ services:
     networks:
       - scm-network
 
+  ecom-live:
+    profiles: ["ecommerce"]
+    build:
+      context: ./ecom/live
+    container_name: ecom-live
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_USERNAME: ${POSTGRES_USER:-admin}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-admin123}
+      REDIS_HOST: redis
+      NACOS_SERVER: nacos:8848
+      # ecom 服务同样要校验访问令牌与上报审计：与 core 一样强制注入，避免用仓库里公开的默认值启动
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be set in .env (>= 64 chars)}
+      API_SECRET_INTERNAL_SERVICE: ${API_SECRET_INTERNAL_SERVICE:?API_SECRET_INTERNAL_SERVICE must be set in .env}
+    ports:
+      - "8309:8309"
+    depends_on:
+      - postgres
+      - redis
+      - nacos
+    networks:
+      - scm-network
+
   ecom-search:
     profiles: ["ecommerce"]
     build:

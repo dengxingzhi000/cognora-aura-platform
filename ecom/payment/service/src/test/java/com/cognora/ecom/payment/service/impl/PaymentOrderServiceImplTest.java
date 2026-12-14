@@ -6,6 +6,7 @@ import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
 import com.cognora.ecom.payment.callback.PaymentCallbackException;
 import com.cognora.ecom.payment.domain.entity.PaymentOrder;
 import com.cognora.ecom.payment.mapper.PaymentOrderMapper;
+import com.cognora.platform.common.domain.TenantId;
 import org.apache.ibatis.builder.MapperBuilderAssistant;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -16,6 +17,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.math.BigDecimal;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -222,6 +224,23 @@ class PaymentOrderServiceImplTest {
     void pageQueryRejectsOversizedPageSize() {
         assertThrows(IllegalArgumentException.class,
                 () -> paymentService.pageQuery(1, 101, null, null, null, null));
+    }
+
+    @Test
+    void verifiedCallbackCarriesThePaymentTenantInTheEvent() {
+        UUID tenantId = UUID.randomUUID();
+        PaymentOrder pending = pendingPayment().setTenantId(TenantId.from(tenantId));
+        when(paymentOrderMapper.selectOne(any(Wrapper.class), eq(true))).thenReturn(pending);
+        when(paymentOrderMapper.updateById(any(PaymentOrder.class))).thenReturn(1);
+
+        paymentService.handleVerifiedPaymentCallback(
+                "PAY-1", "TXN-1", new BigDecimal("10.00"), "alipay");
+
+        org.mockito.ArgumentCaptor<com.cognora.ecom.payment.service.notify.PaymentPaidEvent> captor =
+                org.mockito.ArgumentCaptor.forClass(
+                        com.cognora.ecom.payment.service.notify.PaymentPaidEvent.class);
+        verify(eventPublisher).publishEvent(captor.capture());
+        assertEquals(tenantId.toString(), captor.getValue().tenantId());
     }
 
     private PaymentOrder pendingPayment() {

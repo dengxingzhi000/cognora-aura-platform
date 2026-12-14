@@ -205,7 +205,8 @@ public class PaymentOrderServiceImpl extends ServiceImpl<PaymentOrderMapper, Pay
         // never roll back a payment the channel has already settled.
         eventPublisher.publishEvent(new PaymentPaidEvent(
                 payment.getOrderNo(), payment.getPaymentNo(),
-                payment.getAmount(), transactionId));
+                payment.getAmount(), transactionId,
+                payment.getTenantId() == null ? null : payment.getTenantId().toString()));
 
         log.info("Payment callback handled: paymentNo={}, transactionId={}",
                 (payment.getPaymentNo() + "").replace("\r", "_").replace("\n", "_"),

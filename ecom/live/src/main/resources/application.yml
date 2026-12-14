@@ -1,0 +1,69 @@
+server:
+  port: 8309
+
+spring:
+  application:
+    name: ecom-live
+
+  cloud:
+    nacos:
+      discovery:
+        server-addr: ${NACOS_SERVER:localhost:8848}
+        namespace: ${NACOS_NAMESPACE:}
+        group: DEFAULT_GROUP
+
+  datasource:
+    driver-class-name: org.postgresql.Driver
+    # 直播与商城/订单中心共用 db_order，所以 Flyway 必须使用独立历史表。
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/db_order?stringtype=unspecified
+    username: ${DB_USERNAME:admin}
+    password: ${DB_PASSWORD:changeme}
+    hikari:
+      maximum-pool-size: 20
+      minimum-idle: 5
+      connection-timeout: 30000
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+    baseline-version: 0
+    validate-on-migrate: true
+    out-of-order: false
+    table: flyway_history_live
+
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      database: 0
+
+dubbo:
+  application:
+    # 只注册接口级实例，避免与 Spring Cloud 的 HTTP 注册同名。
+    register-mode: interface
+  registry:
+    address: nacos://${NACOS_SERVER:localhost:8848}
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.slf4j.Slf4jImpl
+  global-config:
+    db-config:
+      id-type: assign_id
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: always
+
+logging:
+  level:
+    root: INFO
+    com.cognora.ecom.live: DEBUG

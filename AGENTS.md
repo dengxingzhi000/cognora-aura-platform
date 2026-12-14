@@ -125,7 +125,8 @@ Two things to know before deploying:
   Elasticsearch, Seata, XXL-Job, Sentinel, Prometheus/Grafana, SkyWalking,
   PgBouncer, schema-registry and ClickHouse. The `ecommerce` profile adds
   `ecom-member`, `ecom-promotion`, `ecom-payment`, `ecom-order-center`,
-  `ecom-mall`, `ecom-fulfillment`, `ecom-search` and `ecom-analytics`. The core
+  `ecom-mall`, `ecom-fulfillment`, `ecom-search`, `ecom-analytics` and
+  `ecom-live`. The core
   services (gateway, auth, system, product, inventory, order, …) are **not** in
   the compose file — they run as JVM processes.
 - **Secrets come from the environment, never from the image.** `docker-compose.yml`
@@ -159,6 +160,7 @@ Read from each module's `application.yml`.
 | | | Fulfillment | 8306 |
 | | | Search | 8307 |
 | | | Analytics | 8308 |
+| | | Live | 8309 |
 
 **No port collisions remain.** Four used to exist and are fixed in the config
 itself (do not re-add the old numbers): `platform-message` → **8215**

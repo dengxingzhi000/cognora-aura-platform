@@ -139,6 +139,11 @@ public class SecurityConfig {
                                 // permitAll here the caller is a service with no user token, so
                                 // Spring Security answered 401 before the signature was checked.
                                 "/api/v1/orders/*/pay",
+                                // Signed "live tip is paid" write-back from ecom-payment.
+                                // Same pattern as the order-paid route: the caller is a service
+                                // without a user token, and InternalEndpointSignatureFilter
+                                // already rejects anything that does not carry the HMAC.
+                                "/api/v1/live/tips/*/paid",
                                 // Signed service-to-service permission lookups. Access tokens no
                                 // longer carry the permission list (a tenant administrator's token
                                 // was ~26KB, past a browser's ~4KB per-cookie limit), so every
