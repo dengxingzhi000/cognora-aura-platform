@@ -68,7 +68,15 @@ jobs:
             -DskipITs \
             -Dmaven.javadoc.skip=true \
             -Dcheckstyle.skip=true \
-            test-compile
+            test-compile 2>&1 | tee codeql-compile.log
+
+      - name: Upload compile log on failure
+        if: failure() && matrix.language == 'java'
+        uses: actions/upload-artifact@v4
+        with:
+          name: codeql-compile-log
+          path: codeql-compile.log
+          if-no-files-found: ignore
 
       - name: Perform CodeQL Analysis
         uses: github/codeql-action/analyze@v4

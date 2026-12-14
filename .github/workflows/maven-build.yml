@@ -192,7 +192,19 @@ jobs:
 
       - name: Build, Test and Generate Coverage (Push)
         if: github.event_name == 'push'
-        run: mvn clean verify -B -V -f com.scm.parent/pom.xml
+        run: |
+          set -o pipefail
+          mvn clean verify -B -V -f com.scm.parent/pom.xml 2>&1 | tee mvn-verify.log
+
+      # A failed reactor build is invisible when the runner's log endpoint is
+      # unreachable; the log travels with the run instead.
+      - name: Upload Maven log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mvn-verify-log
+          path: mvn-verify.log
+          if-no-files-found: ignore
 
       - name: Upload Coverage to Codecov
         if: github.event_name == 'push'
