@@ -27,7 +27,15 @@
 # the numerator that came from a test which no longer exists did. Re-raise both
 # rows once the smoke tests are restored or replaced by tests that assert
 # behaviour rather than mere startup.
+#
+# 2026-12-11: payment and order-center RAISED after the e-commerce
+# administration layer landed. The new channel-config, reconciliation and
+# order sub-record services arrived without tests, which dragged both
+# modules below their rows (payment 0.688/0.605 -> 0.582/0.510, order-center
+# 0.391/0.393 -> 0.317/0.400) and failed the coverage-gate job. Those
+# services are now covered, so the rows follow the newly measured ratios
+# (payment 0.712/0.664, order-center 0.565/0.523).
 ../platform/gateway	0.718	0.549
-../ecom/payment/service	0.688	0.605
-../ecom/order-center/service	0.391	0.393
+../ecom/payment/service	0.712	0.664
+../ecom/order-center/service	0.565	0.523
 ../platform/common/web	0.208	0.177
