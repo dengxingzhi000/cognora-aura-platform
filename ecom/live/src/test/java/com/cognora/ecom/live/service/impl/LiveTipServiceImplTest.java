@@ -5,6 +5,7 @@ import com.cognora.ecom.live.domain.LiveStatuses;
 import com.cognora.ecom.live.domain.dto.CreateTipRequest;
 import com.cognora.ecom.live.domain.dto.TipPaidRequest;
 import com.cognora.ecom.live.domain.entity.LiveGift;
+import com.cognora.ecom.live.domain.entity.LiveMessage;
 import com.cognora.ecom.live.domain.entity.LiveRoom;
 import com.cognora.ecom.live.domain.entity.LiveTip;
 import com.cognora.ecom.live.mapper.LiveGiftMapper;
@@ -93,6 +94,10 @@ class LiveTipServiceImplTest {
 
     @Test
     void createTipReusesIdempotentTip() {
+        when(roomMapper.selectById(1L))
+                .thenReturn(new LiveRoom().setId(1L).setStatus(LiveStatuses.ROOM_LIVE));
+        when(giftMapper.selectById(5L)).thenReturn(new LiveGift()
+                .setId(5L).setName("火箭").setPrice(new BigDecimal("66.00")).setEnabled(true));
         LiveTip existing = new LiveTip()
                 .setTipNo("LIVETIP-EXISTING")
                 .setUserId("user-1")
@@ -127,7 +132,7 @@ class LiveTipServiceImplTest {
         when(tipMapper.selectOne(any(Wrapper.class), eq(true))).thenReturn(tip);
         when(tipMapper.updateById(any(LiveTip.class))).thenReturn(1);
         when(roomMapper.update(any(), any())).thenReturn(1);
-        when(messageMapper.insert(any())).thenReturn(1);
+        when(messageMapper.insert(any(LiveMessage.class))).thenReturn(1);
 
         TipPaidRequest request = new TipPaidRequest();
         request.setPaymentNo("PAY-1");
@@ -136,7 +141,7 @@ class LiveTipServiceImplTest {
 
         assertTrue(tipService.markPaid("LIVETIP-1", request));
         assertEquals(LiveStatuses.TIP_PAID, tip.getStatus());
-        verify(messageMapper).insert(any());
+        verify(messageMapper).insert(any(LiveMessage.class));
     }
 
     @Test

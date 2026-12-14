@@ -924,6 +924,445 @@
         }
       ]
     },
+    "ecom/live": {
+      "endpoints": [
+        {
+          "file": "ecom/live/src/main/java/com/cognora/ecom/live/controller/LiveGiftController.java",
+          "class": "LiveGiftController",
+          "javaMethod": "catalog",
+          "httpMethod": "GET",
+          "path": "/api/v1/live/gift-catalog",
+          "code": null,
+          "codes": [],
+          "exempt": true,
+          "exemptReason": "exemptPaths"
+        },
+        {
+          "file": "ecom/live/src/main/java/com/cognora/ecom/live/controller/LiveGiftController.java",
+          "class": "LiveGiftController",
+          "javaMethod": "create",
+          "httpMethod": "POST",
+          "path": "/api/v1/live/gifts",
+          "code": "live:gift:create",
+          "codes": [
+            "live:gift:create"
+          ],
+          "exempt": false,
+          "exemptReason": null
+        },
+        {
+          "file": "ecom/live/src/main/java/com/cognora/ecom/live/controller/LiveGiftController.java",
+          "class": "LiveGiftController",
+          "javaMethod": "page",
+          "httpMethod": "GET",
+          "path": "/api/v1/live/gifts/page",
+          "code": "live:gift:page",
+          "codes": [
+            "live:gift:page"
+          ],
+          "exempt": false,
+          "exemptReason": null
+        },
+        {
+          "file": "ecom/live/src/main/java/com/cognora/ecom/live/controller/LiveGiftController.java",
+          "class": "LiveGiftController",
+          "javaMethod": "delete",
+          "httpMethod": "DELETE",
+          "path": "/api/v1/live/gifts/{id}",
+          "code": "live:gift:delete",
+          "codes": [
+            "live:gift:delete"
+          ],
+          "exempt": false,
+          "exemptReason": null
+        },
+        {
+          "file": "ecom/live/src/main/java/com/cognora/ecom/live/controller/LiveGiftController.java",
+          "class": "LiveGiftController",
+          "javaMethod": "update",
+          "httpMethod": "PUT",
+          "path": "/api/v1/live/gifts/{id}",
+          "code": "live:gift:update",
+          "codes": [
+            "live:gift:update"
+          ],
+          "exempt": false,
+          "exemptReason": null
+        },
+        {
+          "file": "ecom/live/src/main/java/com/cognora/ecom/live/controller/LiveProductController.java",
+          "class": "LiveProductController",
+          "javaMethod": "delete",
+          "httpMethod": "DELETE",
+          "path": "/api/v1/live/live-products/{id}",
+          "code": "live:product:delete",
+          "codes": [
+            "live:product:delete"
+          ],
+          "exempt": false,
+          "exemptReason": null
+        },
+        {
+          "file": "ecom/live/src/main/java/com/cognora/ecom/live/controller/LiveProductController.java",
+          "class": "LiveProductController",
+          "javaMethod": "update",
+          "httpMethod": "PUT",
+          "path": "/api/v1/live/live-products/{id}",
+          "code": "live:product:update",
+          "codes": [
+            "live:product:update"
+          ],
+          "exempt": false,
+          "exemptReason": null
+        },
+        {
+          "file": "ecom/live/src/main/java/com/cognora/ecom/live/controller/LiveProductController.java",
+          "class": "LiveProductController",
+          "javaMethod": "click",
+          "httpMethod": "POST",
+          "path": "/api/v1/live/live-products/{id}/click",
+          "code": null,
+          "codes": [],
+          "exempt": true,
+          "exemptReason": "exemptPaths"
+        },
+        {
+          "file": "ecom/live/src/main/java/com/cognora/ecom/live/controller/LiveProductController.java",
+          "class": "LiveProductController",
+          "javaMethod": "pin",
+          "httpMethod": "POST",
+          "path": "/api/v1/live/live-products/{id}/pin",
+          "code": "live:product:pin",
+          "codes": [
+            "live:product:pin"
+          ],
+          "exempt": false,
+          "exemptReason": null
+        },
+        {
+          "file": "ecom/live/src/main/java/com/cognora/ecom/live/controller/LiveReviewController.java",
+          "class": "LiveReviewController",
+          "javaMethod": "page",
+          "httpMethod": "GET",
+          "path": "/api/v1/live/reviews/page",
+          "code": "live:review:page",
+          "codes": [
+            "live:review:page"
+          ],
+          "exempt": false,
+          "exemptReason": null
+        },
+        {
+          "file": "ecom/live/src/main/java/com/cognora/ecom/live/controller/LiveReviewController.java",
+          "class": "LiveReviewController",
+          "javaMethod": "delete",
+          "httpMethod": "DELETE",
+          "path": "/api/v1/live/reviews/{id}",
+          "code": "live:review:delete",
+          "codes": [
+            "live:review:delete"
+          ],
+          "exempt": false,
+          "exemptReason": null
+        },
+        {
+          "file": "ecom/live/src/main/java/com/cognora/ecom/live/controller/LiveReviewController.java",
+          "class": "LiveReviewController",
+          "javaMethod": "moderate",
+          "httpMethod": "POST",
+          "path": "/api/v1/live/reviews/{id}/moderate",
+          "code": "live:review:moderate",
+          "codes": [
+            "live:review:moderate"
+          ],
+          "exempt": false,
+          "exemptReason": null
+        },
+        {
+          "file": "ecom/live/src/main/java/com/cognora/ecom/live/controller/LiveReviewController.java",
+          "class": "LiveReviewController",
+          "javaMethod": "reply",
+          "httpMethod": "POST",
+          "path": "/api/v1/live/reviews/{id}/reply",
+          "code": "live:review:reply",
+          "codes": [
+            "live:review:reply"
+          ],
+          "exempt": false,
+          "exemptReason": null
+        },
+        {
+          "file": "ecom/live/src/main/java/com/cognora/ecom/live/controller/LiveRoomController.java",
+          "class": "LiveRoomController",
+          "javaMethod": "create",
+          "httpMethod": "POST",
+          "path": "/api/v1/live/rooms",
+          "code": "live:room:create",
+          "codes": [
+            "live:room:create"
+          ],
+          "exempt": false,
+          "exemptReason": null
+        },
+        {
+          "file": "ecom/live/src/main/java/com/cognora/ecom/live/controller/LiveRoomController.java",
+          "class": "LiveRoomController",
+          "javaMethod": "detail",
+          "httpMethod": "GET",
+          "path": "/api/v1/live/rooms/detail/{id}",
+          "code": "live:room:view",
+          "codes": [
+            "live:room:view"
+          ],
+          "exempt": false,
+          "exemptReason": null
+        },
+        {
+          "file": "ecom/live/src/main/java/com/cognora/ecom/live/controller/LiveRoomController.java",
+          "class": "LiveRoomController",
+          "javaMethod": "page",
+          "httpMethod": "GET",
+          "path": "/api/v1/live/rooms/page",
+          "code": "live:room:page",
+          "codes": [
+            "live:room:page"
+          ],
+          "exempt": false,
+          "exemptReason": null
+        },
+        {
+          "file": "ecom/live/src/main/java/com/cognora/ecom/live/controller/LiveRoomController.java",
+          "class": "LiveRoomController",
+          "javaMethod": "delete",
+          "httpMethod": "DELETE",
+          "path": "/api/v1/live/rooms/{id}",
+          "code": "live:room:delete",
+          "codes": [
+            "live:room:delete"
+          ],
+          "exempt": false,
+          "exemptReason": null
+        },
+        {
+          "file": "ecom/live/src/main/java/com/cognora/ecom/live/controller/LiveRoomController.java",
+          "class": "LiveRoomController",
+          "javaMethod": "update",
+          "httpMethod": "PUT",
+          "path": "/api/v1/live/rooms/{id}",
+          "code": "live:room:update",
+          "codes": [
+            "live:room:update"
+          ],
+          "exempt": false,
+          "exemptReason": null
+        },
+        {
+          "file": "ecom/live/src/main/java/com/cognora/ecom/live/controller/LiveRoomController.java",
+          "class": "LiveRoomController",
+          "javaMethod": "end",
+          "httpMethod": "POST",
+          "path": "/api/v1/live/rooms/{id}/end",
+          "code": "live:room:end",
+          "codes": [
+            "live:room:end"
+          ],
+          "exempt": false,
+          "exemptReason": null
+        },
+        {
+          "file": "ecom/live/src/main/java/com/cognora/ecom/live/controller/LiveRoomController.java",
+          "class": "LiveRoomController",
+          "javaMethod": "start",
+          "httpMethod": "POST",
+          "path": "/api/v1/live/rooms/{id}/start",
+          "code": "live:room:start",
+          "codes": [
+            "live:room:start"
+          ],
+          "exempt": false,
+          "exemptReason": null
+        },
+        {
+          "file": "ecom/live/src/main/java/com/cognora/ecom/live/controller/LiveRoomController.java",
+          "class": "LiveRoomController",
+          "javaMethod": "publicDetail",
+          "httpMethod": "GET",
+          "path": "/api/v1/live/rooms/{roomId}/detail",
+          "code": null,
+          "codes": [
+            "live:room:view"
+          ],
+          "exempt": true,
+          "exemptReason": "exemptPaths"
+        },
+        {
+          "file": "ecom/live/src/main/java/com/cognora/ecom/live/controller/LiveRoomController.java",
+          "class": "LiveRoomController",
+          "javaMethod": "like",
+          "httpMethod": "POST",
+          "path": "/api/v1/live/rooms/{roomId}/like",
+          "code": null,
+          "codes": [],
+          "exempt": true,
+          "exemptReason": "exemptPaths"
+        },
+        {
+          "file": "ecom/live/src/main/java/com/cognora/ecom/live/controller/LiveMessageController.java",
+          "class": "LiveMessageController",
+          "javaMethod": "list",
+          "httpMethod": "GET",
+          "path": "/api/v1/live/rooms/{roomId}/messages",
+          "code": null,
+          "codes": [
+            "live:room:view"
+          ],
+          "exempt": true,
+          "exemptReason": "exemptPaths"
+        },
+        {
+          "file": "ecom/live/src/main/java/com/cognora/ecom/live/controller/LiveMessageController.java",
+          "class": "LiveMessageController",
+          "javaMethod": "post",
+          "httpMethod": "POST",
+          "path": "/api/v1/live/rooms/{roomId}/messages",
+          "code": null,
+          "codes": [],
+          "exempt": true,
+          "exemptReason": "exemptPaths"
+        },
+        {
+          "file": "ecom/live/src/main/java/com/cognora/ecom/live/controller/LiveProductController.java",
+          "class": "LiveProductController",
+          "javaMethod": "create",
+          "httpMethod": "POST",
+          "path": "/api/v1/live/rooms/{roomId}/products",
+          "code": "live:product:create",
+          "codes": [
+            "live:product:create"
+          ],
+          "exempt": false,
+          "exemptReason": null
+        },
+        {
+          "file": "ecom/live/src/main/java/com/cognora/ecom/live/controller/LiveProductController.java",
+          "class": "LiveProductController",
+          "javaMethod": "page",
+          "httpMethod": "GET",
+          "path": "/api/v1/live/rooms/{roomId}/products/page",
+          "code": "live:product:page",
+          "codes": [
+            "live:product:page"
+          ],
+          "exempt": false,
+          "exemptReason": null
+        },
+        {
+          "file": "ecom/live/src/main/java/com/cognora/ecom/live/controller/LiveReviewController.java",
+          "class": "LiveReviewController",
+          "javaMethod": "list",
+          "httpMethod": "GET",
+          "path": "/api/v1/live/rooms/{roomId}/reviews",
+          "code": null,
+          "codes": [
+            "live:room:view"
+          ],
+          "exempt": true,
+          "exemptReason": "exemptPaths"
+        },
+        {
+          "file": "ecom/live/src/main/java/com/cognora/ecom/live/controller/LiveReviewController.java",
+          "class": "LiveReviewController",
+          "javaMethod": "create",
+          "httpMethod": "POST",
+          "path": "/api/v1/live/rooms/{roomId}/reviews",
+          "code": null,
+          "codes": [],
+          "exempt": true,
+          "exemptReason": "exemptPaths"
+        },
+        {
+          "file": "ecom/live/src/main/java/com/cognora/ecom/live/controller/LiveReviewController.java",
+          "class": "LiveReviewController",
+          "javaMethod": "deleteOwn",
+          "httpMethod": "DELETE",
+          "path": "/api/v1/live/rooms/{roomId}/reviews/{reviewId}",
+          "code": null,
+          "codes": [],
+          "exempt": true,
+          "exemptReason": "exemptPaths"
+        },
+        {
+          "file": "ecom/live/src/main/java/com/cognora/ecom/live/controller/LiveTipController.java",
+          "class": "LiveTipController",
+          "javaMethod": "create",
+          "httpMethod": "POST",
+          "path": "/api/v1/live/rooms/{roomId}/tips",
+          "code": null,
+          "codes": [],
+          "exempt": true,
+          "exemptReason": "exemptPaths"
+        },
+        {
+          "file": "ecom/live/src/main/java/com/cognora/ecom/live/controller/LiveTipController.java",
+          "class": "LiveTipController",
+          "javaMethod": "rank",
+          "httpMethod": "GET",
+          "path": "/api/v1/live/rooms/{roomId}/tips/rank",
+          "code": null,
+          "codes": [],
+          "exempt": true,
+          "exemptReason": "exemptPaths"
+        },
+        {
+          "file": "ecom/live/src/main/java/com/cognora/ecom/live/controller/LiveRoomController.java",
+          "class": "LiveRoomController",
+          "javaMethod": "view",
+          "httpMethod": "POST",
+          "path": "/api/v1/live/rooms/{roomId}/view",
+          "code": null,
+          "codes": [],
+          "exempt": true,
+          "exemptReason": "exemptPaths"
+        },
+        {
+          "file": "ecom/live/src/main/java/com/cognora/ecom/live/controller/LiveTipController.java",
+          "class": "LiveTipController",
+          "javaMethod": "page",
+          "httpMethod": "GET",
+          "path": "/api/v1/live/tips/page",
+          "code": "live:tip:page",
+          "codes": [
+            "live:tip:page"
+          ],
+          "exempt": false,
+          "exemptReason": null
+        },
+        {
+          "file": "ecom/live/src/main/java/com/cognora/ecom/live/controller/LiveTipController.java",
+          "class": "LiveTipController",
+          "javaMethod": "get",
+          "httpMethod": "GET",
+          "path": "/api/v1/live/tips/{tipNo}",
+          "code": null,
+          "codes": [
+            "live:tip:page"
+          ],
+          "exempt": true,
+          "exemptReason": "exemptPaths"
+        },
+        {
+          "file": "ecom/live/src/main/java/com/cognora/ecom/live/controller/LiveTipController.java",
+          "class": "LiveTipController",
+          "javaMethod": "paid",
+          "httpMethod": "POST",
+          "path": "/api/v1/live/tips/{tipNo}/paid",
+          "code": null,
+          "codes": [],
+          "exempt": true,
+          "exemptReason": "internalSignaturePaths"
+        }
+      ]
+    },
     "ecom/mall/service": {
       "endpoints": [
         {

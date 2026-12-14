@@ -46,7 +46,7 @@ class OrderPaidNotificationContractTest {
     @DisplayName("The paid event carries orderNo, paymentNo, paidAmount and transactionId")
     void paidEventCarriesVerificationEvidence() {
         PaymentPaidEvent event = new PaymentPaidEvent("ORD-1", "PAY-1",
-                new java.math.BigDecimal("10.00"), "TXN-1");
+                new java.math.BigDecimal("10.00"), "TXN-1", "tenant-1");
 
         assertFalse(event.orderNo() == null || event.orderNo().isBlank());
         assertFalse(event.paymentNo() == null || event.paymentNo().isBlank());

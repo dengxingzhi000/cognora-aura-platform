@@ -5,6 +5,10 @@ import com.cognora.ecom.live.domain.entity.LiveProduct;
 import com.cognora.ecom.live.domain.entity.LiveRoom;
 import com.cognora.ecom.live.mapper.LiveProductMapper;
 import com.cognora.ecom.live.mapper.LiveRoomMapper;
+import com.baomidou.mybatisplus.core.MybatisConfiguration;
+import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
+import org.apache.ibatis.builder.MapperBuilderAssistant;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -30,6 +34,12 @@ class LiveProductServiceImplTest {
     private LiveRoomMapper roomMapper;
 
     private LiveProductServiceImpl productService;
+
+    @BeforeAll
+    static void initTableInfo() {
+        TableInfoHelper.initTableInfo(
+                new MapperBuilderAssistant(new MybatisConfiguration(), ""), LiveProduct.class);
+    }
 
     @BeforeEach
     void setUp() {
