@@ -17,13 +17,13 @@ Fixes #(issue number)
 ## Breaking Change Checklist (fill in if marked above)
 
 - [ ] DB migration added (`V*__*.sql` under `scm-*/service/src/main/resources/db/migration/`)
-- [ ] Migration listed in `CHANGELOG.md` with exact command to apply
+- [ ] Migration ships with the exact command to apply it in this PR description (it is summarized in the release notes)
 - [ ] Dubbo `*Api` method signature changed → `service/rpc/*Impl` updated
 - [ ] `@DS` value added/renamed → `scripts/db/ci_validate_tenant_id.sql` and Nacos config updated
 - [ ] DTO/entity field type changed (e.g. `Long → String` tenantId) → downstream consumers notified
 - [ ] Helm / K8s `env` / secret key changed → `deploy/k8s/configmap.yml` and `secrets.yml` updated
 - [ ] Frontend typed client regenerated (`npm run generate:api`)
-- [ ] Release notes / `CHANGELOG.md` `[BREAKING]` section updated
+- [ ] `breaking-change` label applied (drives the Breaking Changes section of the release notes)
 
 ## Checklist
 
@@ -35,6 +35,7 @@ Fixes #(issue number)
 - [ ] I have added tests that prove my fix is effective or that my feature works
 - [ ] New and existing unit tests pass locally with my changes
 - [ ] Any dependent changes have been merged and published
+- [ ] Release-note label present (`feature`, `bug`, `breaking-change`, `docs`, `ci`, `infra`, `database`, ...) — GitHub Releases are generated from PR labels, there is no changelog file
 - [ ] Tenant isolation verified: every new/changed table has `tenant_id`; every new mapper uses correct `@DS` (or `@Master`/`@Slave`)
 
 ## Module(s) Affected

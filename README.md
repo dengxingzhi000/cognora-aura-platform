@@ -847,8 +847,10 @@ branch conventions, and what CI will check.
 4. Push to the branch (`git push origin feature/amazing-feature`)
 5. Open a pull request
 
-All notable changes are tracked in [CHANGELOG.md](./CHANGELOG.md), and everyone
-is expected to follow the [code of conduct](./CODE_OF_CONDUCT.md).
+Every release is published on the [Releases page](https://github.com/dengxingzhi000/cognora-aura-platform/releases)
+with notes generated from pull-request labels — there is no hand-written changelog;
+see the [release process](./CONTRIBUTING.md#release-process). Everyone is expected
+to follow the [code of conduct](./CODE_OF_CONDUCT.md).
 
 ## License
 

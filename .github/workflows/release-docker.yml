@@ -1,12 +1,20 @@
 name: Release — Docker Images to GHCR
 
-# Triggered on every v* tag (e.g. v1.3.0, v1.4.0-rc.1).
-# Builds every service with a Dockerfile and pushes to GitHub Container
-# Registry (ghcr.io/<owner>/cognora-aura-platform/<service>). Then publishes (or
-# updates) the matching GitHub Release with auto-generated notes.
+# Triggered on every v* tag (e.g. v2.6.0, v2.6.0-rc.1), created by
+# scripts/release/cut-release.ps1|sh once master is green.
 #
-# Required secrets / permissions: only `GITHUB_TOKEN` — no Docker Hub creds.
-# Dockerfiles live at <domain>/<service>/Dockerfile (one per deployable service).
+# Pipeline:
+#   release-gate → refuses a tag that is not on master, whose commit is not
+#                  green in CI, or whose pom version differs from the tag
+#   build        → builds and pushes every service that ships a Dockerfile,
+#                  with an SBOM (buildx attestation) and a GitHub build
+#                  provenance attestation
+#   release      → publishes the GitHub Release (notes generated from PR
+#                  labels via .github/release.yml) and attaches
+#                  release-manifest.txt with the pushed image digests
+#
+# There is no CHANGELOG.md: GitHub Releases are the single source of truth.
+# Required permissions: only GITHUB_TOKEN — no Docker Hub creds.
 
 on:
   push:
@@ -18,6 +26,8 @@ permissions:
   contents: write
   packages: write
   id-token: write
+  actions: read
+  attestations: write
 
 concurrency:
   group: release-${{ github.ref }}
@@ -48,10 +58,60 @@ jobs:
           echo "Detected services:"
           echo "$services" | jq -r '.[] | "  - \(.service) (\(.path))"'
 
+  # A tag is a promise that this exact commit is what was tested and that the
+  # artifacts built from it carry the version the tag names. Enforce both
+  # before spending 16 image builds on a tag that must not ship.
+  release-gate:
+    name: Release gate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Tag must be cut from master
+        run: |
+          set -euo pipefail
+          # Peel annotated tags to the commit they point at; on tag pushes the
+          # tag object SHA is not necessarily the commit SHA.
+          sha=$(git rev-parse "${GITHUB_REF_NAME}^{commit}")
+          git fetch --no-tags origin master:refs/remotes/origin/master
+          if ! git merge-base --is-ancestor "$sha" refs/remotes/origin/master; then
+            echo "::error title=Tag not on master::${GITHUB_REF_NAME} points at ${sha}, which is not in master history. Cut releases from master only."
+            exit 1
+          fi
+
+      - name: Every pom must declare the tag version
+        env:
+          TAG: ${{ github.ref_name }}
+        run: python3 scripts/ci/check_release_version.py --expected "${TAG#v}"
+
+      - name: CI must be green for the tagged commit
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          SHA=$(git rev-parse "${GITHUB_REF_NAME}^{commit}")
+          run=$(gh api "repos/${REPO}/actions/workflows/maven-build.yml/runs?head_sha=${SHA}&per_page=1" \
+            --jq '.workflow_runs[0] // empty | "\(.status) \(.conclusion)"')
+          if [ -z "$run" ]; then
+            echo "::error title=No CI run::No 'SCM Platform CI/CD' run exists for ${SHA}."
+            exit 1
+          fi
+          status=${run%% *}
+          conclusion=${run#* }
+          if [ "$status" != "completed" ] || { [ "$conclusion" != "success" ] && [ "$conclusion" != "skipped" ]; }; then
+            echo "::error title=CI not green::${SHA} is '${run}'; a release tag must point at a green master commit."
+            exit 1
+          fi
+          echo "CI gate passed: ${run}"
+
   build:
     name: Build & Push ${{ matrix.service }}
     runs-on: ubuntu-latest
-    needs: detect-services
+    needs: [detect-services, release-gate]
     if: needs.detect-services.outputs.services != '[]'
     strategy:
       fail-fast: false
@@ -71,7 +131,7 @@ jobs:
       # (the only pom that lists the four domain aggregators, so -am can pull
       # in platform-common-*, platform-common-system-contract, etc. that each service depends on):
       #   - flat modules (platform/auth, platform/gateway): jar lands at <module>/target/*.jar
-      #   - api/service split modules:            jar lands at <module>/service/target/*.jar
+      #   - api/service split modules:                    jar lands at <module>/service/target/*.jar
       # We select by artifactId, which works regardless of layout:
       #   - flat       -> artifactId is '<project>-<domain>'
       #   - split      -> service artifactId is '<project>-<domain>-service'
@@ -118,6 +178,7 @@ jobs:
             type=sha,format=short,prefix=git-
 
       - name: Build and push
+        id: build
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
           context: ./${{ matrix.path }}
@@ -127,56 +188,84 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha,scope=${{ matrix.service }}
           cache-to: type=gha,mode=max,scope=${{ matrix.service }}
+          # SBOM and provenance travel with the image; no separate signed
+          # blob to lose track of, and `gh attestation verify` can check it.
+          sbom: true
           provenance: true
+
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-name: ghcr.io/${{ github.repository_owner }}/cognora-aura-platform/${{ matrix.service }}
+          subject-digest: ${{ steps.build.outputs.digest }}
+          push: true
+
+      - name: Record the image digest
+        run: |
+          set -euo pipefail
+          echo "${{ matrix.service }}@${{ steps.build.outputs.digest }}" > "digest-${{ matrix.service }}.txt"
+          cat "digest-${{ matrix.service }}.txt"
+
+      - name: Upload the digest for the release manifest
+        uses: actions/upload-artifact@v7
+        with:
+          name: digest-${{ matrix.service }}
+          path: digest-${{ matrix.service }}.txt
+          retention-days: 7
 
   release:
     name: Publish GitHub Release
     runs-on: ubuntu-latest
-    needs: [detect-services, build]
+    needs: [release-gate, build]
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          fetch-tags: true
 
-      # Replace softprops/action-gh-release@v2 (which occasionally retries-out
-      # with "Too many retries" while trying to verify a freshly-created
-      # release) with a direct gh CLI call. The body is the full CHANGELOG.md
-      # at release time, matching the original workflow's `body_path` setting.
-      # generate_release_notes:true is approximated with `--notes-from-tag`,
-      # which auto-populates a summary from annotated tag messages.
-      #
-      # Idempotency: if a release for this tag already exists (e.g. created
-      # manually before pushing the tag, or re-run after a previous failed
-      # attempt), fall back to `gh release edit` so the workflow never fails
-      # with HTTP 422 "tag_name already exists".
+      - name: Download the image digests
+        uses: actions/download-artifact@v7
+        with:
+          pattern: digest-*
+          path: digests
+          merge-multiple: true
+
+      - name: Assemble release-manifest.txt
+        run: |
+          set -euo pipefail
+          cat digests/*.txt | sort > release-manifest.txt
+          cat release-manifest.txt
+
+      # Same idempotency as before: a re-run (or a manually pre-created
+      # release) edits in place instead of failing with HTTP 422.
+      # Notes are generated by GitHub from merged PRs, categorized by
+      # .github/release.yml — the repo has no hand-written changelog.
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ github.ref_name }}
-          IS_PRERELEASE: ${{ contains(github.ref_name, '-') }}
         run: |
           set -euo pipefail
-          # The tag's annotated message becomes the release title fallback;
-          # if the tag is lightweight (no -m body) this gracefully falls back
-          # to using the tag name itself. GitHub auto-marks the newest
-          # non-prerelease as "latest", so we only pass --prerelease when
-          # the tag name contains a '-'.
-          TAG_MSG="$(git tag -l --format='%(contents:subject)' "$TAG" || true)"
-          if [ -z "$TAG_MSG" ]; then
-            TAG_MSG="$TAG"
+          TAG_TITLE="$(git tag -l --format='%(contents:subject)' "$TAG" || true)"
+          if [ -z "$TAG_TITLE" ]; then
+            TAG_TITLE="$TAG"
           fi
           PRERELEASE_FLAG=()
-          if [ "$IS_PRERELEASE" = "true" ]; then
+          if [[ "$TAG" == *-* ]]; then
             PRERELEASE_FLAG=(--prerelease)
           fi
 
           if gh release view "$TAG" >/dev/null 2>&1; then
-            echo "Release $TAG already exists — updating in place."
+            echo "Release $TAG already exists — updating title and state."
             gh release edit "$TAG" \
-              --title "$TAG_MSG" \
-              --notes-file CHANGELOG.md \
+              --title "$TAG_TITLE" \
               "${PRERELEASE_FLAG[@]}"
           else
             gh release create "$TAG" \
-              --title "$TAG_MSG" \
-              --notes-file CHANGELOG.md \
+              --title "$TAG_TITLE" \
+              --verify-tag \
+              --generate-notes \
               "${PRERELEASE_FLAG[@]}"
           fi
+
+          gh release upload "$TAG" release-manifest.txt --clobber

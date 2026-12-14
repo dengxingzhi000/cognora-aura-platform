@@ -807,8 +807,9 @@ WAL 变更并投递到 Elasticsearch —— 只有运行依赖它们的服务时
 4. 推送到分支（`git push origin feature/amazing-feature`）
 5. 发起 Pull Request
 
-所有重要变更记录在 [CHANGELOG.md](./CHANGELOG.md) 中，并请遵循
-[行为准则](./CODE_OF_CONDUCT.md)。
+每次发版统一发布在 [Releases 页面](https://github.com/dengxingzhi000/cognora-aura-platform/releases)，
+发版说明由 Pull Request 标签自动生成，仓库不再维护手写 changelog；
+流程见[发版流程](./CONTRIBUTING.md#release-process)。并请遵循[行为准则](./CODE_OF_CONDUCT.md)。
 
 ## 许可证
 

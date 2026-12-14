@@ -57,9 +57,13 @@ changelog:
         - dependencies
     - title: Database Migrations
       labels:
+        - database
         - migration
         - db-migration
         - flyway
+    - title: Infrastructure
+      labels:
+        - infra
     - title: Module — Document
       labels:
         - module: document
@@ -68,6 +72,35 @@ changelog:
       labels:
         - module: analytics
         - scm-analytics
+    # Every label below is produced by .github/labeler.yml from the touched
+    # paths, so module sections work without anyone labelling PRs by hand.
+    - title: Modules
+      labels:
+        - scm-common
+        - scm-gateway
+        - scm-auth
+        - scm-system
+        - scm-product
+        - scm-inventory
+        - scm-order
+        - scm-warehouse
+        - scm-logistics
+        - scm-purchase
+        - scm-supplier
+        - scm-finance
+        - scm-file
+        - scm-approval
+        - scm-audit
+        - scm-notify
+        - scm-message
+        - scm-tenant
+        - scm-mall
+        - scm-member
+        - scm-promotion
+        - scm-payment
+        - scm-order-center
+        - scm-fulfillment
+        - scm-search
     - title: Other Changes
       labels:
         - '*'
