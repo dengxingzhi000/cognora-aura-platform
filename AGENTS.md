@@ -426,6 +426,16 @@ recommendation log/A/B tests (promotion), channel config + reconciliation
   order-center/fulfillment rows with fixed IDs and a delete-then-insert pattern.
   `oc_order` is partitioned by `created_at`, so `041` creates the surrounding
   monthly partitions before inserting.
+- 直播域（`ecom/live`）的前端在 `cognora-aura-web`：`/ecommerce/live-rooms`、
+  `live-products`、`live-gifts`、`live-reviews`、`live-tips` 五个薄壳页，
+  组件是 `features/ecommerce/components/live-*-manage.tsx`，接口前缀
+  `/ecom-live/api/v1/live`（**不是** `scm-*` 别名——那个开关默认关闭）。浏览器直连
+  网关时 `security.signature.whitelist` 必须有 `/ecom-live/**`，否则被验签过滤成 401；
+  该前缀也不在 `mall-allowed-paths` 里，商城令牌访问买家侧端点会先被受众策略拒绝。
+  买家侧直播间是 `/shop/live/{id}`（`features/shop/components/shop-live-room.tsx`，弹幕走
+  `messages?afterId` 轮询、打赏走 `tips` + `tips/{tipNo}` 状态轮询）。直播 6 张表的
+  主键是 18 位雪花 ID，超出 JS 安全整数范围，实体已用 `@JsonSerialize(ToStringSerializer)`
+  按字符串返回——前端契约里的 id 一律是 `string`，不要用 `Number()` 往返转换。
 - Promotion admin config lives under the exempt `/api/v1/promotions/**` prefix,
   so coupon templates (`/coupon-templates/**`) and flash-sale administration
   (`/flash-sales/page|{id}`) keep `@AuditLog` only. Buyer self-service favourites
