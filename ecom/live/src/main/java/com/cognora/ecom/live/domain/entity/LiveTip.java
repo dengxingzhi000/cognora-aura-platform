@@ -6,6 +6,8 @@ import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.cognora.platform.common.domain.TenantId;
+import com.fasterxml.jackson.databind.annotation.JsonSerialize;
+import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.experimental.Accessors;
@@ -29,15 +31,18 @@ public class LiveTip {
     private TenantId tenantId;
 
     @TableId(value = "id", type = IdType.ASSIGN_ID)
+    @JsonSerialize(using = ToStringSerializer.class)
     private Long id;
 
     @TableField("tip_no")
     private String tipNo;
 
     @TableField("room_id")
+    @JsonSerialize(using = ToStringSerializer.class)
     private Long roomId;
 
     @TableField("gift_id")
+    @JsonSerialize(using = ToStringSerializer.class)
     private Long giftId;
 
     @TableField("gift_name")
