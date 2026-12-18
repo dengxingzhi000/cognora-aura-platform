@@ -8,7 +8,7 @@
   <packaging>pom</packaging>
 
   <name>CognoraAura Platform</name>
-  <description>Enterprise Supply Chain Management Platform based on Spring Cloud 2025</description>
+  <description>Enterprise Supply Chain Management Platform based on Spring Cloud 2026</description>
   <url>https://github.com/dengxingzhi000/cognora-aura-platform</url>
 
   <modules>
@@ -25,7 +25,7 @@
   <parent>
     <groupId>org.springframework.boot</groupId>
     <artifactId>spring-boot-starter-parent</artifactId>
-    <version>4.1.2</version>
+    <version>4.2.1</version>
     <relativePath/>
   </parent>
 
@@ -43,26 +43,29 @@
     <java.version>21</java.version>
 
     <!-- Spring Ecosystem -->
-    <spring-boot.version>4.1.2</spring-boot.version>
-    <spring-cloud.version>2025.1.4</spring-cloud.version>
+    <spring-boot.version>4.2.1</spring-boot.version>
+    <spring-cloud.version>2026.0.1</spring-cloud.version>
+    <!-- Spring Cloud Alibaba 2025.1.0.0 is still the latest release on Maven Central -->
     <spring-cloud-alibaba.version>2025.1.0.0</spring-cloud-alibaba.version>
     <spring-statemachine.version>4.0.2</spring-statemachine.version>
 
     <!-- Database & Persistence -->
-    <postgresql.version>42.7.14</postgresql.version>
-    <mybatis-plus.version>3.5.17</mybatis-plus.version>
+    <postgresql.version>42.7.15</postgresql.version>
+    <mybatis-plus.version>3.5.19</mybatis-plus.version>
+    <dynamic-datasource.version>4.6.0</dynamic-datasource.version>
 
     <!-- Distributed Transaction & Job Scheduling -->
-    <seata.version>2.0.0</seata.version>
+    <seata.version>2.5.0</seata.version>
     <xxl-job.version>3.5.0</xxl-job.version>
-    <dubbo.version>3.3.6</dubbo.version>
+    <dubbo.version>3.3.7</dubbo.version>
 
     <!-- Search & Data Sync -->
-    <elasticsearch.version>9.5.5</elasticsearch.version>
+    <elasticsearch.version>9.6.0</elasticsearch.version>
     <canal.version>1.1.7</canal.version>
 
     <!-- Security & Authentication -->
     <jjwt.version>0.13.0</jjwt.version>
+    <webauthn4j.version>0.32.1.RELEASE</webauthn4j.version>
 
     <!-- Utility Libraries -->
     <org.projectlombok.version>1.18.48</org.projectlombok.version>
@@ -70,15 +73,30 @@
     <hutool.version>5.8.48</hutool.version>
     <guava.version>33.8.0-jre</guava.version>
     <fastjson2.version>2.0.66</fastjson2.version>
+    <commons-lang3.version>3.22.0</commons-lang3.version>
+    <commons-codec.version>1.23.0</commons-codec.version>
+    <jspecify.version>1.0.1</jspecify.version>
+    <mapstruct.version>1.6.3</mapstruct.version>
 
-    <!-- Messaging (5.30.0 is the version managed by Spring Boot 4.1.2) -->
-    <rabbitmq.version>5.37.1</rabbitmq.version>
+    <!-- Messaging (Boot 4.2.1 manages 5.37.1) -->
+    <rabbitmq.version>5.38.0</rabbitmq.version>
+    <logstash-logback-encoder.version>9.0</logstash-logback-encoder.version>
+
+    <!-- Document / Storage / Office integrations -->
+    <flowable.version>8.0.0</flowable.version>
+    <clickhouse.version>0.11.3</clickhouse.version>
+    <minio.version>9.0.4</minio.version>
+    <aliyun-oss.version>3.18.5</aliyun-oss.version>
+    <awssdk.version>2.61.3</awssdk.version>
+    <tess4j.version>5.22.0</tess4j.version>
+    <docx4j.version>17.3.9</docx4j.version>
+    <pact.version>4.7.7</pact.version>
 
     <!-- Testcontainers -->
     <testcontainers.version>2.0.5</testcontainers.version>
 
-    <!-- Database Migration -->
-    <flyway.version>13.12.1</flyway.version>
+    <!-- Database Migration (Boot 4.2.1 manages 12.11.0) -->
+    <flyway.version>13.15.0</flyway.version>
 
     <!-- Modules that own Flyway migrations but are temporarily exempt from the
          Flyway auto-configuration guard, because their migration to
@@ -87,14 +105,12 @@
          Empty means every module with migrations must have the starter. -->
     <flyway.guard.exempt></flyway.guard.exempt>
 
-    <!-- API Documentation (3.2.0 targets Spring Boot 4.1.2) -->
-    <springdoc.version>3.2.0</springdoc.version>
+    <!-- API Documentation (3.3.0 targets Spring Boot 4.2.x) -->
+    <springdoc.version>3.3.0</springdoc.version>
 
-    <!-- Observability (1.17.2 is the version managed by Spring Boot 4.1.2) -->
-    <sentinel.version>2025.0.0.0</sentinel.version>
-    <sentinel-datasource-nacos.version>1.8.10</sentinel-datasource-nacos.version>
+    <!-- Observability: Sentinel / Seata are managed by the Spring Cloud Alibaba BOM (1.8.9 / 2.5.0). -->
+    <opentelemetry.version>1.69.1</opentelemetry.version>
     <skywalking.version>9.3.0</skywalking.version>
-    <micrometer.version>1.17.2</micrometer.version>
   </properties>
 
   <repositories>
@@ -217,16 +233,19 @@
 
       <!-- ==================== Distributed Components ==================== -->
 
-      <!-- Seata Distributed Transaction -->
+      <!-- Seata Distributed Transaction: org.apache.seata:seata-spring-boot-starter is managed by the
+           Spring Cloud Alibaba BOM (2.5.0); seata-all is not in that BOM, so pin it here. -->
       <dependency>
-        <groupId>io.seata</groupId>
-        <artifactId>seata-spring-boot-starter</artifactId>
-        <version>${seata.version}</version>
-      </dependency>
-      <dependency>
-        <groupId>io.seata</groupId>
+        <groupId>org.apache.seata</groupId>
         <artifactId>seata-all</artifactId>
         <version>${seata.version}</version>
+      </dependency>
+
+      <!-- Dynamic DataSource -->
+      <dependency>
+        <groupId>com.baomidou</groupId>
+        <artifactId>dynamic-datasource-spring-boot4-starter</artifactId>
+        <version>${dynamic-datasource.version}</version>
       </dependency>
 
       <!-- XXL-Job Distributed Scheduler -->
@@ -237,6 +256,11 @@
       </dependency>
 
       <!-- Dubbo RPC Framework -->
+      <dependency>
+        <groupId>org.apache.dubbo</groupId>
+        <artifactId>dubbo</artifactId>
+        <version>${dubbo.version}</version>
+      </dependency>
       <dependency>
         <groupId>org.apache.dubbo</groupId>
         <artifactId>dubbo-spring-boot-starter</artifactId>
@@ -261,7 +285,7 @@
       <!-- MyBatis-Plus -->
       <dependency>
         <groupId>com.baomidou</groupId>
-        <artifactId>mybatis-plus-spring-boot3-starter</artifactId>
+        <artifactId>mybatis-plus-spring-boot4-starter</artifactId>
         <version>${mybatis-plus.version}</version>
       </dependency>
       <dependency>
@@ -295,6 +319,14 @@
       <dependency>
         <groupId>co.elastic.clients</groupId>
         <artifactId>elasticsearch-java</artifactId>
+        <version>${elasticsearch.version}</version>
+      </dependency>
+      <!-- Spring Boot 4.2.1 manages elasticsearch-rest5-client at 9.5.7; keep it
+           aligned with elasticsearch-java so the Java API client and transport
+           are the same minor version. -->
+      <dependency>
+        <groupId>co.elastic.clients</groupId>
+        <artifactId>elasticsearch-rest5-client</artifactId>
         <version>${elasticsearch.version}</version>
       </dependency>
 
@@ -377,23 +409,119 @@
 
       <!-- ==================== Observability ==================== -->
 
-      <!-- Sentinel -->
+      <!-- Sentinel is managed by the Spring Cloud Alibaba BOM (1.8.9); Micrometer by Spring Boot. -->
+
+      <!-- OpenTelemetry (override the version managed by Spring Boot 4.2.1) -->
       <dependency>
-        <groupId>com.alibaba.csp</groupId>
-        <artifactId>sentinel-datasource-nacos</artifactId>
-        <version>${sentinel-datasource-nacos.version}</version>
+        <groupId>io.opentelemetry</groupId>
+        <artifactId>opentelemetry-api</artifactId>
+        <version>${opentelemetry.version}</version>
       </dependency>
       <dependency>
-        <groupId>com.alibaba.csp</groupId>
-        <artifactId>sentinel-transport-simple-http</artifactId>
-        <version>${sentinel-datasource-nacos.version}</version>
+        <groupId>io.opentelemetry</groupId>
+        <artifactId>opentelemetry-sdk</artifactId>
+        <version>${opentelemetry.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>io.opentelemetry</groupId>
+        <artifactId>opentelemetry-sdk-trace</artifactId>
+        <version>${opentelemetry.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>io.opentelemetry</groupId>
+        <artifactId>opentelemetry-exporter-otlp</artifactId>
+        <version>${opentelemetry.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>io.opentelemetry</groupId>
+        <artifactId>opentelemetry-extension-trace-propagators</artifactId>
+        <version>${opentelemetry.version}</version>
       </dependency>
 
-      <!-- Micrometer Prometheus -->
+      <!-- ==================== Document / Storage / Office integrations ==================== -->
+
       <dependency>
-        <groupId>io.micrometer</groupId>
-        <artifactId>micrometer-registry-prometheus</artifactId>
-        <version>${micrometer.version}</version>
+        <groupId>org.flowable</groupId>
+        <artifactId>flowable-spring-boot-starter</artifactId>
+        <version>${flowable.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.clickhouse</groupId>
+        <artifactId>clickhouse-client</artifactId>
+        <version>${clickhouse.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.clickhouse</groupId>
+        <artifactId>client-v2</artifactId>
+        <version>${clickhouse.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>io.minio</groupId>
+        <artifactId>minio</artifactId>
+        <version>${minio.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.aliyun.oss</groupId>
+        <artifactId>aliyun-sdk-oss</artifactId>
+        <version>${aliyun-oss.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>software.amazon.awssdk</groupId>
+        <artifactId>s3</artifactId>
+        <version>${awssdk.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>net.sourceforge.tess4j</groupId>
+        <artifactId>tess4j</artifactId>
+        <version>${tess4j.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>org.docx4j</groupId>
+        <artifactId>docx4j-core</artifactId>
+        <version>${docx4j.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>org.docx4j</groupId>
+        <artifactId>docx4j-JAXB-ReferenceImpl</artifactId>
+        <version>${docx4j.version}</version>
+      </dependency>
+
+      <!-- ==================== Auth / Serialization / Utilities ==================== -->
+
+      <dependency>
+        <groupId>com.webauthn4j</groupId>
+        <artifactId>webauthn4j-core</artifactId>
+        <version>${webauthn4j.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>net.logstash.logback</groupId>
+        <artifactId>logstash-logback-encoder</artifactId>
+        <version>${logstash-logback-encoder.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>org.mapstruct</groupId>
+        <artifactId>mapstruct</artifactId>
+        <version>${mapstruct.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>org.mapstruct</groupId>
+        <artifactId>mapstruct-processor</artifactId>
+        <version>${mapstruct.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>org.jspecify</groupId>
+        <artifactId>jspecify</artifactId>
+        <version>${jspecify.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>org.apache.commons</groupId>
+        <artifactId>commons-lang3</artifactId>
+        <version>${commons-lang3.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>commons-codec</groupId>
+        <artifactId>commons-codec</artifactId>
+        <version>${commons-codec.version}</version>
       </dependency>
 
       <!-- ==================== Testing ==================== -->
@@ -411,7 +539,7 @@
       <dependency>
         <groupId>au.com.dius.pact.consumer</groupId>
         <artifactId>junit5</artifactId>
-        <version>4.7.5</version>
+        <version>${pact.version}</version>
         <scope>test</scope>
       </dependency>
 
@@ -460,7 +588,7 @@
             <path>
               <groupId>org.mapstruct</groupId>
               <artifactId>mapstruct-processor</artifactId>
-              <version>1.6.3</version>
+              <version>${mapstruct.version}</version>
             </path>
           </annotationProcessorPaths>
         </configuration>

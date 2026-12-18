@@ -22,8 +22,7 @@
         <!-- Dynamic datasource -->
         <dependency>
             <groupId>com.baomidou</groupId>
-            <artifactId>dynamic-datasource-spring-boot3-starter</artifactId>
-            <version>4.6.0</version>
+            <artifactId>dynamic-datasource-spring-boot4-starter</artifactId>
         </dependency>
 
         <!-- Spring Boot -->
@@ -43,7 +42,7 @@
         <!-- MyBatis-Plus (for interceptors) -->
         <dependency>
             <groupId>com.baomidou</groupId>
-            <artifactId>mybatis-plus-spring-boot3-starter</artifactId>
+            <artifactId>mybatis-plus-spring-boot4-starter</artifactId>
         </dependency>
 
         <!-- HikariCP -->
@@ -68,7 +67,6 @@
         <dependency>
             <groupId>io.opentelemetry</groupId>
             <artifactId>opentelemetry-api</artifactId>
-            <version>1.68.0</version>
         </dependency>
 
         <!-- Lombok -->

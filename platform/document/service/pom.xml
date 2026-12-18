@@ -33,12 +33,10 @@
         <dependency>
             <groupId>org.docx4j</groupId>
             <artifactId>docx4j-core</artifactId>
-            <version>17.3.4</version>
         </dependency>
         <dependency>
             <groupId>org.docx4j</groupId>
             <artifactId>docx4j-JAXB-ReferenceImpl</artifactId>
-            <version>17.3.4</version>
         </dependency>
         <dependency>
             <groupId>com.cognora</groupId>
@@ -73,7 +71,7 @@
         </dependency>
         <dependency>
             <groupId>com.baomidou</groupId>
-            <artifactId>mybatis-plus-spring-boot3-starter</artifactId>
+            <artifactId>mybatis-plus-spring-boot4-starter</artifactId>
         </dependency>
         <!-- Flyway：Boot 4 将自动配置拆到 spring-boot-flyway，需通过 starter 引入 -->
         <dependency>
