@@ -19,7 +19,7 @@ spec:
     spec:
       containers:
         - name: {{ .name }}
-          image: {{ .image | default (printf "scm-platform/%s:latest" .name) }}
+          image: {{ .image | default (printf "cognora-aura-platform/%s:latest" .name) }}
           ports:
             - containerPort: {{ .port }}
               name: http
