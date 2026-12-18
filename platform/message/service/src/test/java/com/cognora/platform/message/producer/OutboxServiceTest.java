@@ -1,6 +1,6 @@
 package com.cognora.platform.message.producer;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.cognora.platform.message.entity.EventOutbox;
 import com.cognora.platform.message.event.DomainEvent;
 import com.cognora.platform.message.event.OrderCreatedEvent;

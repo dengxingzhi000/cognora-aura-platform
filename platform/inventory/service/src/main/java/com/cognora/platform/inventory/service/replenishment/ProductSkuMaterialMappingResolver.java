@@ -2,8 +2,8 @@ package com.cognora.platform.inventory.service.replenishment;
 
 import com.cognora.platform.inventory.service.command.SkuMaterialMapping;
 import com.cognora.platform.inventory.service.command.SkuMaterialMappingResolver;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.client.RestClient;
 
@@ -93,7 +93,7 @@ public class ProductSkuMaterialMappingResolver implements SkuMaterialMappingReso
 
   private static String text(JsonNode node, String field) {
     JsonNode value = node.get(field);
-    return value == null || value.isNull() ? null : value.asText();
+    return value == null || value.isNull() ? null : value.asString();
   }
 
   public static final String DEFAULT_SERVICE_ID = "platform-product";

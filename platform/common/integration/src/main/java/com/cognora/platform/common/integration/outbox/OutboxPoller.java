@@ -1,7 +1,6 @@
 package com.cognora.platform.common.integration.outbox;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import tools.jackson.databind.ObjectMapper;
 import com.cognora.platform.common.integration.messaging.KafkaMessagePublisher;
 import com.cognora.platform.common.integration.model.MessageEnvelope;
 import lombok.extern.slf4j.Slf4j;
@@ -31,10 +30,8 @@ public class OutboxPoller {
                         ObjectMapper objectMapper) {
         this.outboxService = outboxService;
         this.kafkaPublisher = kafkaPublisher;
-        // Defensive copy + register JavaTimeModule so we can serialize
-        // OutboxEvent (OffsetDateTime fields) even when the injected
-        // ObjectMapper was created bare (e.g. by tests).
-        this.objectMapper = objectMapper.copy().registerModule(new JavaTimeModule());
+        // Jackson 3 原生支持 java.time（OutboxEvent 的 OffsetDateTime 字段），无需再复制 mapper 注册模块
+        this.objectMapper = objectMapper;
     }
 
     private static final int BATCH_SIZE = 50;

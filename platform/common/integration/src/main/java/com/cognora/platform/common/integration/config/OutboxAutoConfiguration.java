@@ -1,6 +1,6 @@
 package com.cognora.platform.common.integration.config;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.cognora.platform.common.integration.messaging.KafkaMessagePublisher;
 import com.cognora.platform.common.integration.outbox.OutboxPoller;
 import com.cognora.platform.common.integration.outbox.OutboxService;

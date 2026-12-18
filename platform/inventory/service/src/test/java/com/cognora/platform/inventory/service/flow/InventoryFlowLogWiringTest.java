@@ -22,7 +22,7 @@ import com.cognora.platform.inventory.service.cost.MovingAverageCostService;
 import com.cognora.platform.inventory.service.dubbo.InventoryDubboServiceImpl;
 import com.cognora.platform.inventory.service.impl.InvReservationServiceImpl;
 import com.cognora.platform.inventory.service.impl.InventoryTccServiceImpl;
-import io.seata.rm.tcc.api.BusinessActionContext;
+import org.apache.seata.rm.tcc.api.BusinessActionContext;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;

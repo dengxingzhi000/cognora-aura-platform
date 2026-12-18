@@ -1,7 +1,7 @@
 package com.cognora.platform.product.sync;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.kafka.annotation.KafkaListener;
@@ -63,7 +63,7 @@ public class ProductSyncConsumer {
 
             // 解析 Debezium 事件
             JsonNode event = objectMapper.readTree(message);
-            String operation = event.get("op").asText();
+            String operation = event.get("op").asString();
 
             log.debug("🔄 [数据同步] 操作类型: {}", operation);
 
@@ -135,7 +135,7 @@ public class ProductSyncConsumer {
             return;
         }
 
-        String id = before.get("id").asText();
+        String id = before.get("id").asString();
         String tenantId = getTextValue(before, "tenant_id");
         if (!StringUtils.hasText(tenantId)) {
             log.error("[数据同步-Delete] 事件缺少 tenant_id，拒绝删除共享索引文档: id={}", id);
@@ -198,7 +198,7 @@ public class ProductSyncConsumer {
      */
     private String getTextValue(JsonNode node, String fieldName) {
         JsonNode field = node.get(fieldName);
-        return (field != null && !field.isNull()) ? field.asText() : null;
+        return (field != null && !field.isNull()) ? field.asString() : null;
     }
 
     /**
@@ -216,9 +216,9 @@ public class ProductSyncConsumer {
         JsonNode field = node.get(fieldName);
         if (field != null && !field.isNull()) {
             try {
-                return new BigDecimal(field.asText());
+                return new BigDecimal(field.asString());
             } catch (NumberFormatException e) {
-                log.warn("⚠️  [数据同步] 解析 BigDecimal 失败: field={}, value={}", fieldName, field.asText());
+                log.warn("⚠️  [数据同步] 解析 BigDecimal 失败: field={}, value={}", fieldName, field.asString());
                 return null;
             }
         }
@@ -242,7 +242,7 @@ public class ProductSyncConsumer {
                         ZoneId.systemDefault()
                 );
             } catch (Exception e) {
-                log.warn("⚠️  [数据同步] 解析时间戳失败 field={}, value={}", fieldName, field.asText());
+                log.warn("⚠️  [数据同步] 解析时间戳失败 field={}, value={}", fieldName, field.asString());
                 return null;
             }
         }

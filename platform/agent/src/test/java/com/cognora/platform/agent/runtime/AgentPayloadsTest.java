@@ -12,7 +12,7 @@ import com.cognora.platform.agent.dto.OpsActionRequest;
 import com.cognora.platform.agent.dto.WorkflowRunRequest;
 import com.cognora.platform.agent.dto.WritingAssistanceRequest;
 import com.cognora.platform.agent.task.AgentTaskRecord;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;

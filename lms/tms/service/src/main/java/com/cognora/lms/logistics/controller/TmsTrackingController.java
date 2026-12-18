@@ -4,8 +4,8 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.cognora.lms.logistics.support.webhook.WebhookSignatureVerifier;
 import com.cognora.platform.common.log.annotation.AuditLog;
 import com.cognora.platform.common.response.ApiResponse;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -88,7 +88,7 @@ public class TmsTrackingController {
             @RequestHeader(value = "X-Lms-Timestamp", required = false) String timestamp,
             @RequestHeader(value = "X-Lms-Nonce", required = false) String nonce,
             @RequestHeader(value = "X-Lms-Signature", required = false) String signature,
-            @RequestBody String rawBody) throws JsonProcessingException {
+            @RequestBody String rawBody) throws JacksonException {
         // 先验签，失败直接抛 401，后续解析与落库均不会执行。
         webhookSignatureVerifier.verifyAndConsume(timestamp, nonce, signature, rawBody);
         TmsTracking tracking = objectMapper.readValue(rawBody, TmsTracking.class);

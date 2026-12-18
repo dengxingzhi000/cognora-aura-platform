@@ -11,7 +11,7 @@ import com.cognora.scm.purchase.engine.PriceComparisonInput;
 import com.cognora.scm.purchase.engine.PriceComparisonOutput;
 import com.cognora.scm.purchase.mapper.PurPriceComparisonItemMapper;
 import com.cognora.scm.purchase.mapper.PurPriceComparisonMapper;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;

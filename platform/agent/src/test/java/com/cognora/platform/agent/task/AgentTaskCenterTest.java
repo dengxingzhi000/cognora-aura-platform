@@ -6,7 +6,7 @@ import java.util.UUID;
 import com.cognora.platform.agent.client.AgentRuntimeClient;
 import com.cognora.platform.agent.client.AgentRuntimeClient.RuntimeResponse;
 import com.cognora.platform.agent.dto.AgentIdentity;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -68,7 +68,7 @@ class AgentTaskCenterTest {
         AgentTaskRecord attached = storeUpsertResult(started.externalTaskId());
         center.attachRuntimeTask(identity, started.externalTaskId(), "async-runtime-1");
         verify(store, org.mockito.Mockito.atLeastOnce()).upsert(org.mockito.ArgumentMatchers.argThat(record ->
-                "async-runtime-1".equals(record.payload().path("runtimeTaskId").asText())));
+                "async-runtime-1".equals(record.payload().path("runtimeTaskId").asString())));
         when(client.enterprise(eq("GET"), eq("/tasks/async-runtime-1"), isNull(), isNull(), any()))
                 .thenReturn(new RuntimeResponse(200, objectMapper.createObjectNode()
                         .put("status", "done")
@@ -80,7 +80,7 @@ class AgentTaskCenterTest {
 
         assertEquals("WAITING_APPROVAL", refreshed.status());
         assertEquals("approval-async", refreshed.approvalId());
-        assertEquals("async-runtime-1", refreshed.payload().path("runtimeTaskId").asText());
+        assertEquals("async-runtime-1", refreshed.payload().path("runtimeTaskId").asString());
     }
 
     private AgentTaskRecord storeUpsertResult(String externalTaskId) {
@@ -144,12 +144,12 @@ class AgentTaskCenterTest {
     void runtimeTimeoutKeepsLastKnownStateAndMarksUnknown() {
         AgentTaskRecord unknown = center.runtimeUnknown(task);
         assertEquals("RUNNING", unknown.status());
-        assertEquals("UNKNOWN", unknown.payload().path("syncStatus").asText());
+        assertEquals("UNKNOWN", unknown.payload().path("syncStatus").asString());
     }
 
     @Test
     void browserSyncUsesRuntimeListAndTenantScopedProjection() {
-        com.fasterxml.jackson.databind.node.ObjectNode payload = objectMapper.createObjectNode();
+        tools.jackson.databind.node.ObjectNode payload = objectMapper.createObjectNode();
         payload.putArray("records").add(objectMapper.createObjectNode().put("taskId", "task-1")
                 .put("taskType", "product.create").put("status", "WAITING_APPROVAL")
                 .set("pendingApproval", objectMapper.createObjectNode()));

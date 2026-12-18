@@ -15,7 +15,7 @@ import com.cognora.platform.agent.config.AgentProperties;
 import com.cognora.platform.agent.dto.AgentIdentity;
 import com.cognora.platform.agent.exception.RuntimeCallException;
 import com.cognora.platform.common.rest.signature.InternalSignatureSecretResolver;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.sun.net.httpserver.HttpServer;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
@@ -78,7 +78,7 @@ class AgentRuntimeClientTest {
                     Map.of("message", "hi", "tenant_id", "spoofed"), identity);
 
             assertTrue(response.isSuccess());
-            assertEquals("done", response.body().path("status").asText());
+            assertEquals("done", response.body().path("status").asString());
             assertEquals("platform-agent", headers.get().get("app"));
             assertEquals("tenant-1", headers.get().get("tenant"));
             assertEquals("user-1", headers.get().get("user"));
@@ -232,7 +232,7 @@ class AgentRuntimeClientTest {
                     "/knowledge/documents/upload", "运维手册.pdf", "application/pdf", payload, identity);
 
             assertTrue(response.isSuccess());
-            assertEquals("abc", response.body().path("staged_id").asText());
+            assertEquals("abc", response.body().path("staged_id").asString());
             assertTrue(contentType.get().startsWith("multipart/form-data; boundary="));
 
             String body = new String(received.get(), StandardCharsets.UTF_8);

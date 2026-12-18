@@ -1,7 +1,7 @@
 package com.cognora.platform.inventory.service.replenishment;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.client.RestClient;
 
@@ -81,7 +81,7 @@ public class HttpPurchaseInTransitClient implements PurchaseInTransitPort {
 
   private static String text(JsonNode node, String field) {
     JsonNode value = node.get(field);
-    return value == null || value.isNull() ? null : value.asText();
+    return value == null || value.isNull() ? null : value.asString();
   }
 
   /** 供配置类构造 Bean 时使用：默认指向采购服务的注册名。 */

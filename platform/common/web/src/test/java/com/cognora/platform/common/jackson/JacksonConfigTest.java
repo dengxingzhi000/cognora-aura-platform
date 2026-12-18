@@ -1,7 +1,9 @@
 package com.cognora.platform.common.jackson;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.cognora.platform.common.security.config.JacksonConfig;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.annotation.JsonSerialize;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.ser.std.ToStringSerializer;
 import com.cognora.platform.common.web.annotation.Sensitive;
 import com.cognora.platform.common.web.enums.SensitiveType;
 import org.junit.jupiter.api.DisplayName;
@@ -17,7 +19,7 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 
 class JacksonConfigTest {
 
-    private final ObjectMapper objectMapper = new JacksonConfig().objectMapper();
+    private final ObjectMapper objectMapper = JsonMapper.builder().build();
 
     public static class OrderPayload {
         private String orderNo = "ORD-2026-001";
@@ -90,5 +92,23 @@ class JacksonConfigTest {
         assertThatCode(() -> objectMapper.readValue(
             "{\"orderNo\":\"ORD-1\",\"uiOnlyField\":true}", OrderPayload.class))
             .doesNotThrowAnyException();
+    }
+
+    public static class SnowflakePayload {
+        @JsonSerialize(using = ToStringSerializer.class)
+        private Long id = 1234567890123456789L;
+
+        public Long getId() {
+            return id;
+        }
+    }
+
+    @Test
+    @DisplayName("Jackson 3 下 @JsonSerialize 生效，雪花 ID 输出为字符串")
+    void serializesSnowflakeIdAsString() throws Exception {
+        String json = objectMapper.writeValueAsString(new SnowflakePayload());
+
+        assertThat(json).contains("\"id\":\"1234567890123456789\"");
+        assertThat(json).doesNotContain("\"id\":1234567890123456789");
     }
 }

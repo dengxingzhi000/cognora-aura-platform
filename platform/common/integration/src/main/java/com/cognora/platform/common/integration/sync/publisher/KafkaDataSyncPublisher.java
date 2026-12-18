@@ -1,6 +1,6 @@
 package com.cognora.platform.common.integration.sync.publisher;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.cognora.platform.common.integration.sync.config.DataSyncProperties;
 import com.cognora.platform.common.integration.sync.event.DataSyncEvent;
 import io.micrometer.core.instrument.Counter;

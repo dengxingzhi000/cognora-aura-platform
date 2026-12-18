@@ -1,7 +1,7 @@
 package com.cognora.platform.common.sentinel.config;
 
-import com.alibaba.csp.sentinel.adapter.spring.webmvc.callback.BlockExceptionHandler;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import com.alibaba.csp.sentinel.adapter.spring.webmvc_v6x.callback.BlockExceptionHandler;
+import tools.jackson.databind.ObjectMapper;
 import com.cognora.platform.common.monitoring.config.MonitoringProperties;
 import com.cognora.platform.common.response.ApiResponse;
 import com.cognora.platform.common.sentinel.exception.SentinelExceptionHandlerStrategy;
@@ -28,7 +28,7 @@ public class SentinelAutoConfiguration {
     public BlockExceptionHandler blockExceptionHandler(ObjectMapper objectMapper,
                                                        List<SentinelExceptionHandlerStrategy> strategies) {
 
-        return (request, response, e) -> {
+        return (request, response, resourceName, e) -> {
             ApiResponse<Void> result = strategies.stream()
                     .filter(strategy -> strategy.supports(e))
                     .findFirst()

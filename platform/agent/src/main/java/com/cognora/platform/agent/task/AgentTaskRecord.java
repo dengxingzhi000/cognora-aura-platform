@@ -3,7 +3,7 @@ package com.cognora.platform.agent.task;
 import java.time.Instant;
 import java.util.UUID;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 
 public record AgentTaskRecord(
         UUID id,

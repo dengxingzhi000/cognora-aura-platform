@@ -16,7 +16,7 @@ import com.cognora.platform.agent.task.AgentTaskStatuses;
 import com.cognora.platform.agent.task.AgentTaskTypes;
 import com.cognora.platform.common.log.annotation.AuditLog;
 import com.cognora.platform.common.response.ApiResponse;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;

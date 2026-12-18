@@ -2,8 +2,8 @@ package com.cognora.ecom.promotion.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import com.cognora.ecom.promotion.domain.entity.Activity;
 import com.cognora.ecom.promotion.domain.entity.GroupBuy;
 import com.cognora.ecom.promotion.domain.entity.GroupBuyMember;
@@ -60,7 +60,7 @@ public class GroupBuyServiceImpl extends ServiceImpl<GroupBuyMapper, GroupBuy> i
         int groupSize = Math.max(2, rules.path("groupSize").asInt(DEFAULT_GROUP_SIZE));
         int durationHours = Math.max(1, rules.path("durationHours").asInt(DEFAULT_DURATION_HOURS));
         BigDecimal groupPrice = rules.hasNonNull("groupPrice")
-                ? new BigDecimal(rules.get("groupPrice").asText())
+                ? new BigDecimal(rules.get("groupPrice").asString())
                 : BigDecimal.ZERO;
 
         GroupBuy group = new GroupBuy()

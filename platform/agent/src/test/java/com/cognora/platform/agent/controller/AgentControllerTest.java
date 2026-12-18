@@ -13,8 +13,9 @@ import com.cognora.platform.agent.service.AgentCapabilityService;
 import com.cognora.platform.agent.task.AgentTaskCenter;
 import com.cognora.platform.agent.task.AgentTaskTracker;
 import com.cognora.platform.common.tenant.TenantContextHolder;
-import com.fasterxml.jackson.databind.DeserializationFeature;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -73,8 +74,9 @@ class AgentControllerTest {
             """;
 
     private final AgentRuntimeClient client = mock(AgentRuntimeClient.class);
-    private final ObjectMapper objectMapper = new ObjectMapper()
-            .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES);
+    private final ObjectMapper objectMapper = JsonMapper.builder()
+            .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
+            .build();
     private MockMvc mvc;
 
     @BeforeEach

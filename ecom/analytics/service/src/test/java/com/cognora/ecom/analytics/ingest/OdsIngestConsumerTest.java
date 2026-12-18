@@ -1,7 +1,7 @@
 package com.cognora.ecom.analytics.ingest;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ObjectNode;
 import com.cognora.ecom.analytics.config.AnalyticsKafkaConfig;
 import com.cognora.platform.common.integration.outbox.OutboxEvent;
 import org.apache.kafka.clients.consumer.ConsumerConfig;

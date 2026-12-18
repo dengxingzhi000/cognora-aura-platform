@@ -1,6 +1,6 @@
 package com.cognora.ecom.analytics.ingest;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 
 import java.time.Instant;
 import java.util.HashMap;
@@ -81,7 +81,7 @@ public final class OdsRowMapper {
     private static String textOrNull(JsonNode node, String field) {
         if (node == null) return null;
         JsonNode v = node.get(field);
-        return (v == null || v.isNull()) ? null : v.asText();
+        return (v == null || v.isNull()) ? null : v.asString();
     }
 
     /**
@@ -107,7 +107,7 @@ public final class OdsRowMapper {
             return v.intValue();
         }
         try {
-            return Integer.parseInt(v.asText());
+            return Integer.parseInt(v.asString());
         } catch (NumberFormatException ex) {
             return null;
         }
@@ -118,7 +118,7 @@ public final class OdsRowMapper {
         JsonNode v = node.get(field);
         if (v == null || v.isNull()) return null;
         try {
-            return new java.math.BigDecimal(v.asText());
+            return new java.math.BigDecimal(v.asString());
         } catch (NumberFormatException ex) {
             return null;
         }

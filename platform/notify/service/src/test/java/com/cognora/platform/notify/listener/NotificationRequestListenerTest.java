@@ -1,6 +1,6 @@
 package com.cognora.platform.notify.listener;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.cognora.platform.notify.api.request.NotificationRequest;
 import com.cognora.platform.notify.service.ISysUserNotificationService;
 import org.junit.jupiter.api.Test;

@@ -19,10 +19,10 @@ import com.cognora.platform.agent.config.AgentProperties;
 import com.cognora.platform.agent.exception.RuntimeCallException;
 import com.cognora.platform.agent.dto.AgentIdentity;
 import com.cognora.platform.common.rest.signature.InternalSignatureSecretResolver;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ObjectNode;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
 import org.springframework.stereotype.Component;
@@ -115,7 +115,7 @@ public class AgentRuntimeClient {
                     HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
             JsonNode responseBody = readJson(response.body());
             return new RuntimeResponse(response.statusCode(), responseBody,
-                    !"INVALID_RUNTIME_RESPONSE".equals(responseBody.path("code").asText()));
+                    !"INVALID_RUNTIME_RESPONSE".equals(responseBody.path("code").asString()));
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new RuntimeCallException("Agent runtime call interrupted", Duration.ofSeconds(2), e, true);
@@ -275,7 +275,7 @@ public class AgentRuntimeClient {
     private String writeJson(Object body) {
         try {
             return objectMapper.writeValueAsString(body);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new IllegalArgumentException("Unable to serialize agent request", e);
         }
     }
@@ -287,7 +287,7 @@ public class AgentRuntimeClient {
         try {
             JsonNode node = objectMapper.readTree(body);
             return node == null ? objectMapper.createObjectNode() : node;
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             ObjectNode error = objectMapper.createObjectNode();
             error.put("code", "INVALID_RUNTIME_RESPONSE");
             return error;

@@ -3,7 +3,7 @@ package com.cognora.lms.logistics.controller;
 import com.cognora.lms.logistics.domain.entity.TmsTracking;
 import com.cognora.lms.logistics.service.ITmsTrackingService;
 import com.cognora.lms.logistics.support.webhook.WebhookSignatureVerifier;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;

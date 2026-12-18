@@ -9,9 +9,9 @@ import com.cognora.platform.agent.client.AgentRuntimeClient;
 import com.cognora.platform.agent.client.AgentRuntimeClient.RuntimeResponse;
 import com.cognora.platform.agent.dto.AgentIdentity;
 import com.cognora.platform.agent.exception.RuntimeCallException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ObjectNode;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
@@ -45,9 +45,9 @@ public class AgentTaskCenter {
         JsonNode body = response.body();
         JsonNode result = body.path("result");
         JsonNode outcome = result.isObject() ? result : body;
-        String status = AgentTaskStatuses.normalize(outcome.path("status").asText(response.isSuccess() ? AgentTaskStatuses.COMPLETED : AgentTaskStatuses.FAILED));
-        String approvalId = outcome.path("approval_id").asText(null);
-        String summary = outcome.path("reply").asText(outcome.path("summary").asText(null));
+        String status = AgentTaskStatuses.normalize(outcome.path("status").asString(response.isSuccess() ? AgentTaskStatuses.COMPLETED : AgentTaskStatuses.FAILED));
+        String approvalId = outcome.path("approval_id").asString(null);
+        String summary = outcome.path("reply").asString(outcome.path("summary").asString(null));
         AgentTaskRecord updated = withUpdate(task, status, summary,
                 AgentTaskStatuses.WAITING_APPROVAL.equals(status) ? approvalId : null, boundedPayload(body));
         store.upsert(updated);
@@ -84,7 +84,7 @@ public class AgentTaskCenter {
     }
 
     public AgentTaskRecord refreshEnterprise(AgentIdentity identity, AgentTaskRecord task) {
-        String runtimeTaskId = task.payload().path("runtimeTaskId").asText("");
+        String runtimeTaskId = task.payload().path("runtimeTaskId").asString("");
         if (runtimeTaskId.isBlank()) {
             return task;
         }
@@ -129,16 +129,16 @@ public class AgentTaskCenter {
     }
 
     public void recordBrowserTask(AgentIdentity identity, JsonNode summary) {
-        String externalTaskId = summary.path("taskId").asText(null);
+        String externalTaskId = summary.path("taskId").asString(null);
         if (externalTaskId == null || externalTaskId.isBlank()) {
             return;
         }
         AgentTaskRecord existing = store.findByExternalId(identity.tenantUuid(), AgentTaskTypes.BROWSER, externalTaskId);
-        String status = AgentTaskStatuses.normalize(summary.path("status").asText(AgentTaskStatuses.PENDING));
+        String status = AgentTaskStatuses.normalize(summary.path("status").asString(AgentTaskStatuses.PENDING));
         JsonNode target = summary.path("target");
         String baseTitle = existing == null ? "Browser task" : existing.title().split(" \\· ", 2)[0];
-        String title = summary.path("taskType").asText(baseTitle)
-                + (target.path("system").asText("").isBlank() ? "" : " · " + target.path("system").asText());
+        String title = summary.path("taskType").asString(baseTitle)
+                + (target.path("system").asString("").isBlank() ? "" : " · " + target.path("system").asString());
         JsonNode error = summary.path("error");
         String summaryText = error.isMissingNode() || error.isNull() ? null : truncate(error.toString(), SUMMARY_MAX_LENGTH);
         String approvalId = summary.path("pendingApproval").isObject() ? externalTaskId : null;
@@ -262,7 +262,7 @@ public class AgentTaskCenter {
     private AgentTaskRecord withUpdate(AgentTaskRecord task, String status, String summary,
                                        String approvalId, JsonNode payload) {
         JsonNode storedPayload = boundedPayload(payload);
-        String runtimeTaskId = task.payload().path("runtimeTaskId").asText("");
+        String runtimeTaskId = task.payload().path("runtimeTaskId").asString("");
         if (!runtimeTaskId.isBlank() && storedPayload.isObject()) {
             ((ObjectNode) storedPayload).put("runtimeTaskId", runtimeTaskId);
         }

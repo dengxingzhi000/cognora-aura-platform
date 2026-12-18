@@ -2,8 +2,8 @@ package com.cognora.ecom.live.domain.vo;
 
 import com.cognora.ecom.live.domain.entity.LiveProduct;
 import com.cognora.ecom.live.domain.entity.LiveRoom;
-import com.fasterxml.jackson.databind.annotation.JsonSerialize;
-import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
+import tools.jackson.databind.annotation.JsonSerialize;
+import tools.jackson.databind.ser.std.ToStringSerializer;
 import lombok.Data;
 import lombok.experimental.Accessors;
 

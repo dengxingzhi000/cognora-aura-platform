@@ -8,7 +8,7 @@ import com.cognora.platform.agent.identity.AgentIdentityResolver;
 import com.cognora.platform.agent.runtime.AgentPayloads;
 import com.cognora.platform.common.log.annotation.AuditLog;
 import com.cognora.platform.common.response.ApiResponse;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -37,7 +37,7 @@ public class WritingAssistantController {
         RuntimeResponse response = client.enterprise("POST", "/writing-assistant", null,
                 payloads.writing(request), identity);
         if (response.isSuccess()) {
-            String text = response.body().path("text").asText("");
+            String text = response.body().path("text").asString("");
             if (text.isBlank() || text.length() > request.maxLength()) {
                 return failure(HttpStatus.BAD_GATEWAY, "AI 写作助手生成失败，请重试");
             }
@@ -56,7 +56,7 @@ public class WritingAssistantController {
 
     private String messageFor(RuntimeResponse response) {
         if (response.status() == 422) {
-            String code = response.body().path("detail").path("code").asText("");
+            String code = response.body().path("detail").path("code").asString("");
             return "SENSITIVE_CONTENT_REJECTED".equals(code)
                     ? "请勿提交密码、密钥等敏感信息"
                     : "请求内容不符合 AI 写作助手要求";

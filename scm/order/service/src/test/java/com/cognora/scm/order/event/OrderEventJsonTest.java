@@ -1,7 +1,8 @@
 package com.cognora.scm.order.event;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.SerializationFeature;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.cfg.DateTimeFeature;
+import tools.jackson.databind.json.JsonMapper;
 import com.cognora.scm.order.domain.entity.OrderStatus;
 import org.junit.jupiter.api.Test;
 
@@ -15,9 +16,9 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
 class OrderEventJsonTest {
 
-    private final ObjectMapper objectMapper = new ObjectMapper()
-            .findAndRegisterModules()
-            .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
+    private final ObjectMapper objectMapper = JsonMapper.builder()
+            .disable(DateTimeFeature.WRITE_DATES_AS_TIMESTAMPS)
+            .build();
 
     @Test
     void shouldRoundTripOrderCreatedEventPolymorphically() throws Exception {

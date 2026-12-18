@@ -3,8 +3,8 @@ package com.cognora.scm.finance;
 import com.cognora.scm.finance.domain.dto.CreateInvoiceRequest;
 import com.cognora.scm.finance.domain.entity.Invoice;
 import com.cognora.scm.finance.domain.entity.SettlementOrder;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.Field;
@@ -33,7 +33,7 @@ class FinanceOpenApiCurrencyContractTest {
         for (String schema : new String[]{"SettlementOrder", "Invoice", "CreateInvoiceRequest"}) {
             JsonNode properties = schemas.path(schema).path("properties");
             assertTrue(properties.has("currency"), schema + " schema 缺少 currency");
-            assertTrue(properties.path("currency").path("type").asText().equals("string"),
+            assertTrue(properties.path("currency").path("type").asString().equals("string"),
                     schema + " 的 currency 必须是 string");
         }
     }

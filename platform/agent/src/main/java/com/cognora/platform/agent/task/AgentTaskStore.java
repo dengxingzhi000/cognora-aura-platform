@@ -6,9 +6,9 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
@@ -177,13 +177,13 @@ public class AgentTaskStore {
         JsonNode payload;
         try {
             payload = objectMapper.readTree(rs.getString("payload"));
-            if (payload != null && payload.isTextual()) {
-                payload = objectMapper.readTree(payload.textValue());
+            if (payload != null && payload.isString()) {
+                payload = objectMapper.readTree(payload.stringValue());
             }
             if (payload == null) {
                 payload = objectMapper.createObjectNode();
             }
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new SQLException("Invalid task payload", e);
         }
         return new AgentTaskRecord(

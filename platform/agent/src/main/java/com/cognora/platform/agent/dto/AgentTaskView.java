@@ -4,7 +4,7 @@ import com.cognora.platform.agent.task.AgentTaskRecord;
 import com.cognora.platform.agent.task.AgentTaskStatuses;
 import com.cognora.platform.agent.task.AgentTaskTypes;
 import com.fasterxml.jackson.annotation.JsonInclude;
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 
 /**
  * API projection of a task-center record for the unified task and approval screens.
