@@ -3,7 +3,7 @@ package com.cognora.platform.common.log.aspect;
 import com.cognora.platform.common.log.annotation.AuditLog;
 import com.cognora.platform.common.log.dto.AuditLogRecord;
 import com.cognora.platform.common.log.service.ISysAuditLogService;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.reflect.MethodSignature;
 import org.junit.jupiter.api.AfterEach;

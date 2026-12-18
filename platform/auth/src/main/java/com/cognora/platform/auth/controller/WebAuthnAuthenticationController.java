@@ -7,7 +7,6 @@ import com.cognora.platform.auth.webauthn.WebAuthnRequestContext;
 import com.cognora.platform.common.constant.HttpHeaderConstants;
 import com.cognora.platform.common.dto.auth.TokenUpgradeResponse;
 import com.cognora.platform.common.dto.auth.WebAuthnChallengeResponse;
-import com.cognora.platform.common.exception.BusinessException;
 import com.cognora.platform.common.log.annotation.AuditLog;
 import com.cognora.platform.common.log.util.LogUtils;
 import com.cognora.platform.common.response.ApiResponse;
@@ -20,7 +19,6 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -93,8 +91,9 @@ public class WebAuthnAuthenticationController {
 
             return ApiResponse.success(response);
 
-        } catch (AuthenticationException | BusinessException e) {
-            // 记录失败的认证尝试
+        } catch (RuntimeException e) {
+            // 挑战过期、凭证停用、签名计数异常等都以 IllegalStateException/BusinessException 抛出，
+            // 统一按失败记录，避免审计里只看到成功样本。
             credentialService.logAuthenticationAttempt(
                     ctx.userId(), request.getCredentialId(), false, ctx.ipAddress(), ctx.userAgent());
             throw e;

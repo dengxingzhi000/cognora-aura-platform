@@ -2,6 +2,8 @@ package com.cognora.ecom.live.domain.vo;
 
 import com.cognora.ecom.live.domain.entity.LiveProduct;
 import com.cognora.ecom.live.domain.entity.LiveRoom;
+import tools.jackson.databind.annotation.JsonSerialize;
+import tools.jackson.databind.ser.std.ToStringSerializer;
 import lombok.Data;
 import lombok.experimental.Accessors;
 
@@ -18,5 +20,6 @@ public class LiveRoomDetail {
 
     private List<LiveProduct> products;
 
+    @JsonSerialize(using = ToStringSerializer.class)
     private Long pinnedProductId;
 }

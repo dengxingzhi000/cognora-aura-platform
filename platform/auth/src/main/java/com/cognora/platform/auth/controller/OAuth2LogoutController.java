@@ -1,6 +1,7 @@
 package com.cognora.platform.auth.controller;
 
 import com.cognora.platform.auth.service.OAuth2LogoutService;
+import com.cognora.platform.common.exception.UnauthorizedException;
 import com.cognora.platform.common.response.ApiResponse;
 import com.cognora.platform.common.security.util.JwtUtils;
 import io.swagger.v3.oas.annotations.Operation;
@@ -17,12 +18,11 @@ import java.util.UUID;
 /**
  * OAuth2 登出控制器
  *
- * <p>提供 OAuth2 授权撤销功能，业务逻辑由 {@link OAuth2LogoutService} 处理
+ * <p>提供 OAuth2 授权撤销功能，业务逻辑由 {@link OAuth2LogoutService} 处理</p>
  *
  * @author Deng
  * @since 2025-11-10
  * @version 1.1
- * @apiNote 1.1 抽取 Service 层，移除冗余校验，修复职责混乱
  */
 @Slf4j
 @RestController
@@ -48,7 +48,7 @@ public class OAuth2LogoutController {
             @RequestHeader("Authorization") String authHeader,
             @Parameter(description = "客户端 ID，传入则仅撤销该客户端授权，不传则全局登出") @RequestParam(required = false) String clientId) {
 
-        String accessToken = authHeader.substring(BEARER_PREFIX.length());
+        String accessToken = extractBearerToken(authHeader);
         UUID userId = jwtUtils.getUserIdFromToken(accessToken);
 
         if (StringUtils.hasText(clientId)) {
@@ -58,5 +58,21 @@ public class OAuth2LogoutController {
         }
 
         return ApiResponse.success();
+    }
+
+    /**
+     * 从 Authorization 头中提取 Bearer 令牌；缺失或格式错误直接拒绝，
+     * 避免直接 substring 在短头部上抛 StringIndexOutOfBoundsException。
+     */
+    private static String extractBearerToken(String authHeader) {
+        if (authHeader == null
+                || !authHeader.regionMatches(true, 0, BEARER_PREFIX, 0, BEARER_PREFIX.length())) {
+            throw new UnauthorizedException("Missing or invalid Authorization header");
+        }
+        String token = authHeader.substring(BEARER_PREFIX.length()).trim();
+        if (!StringUtils.hasText(token)) {
+            throw new UnauthorizedException("Missing access token");
+        }
+        return token;
     }
 }

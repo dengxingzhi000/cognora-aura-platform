@@ -6,7 +6,7 @@ import com.cognora.platform.inventory.service.command.SkuMaterialMappingResolver
 import com.cognora.platform.inventory.service.replenishment.HttpPurchaseInTransitClient;
 import com.cognora.platform.inventory.service.replenishment.ProductSkuMaterialMappingResolver;
 import com.cognora.platform.inventory.service.replenishment.PurchaseInTransitPort;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;

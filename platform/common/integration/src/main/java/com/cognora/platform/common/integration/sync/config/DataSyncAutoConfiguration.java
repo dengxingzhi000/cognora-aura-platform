@@ -1,6 +1,6 @@
 package com.cognora.platform.common.integration.sync.config;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.cognora.platform.common.integration.sync.consumer.IdempotentChecker;
 import com.cognora.platform.common.integration.sync.consumer.KafkaDataSyncConsumer;
 import com.cognora.platform.common.integration.sync.consumer.RetryableEventProcessor;

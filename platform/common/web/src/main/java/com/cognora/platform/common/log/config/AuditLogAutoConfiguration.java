@@ -1,6 +1,6 @@
 package com.cognora.platform.common.log.config;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.cognora.platform.common.log.aspect.SysAuditLogAspect;
 import com.cognora.platform.common.log.service.ISysAuditLogService;
 import com.cognora.platform.common.log.service.LoggingSysAuditLogService;

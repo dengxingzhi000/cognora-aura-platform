@@ -3,7 +3,7 @@ package com.cognora.platform.product.outbox;
 import com.cognora.platform.common.tenant.TenantContextHolder;
 import com.cognora.platform.product.domain.entity.ProdSpu;
 import com.cognora.platform.product.mapper.ProdOutboxMapper;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;

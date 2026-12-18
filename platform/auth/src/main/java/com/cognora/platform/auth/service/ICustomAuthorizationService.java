@@ -7,7 +7,7 @@ import org.springframework.security.oauth2.server.authorization.client.Registere
 import java.util.Set;
 
 /**
- *
+ * 自定义授权服务接口。
  *
  * @author Deng
  * createData 2025/11/13 10:46
@@ -16,12 +16,12 @@ import java.util.Set;
 public interface ICustomAuthorizationService {
 
     /**
-     * 鍒涘缓 OAuth2 鎺堟潈
+     * 创建 OAuth2 授权。
      *
-     * @param client 宸叉敞鍐岀殑瀹㈡埛锟?
-     * @param principal 璁よ瘉涓讳綋
-     * @param authorizedScopes 宸叉巿鏉冪殑浣滅敤鍩熼泦锟?
-     * @return OAuth2 鎺堟潈瀵硅薄
+     * @param client 已注册的客户端
+     * @param principal 认证主体
+     * @param authorizedScopes 已授权的作业域集合
+     * @return OAuth2 授权对象
      */
     OAuth2Authorization createAuthorization(RegisteredClient client,
                                             Authentication principal,

@@ -29,8 +29,9 @@ import java.util.Objects;
 import java.util.UUID;
 
 /**
- * WebAuthn 楠岃瘉锟?
- * 浣跨敤 WebAuthn4J 搴撳疄锟絎3C WebAuthn 鏍囧噯楠岃瘉
+ * WebAuthn 验证器。
+ *
+ * <p>基于 WebAuthn4J 实现 W3C WebAuthn 标准的注册与断言验证。</p>
  *
  * @author Deng
  * @since 2025-12-15
@@ -53,12 +54,12 @@ public class WebAuthnValidator {
     }
 
     /**
-     * 楠岃瘉娉ㄥ唽鍝嶅簲
+     * 验证注册响应。
      *
-     * @param clientDataJSON    瀹㈡埛绔暟锟絁SON (Base64URL)
-     * @param attestationObject 璇佹槑瀵硅薄 (Base64URL)
-     * @param expectedChallenge 棰勬湡鐨勬寫鎴橈拷
-     * @return 楠岃瘉鍚庣殑鍑瘉鏁版嵁
+     * @param clientDataJSON    客户端数据 JSON（Base64URL）
+     * @param attestationObject 证明对象（Base64URL）
+     * @param expectedChallenge 预期的挑战
+     * @return 验证后的凭证数据
      */
     public RegistrationResult validateRegistration(
             String clientDataJSON,
@@ -76,24 +77,27 @@ public class WebAuthnValidator {
             return result;
         } catch (VerificationException e) {
             log.warn("WebAuthn registration validation failed: {}", e.getMessage());
-            throw new IllegalStateException("WebAuthn 娉ㄥ唽楠岃瘉澶辫触", e);
+            throw new IllegalStateException("WebAuthn 注册验证失败", e);
+        } catch (IllegalStateException e) {
+            // 结构性错误（缺少凭证数据、RP 配置缺失等）保留原始原因，避免二次包装
+            throw e;
         } catch (RuntimeException e) {
             log.error("WebAuthn registration processing error", e);
-            throw new IllegalStateException("WebAuthn 娉ㄥ唽澶勭悊閿欒", e);
+            throw new IllegalStateException("WebAuthn 注册处理错误", e);
         }
     }
 
     /**
-     * 楠岃瘉璁よ瘉鍝嶅簲
+     * 验证认证（断言）响应。
      *
-     * @param credentialId      鍑瘉ID (Base64URL)
-     * @param clientDataJSON    瀹㈡埛绔暟锟絁SON (Base64URL)
-     * @param authenticatorData 璁よ瘉鍣ㄦ暟锟?Base64URL)
-     * @param signature         绛惧悕 (Base64URL)
-     * @param expectedChallenge 棰勬湡鐨勬寫鎴橈拷
-     * @param storedPublicKey   瀛樺偍鐨勫叕锟?COSE 鏍煎紡)
-     * @param storedSignCount   瀛樺偍鐨勭鍚嶈锟?
-     * @return 鏂扮殑绛惧悕璁℃暟
+     * @param credentialId      凭证 ID（Base64URL）
+     * @param clientDataJSON    客户端数据 JSON（Base64URL）
+     * @param authenticatorData 认证器数据（Base64URL）
+     * @param signature         签名（Base64URL）
+     * @param expectedChallenge 预期的挑战
+     * @param storedPublicKey   存储的公钥（COSE 格式）
+     * @param storedSignCount   存储的签名计数
+     * @return 新的签名计数
      */
     public AuthenticationResult validateAuthentication(
             String credentialId,
@@ -124,18 +128,20 @@ public class WebAuthnValidator {
             return new AuthenticationResult(newSignCount, true);
         } catch (VerificationException e) {
             log.warn("WebAuthn authentication validation failed: {}", e.getMessage());
-            throw new IllegalStateException("WebAuthn 璁よ瘉楠岃瘉澶辫触", e);
+            throw new IllegalStateException("WebAuthn 认证验证失败", e);
+        } catch (IllegalStateException e) {
+            throw e;
         } catch (RuntimeException e) {
             log.error("WebAuthn authentication processing error", e);
-            throw new IllegalStateException("WebAuthn 璁よ瘉澶勭悊閿欒", e);
+            throw new IllegalStateException("WebAuthn 认证处理错误", e);
         }
     }
 
     /**
-     * 锟紺OSE 鍏挜搴忓垪鍖栦负瀛楄妭鏁扮粍
+     * 将 COSE 公钥序列化为字节数组。
      *
-     * @param coseKey COSE 鍏挜锛屼笉鑳戒负 null
-     * @return 搴忓垪鍖栧悗鐨勫瓧鑺傛暟锟?
+     * @param coseKey COSE 公钥，不能为 null
+     * @return 序列化后的字节数组
      */
     public byte[] serializeCOSEKey(COSEKey coseKey) {
         Objects.requireNonNull(coseKey, "coseKey must not be null");
@@ -286,7 +292,7 @@ public class WebAuthnValidator {
     }
 
     /**
-     * 娉ㄥ唽缁撴灉
+     * 注册结果。
      */
     public record RegistrationResult(
             byte[] credentialId,
@@ -310,10 +316,10 @@ public class WebAuthnValidator {
         }
 
         /**
-         * 鑾峰彇 AAGUID 浣滀负 java.util.UUID
+         * 获取 AAGUID 作为 java.util.UUID。
          */
         public UUID getAaguid() {
-            if (aaguid == null || aaguid.equals(new AAGUID(new byte[16]))) {
+            if (aaguid == null || ZERO_AAGUID.equals(aaguid)) {
                 return null;
             }
             return UUID.fromString(aaguid.toString());
@@ -321,7 +327,7 @@ public class WebAuthnValidator {
     }
 
     /**
-     * 璁よ瘉缁撴灉
+     * 认证结果。
      */
     public record AuthenticationResult(
             long newSignCount,

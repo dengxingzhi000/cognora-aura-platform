@@ -1,6 +1,6 @@
 package com.cognora.platform.common.seata.aspect;
 
-import io.seata.core.context.RootContext;
+import org.apache.seata.core.context.RootContext;
 import lombok.extern.slf4j.Slf4j;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;
@@ -28,7 +28,7 @@ public class GlobalTransactionalAspect {
     /**
      * 环绕通知：记录分布式事务执行情况
      */
-    @Around("@annotation(io.seata.spring.annotation.GlobalTransactional)")
+    @Around("@annotation(org.apache.seata.spring.annotation.GlobalTransactional)")
     public Object around(ProceedingJoinPoint pjp) throws Throwable {
         MethodSignature signature = (MethodSignature) pjp.getSignature();
         Method method = signature.getMethod();

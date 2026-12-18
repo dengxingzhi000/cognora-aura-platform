@@ -1,8 +1,8 @@
 package com.cognora.ecom.payment.controller;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import com.cognora.ecom.payment.callback.PaymentCallbackException;
 import com.cognora.ecom.payment.callback.PaymentCallbackVerifier;
 import com.cognora.ecom.payment.callback.VerifiedPayment;
@@ -157,7 +157,7 @@ public class PaymentController {
                 JsonNode node = objectMapper.readTree(trimmed);
                 node.properties().forEach(entry -> {
                     if (entry.getValue() != null && !entry.getValue().isNull()) {
-                        values.put(entry.getKey(), entry.getValue().asText());
+                        values.put(entry.getKey(), entry.getValue().asString());
                     }
                 });
                 return values;

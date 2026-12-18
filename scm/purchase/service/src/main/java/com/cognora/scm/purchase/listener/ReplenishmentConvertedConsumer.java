@@ -4,9 +4,8 @@ import com.cognora.platform.common.tenant.TenantContextHolder;
 import com.cognora.scm.purchase.domain.entity.PurPlan;
 import com.cognora.scm.purchase.domain.entity.PurPlanItem;
 import com.cognora.scm.purchase.service.command.PurPlanCommandService;
-import com.fasterxml.jackson.databind.DeserializationFeature;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
@@ -50,9 +49,8 @@ public class ReplenishmentConvertedConsumer {
 
   public ReplenishmentConvertedConsumer(ObjectMapper objectMapper,
                                         PurPlanCommandService purPlanCommandService) {
-    // 事件会随 inventory 侧演进增加字段，不要因此拒收
-    this.objectMapper = objectMapper.copy()
-        .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+    // Jackson 3 默认忽略未知字段（FAIL_ON_UNKNOWN_PROPERTIES=false），直接复用容器托管的 mapper
+    this.objectMapper = objectMapper;
     this.purPlanCommandService = purPlanCommandService;
   }
 
@@ -170,11 +168,11 @@ public class ReplenishmentConvertedConsumer {
     if (node == null || node.isNull()) {
       return null;
     }
-    if (!node.isTextual()) {
+    if (!node.isString()) {
       return node;
     }
     try {
-      return objectMapper.readTree(node.asText());
+      return objectMapper.readTree(node.asString());
     } catch (Exception e) {
       log.debug("嵌套载荷无法解析为 JSON: {}", e.getMessage());
       return null;
@@ -186,7 +184,7 @@ public class ReplenishmentConvertedConsumer {
       return null;
     }
     JsonNode value = node.get(field);
-    return value == null || value.isNull() ? null : value.asText();
+    return value == null || value.isNull() ? null : value.asString();
   }
 
   /** payload 优先，缺失时回退到 outbox 行（Poller 会把 tenantId 放在 outbox 上）。 */
@@ -204,9 +202,9 @@ public class ReplenishmentConvertedConsumer {
       return null;
     }
     try {
-      return value.isNumber() ? value.decimalValue() : new BigDecimal(value.asText());
+      return value.isNumber() ? value.decimalValue() : new BigDecimal(value.asString());
     } catch (NumberFormatException e) {
-      log.debug("字段 {} 不是合法数字: {}", field, value.asText());
+      log.debug("字段 {} 不是合法数字: {}", field, value.asString());
       return null;
     }
   }

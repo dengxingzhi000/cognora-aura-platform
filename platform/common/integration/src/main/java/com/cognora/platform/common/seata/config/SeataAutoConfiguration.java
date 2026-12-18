@@ -1,6 +1,6 @@
 package com.cognora.platform.common.seata.config;
 
-import io.seata.spring.annotation.GlobalTransactionScanner;
+import org.apache.seata.spring.annotation.GlobalTransactionScanner;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;

@@ -3,7 +3,7 @@ package com.cognora.platform.agent.task;
 import java.util.List;
 import java.util.UUID;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
@@ -48,7 +48,7 @@ class AgentTaskStoreTest {
         AgentTaskRecord loaded = store.findById(tenantId, task.id());
         assertNotNull(loaded);
         assertEquals("approval-1", loaded.approvalId());
-        assertEquals("paused", loaded.payload().path("reply").asText());
+        assertEquals("paused", loaded.payload().path("reply").asString());
         assertTrue(store.findByExternalId(tenantId, "ENTERPRISE", "runtime-1") != null);
         assertTrue(store.findByApprovalId(tenantId, "approval-1") != null);
         assertEquals(1, store.list(tenantId, "ENTERPRISE", "WAITING_APPROVAL", 20, 0).size());

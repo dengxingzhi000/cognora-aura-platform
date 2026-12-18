@@ -6,7 +6,7 @@ import java.util.Map;
 import com.cognora.platform.agent.client.AgentRuntimeClient.RuntimeResponse;
 import com.cognora.platform.agent.exception.RuntimeProxyException;
 import com.cognora.platform.common.response.ApiResponse;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.ResponseEntity;
 

@@ -1,6 +1,6 @@
 package com.cognora.platform.common.integration.outbox;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.cognora.platform.common.integration.messaging.KafkaMessagePublisher;
 import com.cognora.platform.common.integration.model.MessageEnvelope;
 import org.junit.jupiter.api.BeforeEach;

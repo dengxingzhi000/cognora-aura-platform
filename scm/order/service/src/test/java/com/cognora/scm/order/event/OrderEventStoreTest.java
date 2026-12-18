@@ -4,8 +4,8 @@ import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import com.cognora.platform.common.exception.ServiceException;
 import com.cognora.scm.order.domain.entity.OrderStatus;
 import com.cognora.scm.order.domain.entity.OrdOrderEvent;
@@ -46,7 +46,7 @@ class OrderEventStoreTest {
     @Captor
     private ArgumentCaptor<LambdaQueryWrapper<OrdOrderEvent>> pageWrapperCaptor;
 
-    private final ObjectMapper objectMapper = new ObjectMapper().findAndRegisterModules();
+    private final ObjectMapper objectMapper = new ObjectMapper();
 
     private OrderEventStore store;
 
@@ -67,7 +67,7 @@ class OrderEventStoreTest {
                 OrderStatus.PENDING_PAYMENT, OrderStatus.PAID);
     }
 
-    private OrdOrderEvent entity(OrderEvent event) throws JsonProcessingException {
+    private OrdOrderEvent entity(OrderEvent event) throws JacksonException {
         OrdOrderEvent entity = new OrdOrderEvent();
         entity.setTenantId(event.getTenantId());
         entity.setEventId(event.getEventId());
@@ -103,16 +103,16 @@ class OrderEventStoreTest {
     }
 
     @Test
-    void appendShouldWrapSerializationFailure() throws JsonProcessingException {
+    void appendShouldWrapSerializationFailure() throws JacksonException {
         ObjectMapper broken = org.mockito.Mockito.mock(ObjectMapper.class);
-        when(broken.writeValueAsString(any())).thenThrow(new JsonProcessingException("boom") {});
+        when(broken.writeValueAsString(any())).thenThrow(org.mockito.Mockito.mock(JacksonException.class));
         OrderEventStore brokenStore = new OrderEventStore(eventMapper, broken);
 
         assertThrows(ServiceException.class, () -> brokenStore.append(createdEvent()));
     }
 
     @Test
-    void getEventsShouldQueryWithStableOrderAndMapRecords() throws JsonProcessingException {
+    void getEventsShouldQueryWithStableOrderAndMapRecords() throws JacksonException {
         when(eventMapper.selectList(listWrapperCaptor.capture()))
                 .thenReturn(List.of(entity(createdEvent()), entity(statusEvent())));
 
@@ -140,7 +140,7 @@ class OrderEventStoreTest {
     }
 
     @Test
-    void pagedGetEventsShouldUsePageQuery() throws JsonProcessingException {
+    void pagedGetEventsShouldUsePageQuery() throws JacksonException {
         Page<OrdOrderEvent> page = new Page<>(2, 10);
         page.setRecords(List.of(entity(createdEvent())));
         when(eventMapper.selectPage(any(), pageWrapperCaptor.capture())).thenReturn(page);

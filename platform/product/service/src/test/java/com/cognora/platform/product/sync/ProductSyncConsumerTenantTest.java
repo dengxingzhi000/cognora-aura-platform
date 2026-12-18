@@ -2,7 +2,7 @@ package com.cognora.platform.product.sync;
 
 import com.cognora.platform.product.search.document.ProductDocument;
 import com.cognora.platform.product.search.repository.ProductSearchRepository;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;

@@ -5,7 +5,7 @@ import com.cognora.scm.purchase.domain.PurPlanStatus;
 import com.cognora.scm.purchase.domain.entity.PurPlan;
 import com.cognora.scm.purchase.domain.entity.PurPlanItem;
 import com.cognora.scm.purchase.service.command.PurPlanCommandService;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;

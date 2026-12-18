@@ -1,6 +1,6 @@
 package com.cognora.ecom.payment.controller;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.cognora.ecom.payment.callback.PaymentCallbackTestSupport;
 import com.cognora.ecom.payment.callback.PaymentCallbackVerifier;
 import com.cognora.ecom.payment.callback.PaymentProperties;

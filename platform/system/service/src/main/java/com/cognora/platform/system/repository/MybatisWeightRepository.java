@@ -2,9 +2,9 @@ package com.cognora.platform.system.repository;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
 import com.cognora.platform.decision.config.WeightCondition;
 import com.cognora.platform.decision.config.WeightProfile;
 import com.cognora.platform.decision.config.WeightRepository;
@@ -162,7 +162,7 @@ public class MybatisWeightRepository implements WeightRepository {
         }
         try {
             return objectMapper.writeValueAsString(value);
-        } catch (JsonProcessingException exception) {
+        } catch (JacksonException exception) {
             throw new IllegalStateException("Failed to serialise decision weight payload", exception);
         }
     }
@@ -184,7 +184,7 @@ public class MybatisWeightRepository implements WeightRepository {
     private <T> T read(String json, TypeReference<T> type) {
         try {
             return objectMapper.readValue(json, type);
-        } catch (JsonProcessingException exception) {
+        } catch (JacksonException exception) {
             throw new IllegalStateException("Failed to read decision weight payload: " + json, exception);
         }
     }

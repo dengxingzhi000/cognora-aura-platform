@@ -7,7 +7,7 @@ import java.util.UUID;
 import com.cognora.platform.agent.client.AgentRuntimeClient.RuntimeResponse;
 import com.cognora.platform.agent.dto.AgentIdentity;
 import com.cognora.platform.agent.exception.RuntimeCallException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.ObjectProvider;
 

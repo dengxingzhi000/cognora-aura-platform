@@ -14,6 +14,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 import java.time.Duration;
 import java.util.List;
@@ -99,6 +100,9 @@ public class TwoFactorService {
     }
 
     private boolean verify(String secret, String code, UUID userId) {
+        if (!StringUtils.hasText(secret) || !StringUtils.hasText(code)) {
+            return false;
+        }
         if (totpUtils.verifyCode(secret, code)) {
             return true;
         }

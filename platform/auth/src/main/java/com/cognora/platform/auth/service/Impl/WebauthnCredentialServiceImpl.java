@@ -1,38 +1,56 @@
 package com.cognora.platform.auth.service.Impl;
 
 import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
-import com.cognora.platform.auth.domain.dto.*;
+import com.cognora.platform.auth.domain.dto.WebauthnAuthenticationRequest;
+import com.cognora.platform.auth.domain.dto.WebauthnCredentialConverter;
+import com.cognora.platform.auth.domain.dto.WebauthnCredentialDTO;
+import com.cognora.platform.auth.domain.dto.WebauthnRegistrationRequest;
 import com.cognora.platform.auth.domain.entity.WebauthnCredential;
 import com.cognora.platform.auth.mapper.WebauthnCredentialMapper;
 import com.cognora.platform.auth.service.IWebauthnCredentialService;
+import com.cognora.platform.auth.service.TenantClaimResolver;
 import com.cognora.platform.auth.webauthn.WebAuthnConfig;
 import com.cognora.platform.auth.webauthn.WebAuthnValidator;
-import com.cognora.platform.common.dto.auth.*;
+import com.cognora.platform.common.dto.auth.TokenUpgradeResponse;
+import com.cognora.platform.common.dto.auth.WebAuthnChallengeResponse;
+import com.cognora.platform.common.dto.auth.WebAuthnRegisterChallengeResponse;
 import com.cognora.platform.common.log.util.LogUtils;
-import com.cognora.platform.common.rest.client.SysUserServiceClient;
 import com.cognora.platform.common.security.properties.JwtProperties;
 import com.cognora.platform.common.security.util.JwtUtils;
 import com.cognora.platform.common.tenant.TenantContextHolder;
-import com.cognora.platform.auth.service.TenantClaimResolver;
+import com.cognora.platform.system.api.UserDubboService;
+import com.webauthn4j.data.attestation.authenticator.COSEKey;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.LocalDateTime;
-import java.util.*;
-import java.util.stream.Collectors;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Base64;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 
+/**
+ * WebAuthn 凭证服务实现。
+ *
+ * <p>挑战一次性消费（GETDEL）防重放；注册判重按 credential_id 全局唯一约束检查；
+ * 角色/权限查询与令牌刷新路径一致走 Dubbo。</p>
+ */
 @Service
 @RequiredArgsConstructor
 @Slf4j
 public class WebauthnCredentialServiceImpl extends ServiceImpl<WebauthnCredentialMapper, WebauthnCredential>
         implements IWebauthnCredentialService {
     private final RedisTemplate<String, Object> redisTemplate;
-    private final SysUserServiceClient userServiceClient;
+    private final UserDubboService userDubboService;
     private final JwtUtils jwtUtils;
     private final JwtProperties jwtProperties;
     private final WebauthnCredentialMapper credentialMapper;
@@ -52,7 +70,8 @@ public class WebauthnCredentialServiceImpl extends ServiceImpl<WebauthnCredentia
     @Override
     public WebAuthnRegisterChallengeResponse generateRegistrationChallenge(
             UUID userId, String username, String deviceId, String rpId) {
-        log.info("Generating registration challenge for user={}, device={}", userId, deviceId);
+        log.info("Generating registration challenge for user={}, device={}",
+                LogUtils.sanitizeForLog(userId), LogUtils.sanitizeForLog(deviceId));
 
         String challenge = base64Url(randomBytes());
         String key = WA_REG_CHALLENGE_PREFIX + userId + ":" + deviceId;
@@ -60,7 +79,8 @@ public class WebauthnCredentialServiceImpl extends ServiceImpl<WebauthnCredentia
         try {
             redisTemplate.opsForValue().set(key, challenge, Duration.ofSeconds(regChallengeExpiry));
         } catch (Exception e) {
-            log.error("Redis SET failed for key={}: {}", key, e.getMessage());
+            log.error("Redis SET failed for key={}: {}",
+                    LogUtils.sanitizeForLog(key), LogUtils.sanitizeForLog(e.getMessage()));
             throw new IllegalStateException("Failed to store registration challenge", e);
         }
 
@@ -78,25 +98,17 @@ public class WebauthnCredentialServiceImpl extends ServiceImpl<WebauthnCredentia
     }
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
     public WebauthnCredentialDTO registerCredential(UUID userId, WebauthnRegistrationRequest request) {
         log.info("Registering WebAuthn credential for user={}, credentialId={}",
                 LogUtils.sanitizeForLog(userId), LogUtils.sanitizeForLog(request.getCredentialId()));
 
-        WebauthnCredential existing = credentialMapper.findByUserIdAndCredId(userId, request.getCredentialId());
-        if (existing != null) {
+        // credential_id 全局唯一（含已停用记录），按凭证 ID 全局判重，避免撞唯一约束变成 500
+        if (credentialMapper.findByCredentialId(request.getCredentialId()) != null) {
             throw new IllegalStateException("Credential ID already exists");
         }
 
         String challengeKey = WA_REG_CHALLENGE_PREFIX + userId + ":" + request.getDeviceId();
-        Object expectedChallenge;
-        try {
-            expectedChallenge = redisTemplate.opsForValue().get(challengeKey);
-        } catch (Exception e) {
-            log.error("Redis GET failed for registration challenge of user={}: {}",
-                    LogUtils.sanitizeForLog(userId), LogUtils.sanitizeForLog(e.getMessage()));
-            throw new IllegalStateException("Failed to retrieve registration challenge", e);
-        }
+        String expectedChallenge = consumeChallenge(challengeKey, "registration");
         if (expectedChallenge == null) {
             throw new IllegalStateException("Registration challenge expired or does not exist");
         }
@@ -104,15 +116,8 @@ public class WebauthnCredentialServiceImpl extends ServiceImpl<WebauthnCredentia
         WebAuthnValidator.RegistrationResult validationResult = webAuthnValidator.validateRegistration(
                 request.getClientDataJSON(),
                 request.getAttestationObject(),
-                expectedChallenge.toString()
+                expectedChallenge
         );
-
-        try {
-            redisTemplate.delete(challengeKey);
-        } catch (Exception e) {
-            log.warn("Redis DELETE failed for registration challenge of user={}: {}",
-                    LogUtils.sanitizeForLog(userId), LogUtils.sanitizeForLog(e.getMessage()));
-        }
 
         WebauthnCredential credential = WebauthnCredential.builder()
                 .id(UUID.randomUUID())
@@ -124,45 +129,49 @@ public class WebauthnCredentialServiceImpl extends ServiceImpl<WebauthnCredentia
                 .signCount(validationResult.signCount())
                 .deviceName(request.getDeviceName())
                 .aaguid(validationResult.getAaguid())
-                .transports(request.getTransports() != null ? request.getTransports().split(",") : null)
+                .transports(splitTransports(request.getTransports()))
                 .isActive(true)
                 .build();
 
-        credentialMapper.insert(credential);
+        try {
+            credentialMapper.insert(credential);
+        } catch (DuplicateKeyException e) {
+            // 并发注册同一凭证时由数据库唯一约束兜底
+            throw new IllegalStateException("Credential ID already exists", e);
+        }
 
         log.info("Successfully registered WebAuthn credential for user={}, credentialId={}",
-                userId, credential.getCredentialId());
+                LogUtils.sanitizeForLog(userId), LogUtils.sanitizeForLog(credential.getCredentialId()));
         return credentialConverter.toDTO(credential);
     }
 
-    private String getAlgorithmName(com.webauthn4j.data.attestation.authenticator.COSEKey coseKey) {
+    /**
+     * COSE 算法编号 → 算法名称。编号见 IANA COSE Algorithms 注册表。
+     */
+    private static String getAlgorithmName(COSEKey coseKey) {
         if (coseKey == null || coseKey.getAlgorithm() == null) {
             return "ES256";
         }
-        long algValue = coseKey.getAlgorithm().getValue();
-        if (algValue == -7L) {
-            return "ES256";
-        } else if (algValue == -35L) {
-            return "ES384";
-        } else if (algValue == -36L) {
-            return "ES512";
-        } else if (algValue == -257L) {
-            return "RS256";
-        } else if (algValue == -258L) {
-            return "RS384";
-        } else if (algValue == -259L) {
-            return "RS512";
-        } else if (algValue == -8L) {
-            return "EdDSA";
-        } else {
-            return "UNKNOWN";
-        }
+        return switch ((int) coseKey.getAlgorithm().getValue()) {
+            case -7 -> "ES256";
+            case -35 -> "ES384";
+            case -36 -> "ES512";
+            case -37 -> "PS256";
+            case -38 -> "PS384";
+            case -39 -> "PS512";
+            case -257 -> "RS256";
+            case -258 -> "RS384";
+            case -259 -> "RS512";
+            case -8 -> "EdDSA";
+            default -> "UNKNOWN";
+        };
     }
 
     @Override
     public WebAuthnChallengeResponse generateAuthenticationChallenge(
             UUID userId, String deviceId, String rpId) {
-        log.info("Generating authentication challenge for user={}, device={}", userId, deviceId);
+        log.info("Generating authentication challenge for user={}, device={}",
+                LogUtils.sanitizeForLog(userId), LogUtils.sanitizeForLog(deviceId));
 
         String challenge = base64Url(randomBytes());
         String key = WA_CHALLENGE_PREFIX + userId + ":" + deviceId;
@@ -170,7 +179,8 @@ public class WebauthnCredentialServiceImpl extends ServiceImpl<WebauthnCredentia
         try {
             redisTemplate.opsForValue().set(key, challenge, Duration.ofSeconds(challengeExpiry));
         } catch (Exception e) {
-            log.error("Redis SET failed for key={}: {}", key, e.getMessage());
+            log.error("Redis SET failed for key={}: {}",
+                    LogUtils.sanitizeForLog(key), LogUtils.sanitizeForLog(e.getMessage()));
             throw new IllegalStateException("Failed to store authentication challenge", e);
         }
 
@@ -185,7 +195,7 @@ public class WebauthnCredentialServiceImpl extends ServiceImpl<WebauthnCredentia
                     }
                     return cred;
                 })
-                .collect(Collectors.toList());
+                .toList();
 
         return WebAuthnChallengeResponse.builder()
                 .challenge(challenge)
@@ -197,7 +207,6 @@ public class WebauthnCredentialServiceImpl extends ServiceImpl<WebauthnCredentia
     }
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
     public TokenUpgradeResponse authenticateAndUpgradeToken(
             UUID userId, String username, WebauthnAuthenticationRequest request,
             String deviceId, String ipAddress, String userAgent, String timezone) {
@@ -205,13 +214,7 @@ public class WebauthnCredentialServiceImpl extends ServiceImpl<WebauthnCredentia
                 LogUtils.sanitizeForLog(userId), LogUtils.sanitizeForLog(request.getCredentialId()));
 
         String key = WA_CHALLENGE_PREFIX + userId + ":" + deviceId;
-        Object expectedChallenge;
-        try {
-            expectedChallenge = redisTemplate.opsForValue().get(key);
-        } catch (Exception e) {
-            log.error("Redis GET failed for key={}: {}", key, e.getMessage());
-            throw new IllegalStateException("Failed to retrieve authentication challenge", e);
-        }
+        String expectedChallenge = consumeChallenge(key, "authentication");
         if (expectedChallenge == null) {
             throw new IllegalStateException("WebAuthn challenge expired or does not exist");
         }
@@ -236,30 +239,26 @@ public class WebauthnCredentialServiceImpl extends ServiceImpl<WebauthnCredentia
                 request.getClientDataJSON(),
                 request.getAuthenticatorData(),
                 request.getSignature(),
-                expectedChallenge.toString(),
+                expectedChallenge,
                 storedPublicKey,
                 credential.getSignCount()
         );
 
         credentialMapper.updateSignCount(userId, request.getCredentialId(), authResult.newSignCount());
 
-        try {
-            redisTemplate.delete(key);
-        } catch (Exception e) {
-            log.warn("Redis DELETE failed for key={}: {}", key, e.getMessage());
-        }
+        Set<String> roles = userDubboService.findRolesByUserId(userId);
+        Set<String> permissions = userDubboService.findPermissionsByUserId(userId);
+        roles = roles != null ? roles : Set.of();
+        permissions = permissions != null ? permissions : Set.of();
 
-        Set<String> roles = userServiceClient.findRolesByUserId(userId).data();
-        Set<String> permissions = userServiceClient.findPermissionsByUserId(userId).data();
-
-        List<String> amr = Arrays.asList("pwd", "webauthn");
+        List<String> amr = List.of("pwd", "webauthn");
         UUID tenantId = TenantContextHolder.getRequiredTenantId();
         String tenantCode = tenantClaimResolver.resolveTenantCode(tenantId);
         String accessToken = jwtUtils.generateAccessToken(
                 userId, username, roles, permissions, deviceId, ipAddress, amr, tenantId, tenantCode);
         jwtUtils.recordSessionClient(userId, deviceId, userAgent, timezone);
 
-        log.info("Successfully authenticated user={} with WebAuthn", userId);
+        log.info("Successfully authenticated user={} with WebAuthn", LogUtils.sanitizeForLog(userId));
 
         return TokenUpgradeResponse.builder()
                 .accessToken(accessToken)
@@ -276,7 +275,6 @@ public class WebauthnCredentialServiceImpl extends ServiceImpl<WebauthnCredentia
     }
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
     public WebauthnCredentialDTO updateDeviceName(UUID userId, String credentialId, String deviceName) {
         log.info("Updating device name for user={}, credentialId={}",
                 LogUtils.sanitizeForLog(userId), LogUtils.sanitizeForLog(credentialId));
@@ -291,7 +289,6 @@ public class WebauthnCredentialServiceImpl extends ServiceImpl<WebauthnCredentia
     }
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
     public void deactivateCredential(UUID userId, String credentialId) {
         log.info("Deactivating credential for user={}, credentialId={}",
                 LogUtils.sanitizeForLog(userId), LogUtils.sanitizeForLog(credentialId));
@@ -301,17 +298,10 @@ public class WebauthnCredentialServiceImpl extends ServiceImpl<WebauthnCredentia
             throw new IllegalStateException("Credential not found or deactivation failed");
         }
 
-        String cacheKey = WA_CREDENTIAL_PREFIX + userId + ":" + credentialId;
-        try {
-            redisTemplate.delete(cacheKey);
-        } catch (Exception e) {
-            log.warn("Redis DELETE failed for key={}: {}",
-                    LogUtils.sanitizeForLog(cacheKey), LogUtils.sanitizeForLog(e.getMessage()));
-        }
+        evictCredentialCache(userId, credentialId);
     }
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
     public void deleteCredential(UUID userId, String credentialId) {
         log.info("Deleting credential for user={}, credentialId={}",
                 LogUtils.sanitizeForLog(userId), LogUtils.sanitizeForLog(credentialId));
@@ -321,36 +311,22 @@ public class WebauthnCredentialServiceImpl extends ServiceImpl<WebauthnCredentia
             throw new IllegalStateException("Credential not found or deletion failed");
         }
 
-        String cacheKey = WA_CREDENTIAL_PREFIX + userId + ":" + credentialId;
-        try {
-            redisTemplate.delete(cacheKey);
-        } catch (Exception e) {
-            log.warn("Redis DELETE failed for key={}: {}",
-                    LogUtils.sanitizeForLog(cacheKey), LogUtils.sanitizeForLog(e.getMessage()));
-        }
+        evictCredentialCache(userId, credentialId);
     }
 
     @Override
     public List<WebauthnCredentialDTO> checkCredentialHealth(UUID userId) {
         log.debug("Checking credential health for user={}", userId);
 
-        List<WebauthnCredential> credentials = credentialMapper.listActiveCredentials(userId);
-        List<WebauthnCredential> unhealthy = new ArrayList<>();
-
         long inactiveDays = webAuthnConfig.getCredentialInactiveDays();
         LocalDateTime inactiveThreshold = LocalDateTime.now().minusDays(inactiveDays);
 
-        for (WebauthnCredential credential : credentials) {
-            boolean isUnhealthy = false;
-
-            if (credential.getLastUsedAt() != null &&
-                credential.getLastUsedAt().isBefore(inactiveThreshold)) {
+        List<WebauthnCredential> unhealthy = new ArrayList<>();
+        for (WebauthnCredential credential : credentialMapper.listActiveCredentials(userId)) {
+            if (credential.getLastUsedAt() != null && credential.getLastUsedAt().isBefore(inactiveThreshold)) {
                 log.warn("Credential {} for user {} has been inactive for over {} days",
-                        credential.getCredentialId(), userId, inactiveDays);
-                isUnhealthy = true;
-            }
-
-            if (isUnhealthy) {
+                        LogUtils.sanitizeForLog(credential.getCredentialId()),
+                        LogUtils.sanitizeForLog(userId), inactiveDays);
                 unhealthy.add(credential);
             }
         }
@@ -382,6 +358,43 @@ public class WebauthnCredentialServiceImpl extends ServiceImpl<WebauthnCredentia
                     LogUtils.sanitizeForLog(credentialId),
                     LogUtils.sanitizeForLog(ipAddress));
         }
+    }
+
+    /**
+     * 读取并立即删除挑战（GETDEL），保证一次挑战只能用于一次校验，防止重放与并发复用。
+     *
+     * @return 挑战值；不存在或已过期时返回 {@code null}
+     */
+    private String consumeChallenge(String key, String scenario) {
+        try {
+            Object value = redisTemplate.opsForValue().getAndDelete(key);
+            return value != null ? value.toString() : null;
+        } catch (Exception e) {
+            log.error("Redis GETDEL failed for {} challenge key={}: {}",
+                    scenario, LogUtils.sanitizeForLog(key), LogUtils.sanitizeForLog(e.getMessage()));
+            throw new IllegalStateException("Failed to retrieve " + scenario + " challenge", e);
+        }
+    }
+
+    private void evictCredentialCache(UUID userId, String credentialId) {
+        String cacheKey = WA_CREDENTIAL_PREFIX + userId + ":" + credentialId;
+        try {
+            redisTemplate.delete(cacheKey);
+        } catch (Exception e) {
+            log.warn("Redis DELETE failed for key={}: {}",
+                    LogUtils.sanitizeForLog(cacheKey), LogUtils.sanitizeForLog(e.getMessage()));
+        }
+    }
+
+    private static String[] splitTransports(String transports) {
+        if (transports == null || transports.isBlank()) {
+            return null;
+        }
+        String[] cleaned = Arrays.stream(transports.split(","))
+                .map(String::trim)
+                .filter(value -> !value.isEmpty())
+                .toArray(String[]::new);
+        return cleaned.length > 0 ? cleaned : null;
     }
 
     private static byte[] randomBytes() {

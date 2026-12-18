@@ -17,8 +17,8 @@ import com.cognora.platform.agent.dto.OpsActionRequest;
 import com.cognora.platform.agent.dto.WorkflowRunRequest;
 import com.cognora.platform.agent.dto.WritingAssistanceRequest;
 import com.cognora.platform.agent.task.AgentTaskRecord;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 

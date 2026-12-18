@@ -1,7 +1,7 @@
 package com.cognora.platform.notify.listener;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import com.cognora.platform.notify.service.ISysUserNotificationService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -62,12 +62,12 @@ public class OrderEventNotificationListener {
         if (node == null || node.isNull()) {
             return null;
         }
-        return node.isTextual() ? objectMapper.readTree(node.asText()) : node;
+        return node.isString() ? objectMapper.readTree(node.asString()) : node;
     }
 
     private String text(JsonNode node, String field) {
         JsonNode value = node.get(field);
-        return value == null || value.isNull() ? null : value.asText();
+        return value == null || value.isNull() ? null : value.asString();
     }
 
     private NotificationContent map(String eventType, JsonNode event) {

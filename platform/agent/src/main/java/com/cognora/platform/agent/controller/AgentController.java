@@ -32,7 +32,7 @@ import com.cognora.platform.agent.task.AgentTaskTypes;
 import com.cognora.platform.common.constant.HttpHeaderConstants;
 import com.cognora.platform.common.log.annotation.AuditLog;
 import com.cognora.platform.common.response.ApiResponse;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.node.ObjectNode;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;

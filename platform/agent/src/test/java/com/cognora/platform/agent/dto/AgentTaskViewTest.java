@@ -4,7 +4,7 @@ import java.time.Instant;
 import java.util.UUID;
 
 import com.cognora.platform.agent.task.AgentTaskRecord;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -33,7 +33,7 @@ class AgentTaskViewTest {
         assertEquals("runtime-1", view.externalTaskId());
         assertEquals("WAITING_APPROVAL", view.status());
         assertEquals("approval-1", view.approvalId());
-        assertEquals("value", view.payload().path("key").asText());
+        assertEquals("value", view.payload().path("key").asString());
         assertEquals(task.createdAt().toString(), view.createdAt());
         assertNull(view.runtime());
     }

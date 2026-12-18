@@ -2,8 +2,8 @@ package com.cognora.platform.product.outbox;
 
 import com.cognora.platform.product.domain.entity.ProdSpu;
 import com.cognora.platform.product.mapper.ProdOutboxMapper;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -89,13 +89,13 @@ class ProdOutboxServiceTest {
         assertEquals(0, row.getRetryCount());
 
         JsonNode payload = payloadOf(row);
-        assertEquals("c", payload.path("op").asText());
+        assertEquals("c", payload.path("op").asString());
         // 消费者按这些字段名取值；缺 tenant_id 会被直接拒写
-        assertEquals("00000000-0000-0000-0000-00000000000a", payload.path("after").path("tenant_id").asText());
-        assertEquals("SPU-1", payload.path("after").path("spu_code").asText());
-        assertEquals("Phone", payload.path("after").path("spu_name").asText());
-        assertEquals("99.90", payload.path("after").path("min_price").asText());
-        assertEquals("199.90", payload.path("after").path("max_price").asText());
+        assertEquals("00000000-0000-0000-0000-00000000000a", payload.path("after").path("tenant_id").asString());
+        assertEquals("SPU-1", payload.path("after").path("spu_code").asString());
+        assertEquals("Phone", payload.path("after").path("spu_name").asString());
+        assertEquals("99.90", payload.path("after").path("min_price").asString());
+        assertEquals("199.90", payload.path("after").path("max_price").asString());
         assertEquals(10, payload.path("after").path("total_stock").asInt());
         assertEquals(1, payload.path("after").path("status").asInt());
     }
@@ -118,7 +118,7 @@ class ProdOutboxServiceTest {
         service.recordSpuUpsert(spu(), false);
 
         JsonNode payload = payloadOf(captureInsert());
-        assertEquals("u", payload.path("op").asText());
+        assertEquals("u", payload.path("op").asString());
         assertTrue(payload.path("after").has("tenant_id"));
     }
 
@@ -132,10 +132,10 @@ class ProdOutboxServiceTest {
         assertEquals("spu-1", row.getAggregateId());
 
         JsonNode payload = payloadOf(row);
-        assertEquals("d", payload.path("op").asText());
-        assertEquals("spu-1", payload.path("before").path("id").asText());
+        assertEquals("d", payload.path("op").asString());
+        assertEquals("spu-1", payload.path("before").path("id").asString());
         assertEquals("00000000-0000-0000-0000-00000000000a",
-                payload.path("before").path("tenant_id").asText());
+                payload.path("before").path("tenant_id").asString());
         // 消费者删除分支只读 before，不能靠 after 兜底
         assertFalse(payload.has("after"));
     }

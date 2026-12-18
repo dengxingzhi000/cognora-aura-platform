@@ -6,9 +6,9 @@ import com.cognora.platform.common.constant.DataScopeConstants;
 import com.cognora.platform.common.entity.SysDataPermissionRule;
 import com.cognora.platform.common.exception.BusinessException;
 import com.cognora.platform.common.response.ResultCode;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -301,7 +301,7 @@ public class PermissionChecker {
                         return true;
                     }
                 }
-            } catch (JsonProcessingException e) {
+            } catch (JacksonException e) {
                 log.warn("Failed to parse custom data permission rule: ruleId={}, error={}", rule.getId(), e.getMessage());
             }
         }

@@ -289,6 +289,10 @@
 
 > ecom-live 走 `flyway_history_live` 独立迁移历史；网关经 Nacos 定位器以
 > `/ecom-live/api/v1/live/**` 暴露。
+> 管理台前端已按此前缀对接（`/ecommerce/live-rooms`、`/live-products`、`/live-gifts`、`/live-reviews`、`/live-tips`）；
+> 网关 `security.signature.whitelist` 必须包含 `/ecom-live/**`，否则浏览器调用会被验签过滤成 401。
+> 直播实体主键是 18 位雪花 ID，超出 JS 安全整数范围，已用 `@JsonSerialize(ToStringSerializer)` 按字符串返回；
+> 买家侧直播间页面在 `/shop/live/{id}`（弹幕轮询 + 打赏下单/状态轮询）。
 
 ---
 

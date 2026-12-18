@@ -19,7 +19,7 @@
     <description>Version alignment for all internal Cognora artifacts</description>
 
     <properties>
-        <cognora.version>2.0.0</cognora.version>
+        <cognora.version>2.2.0</cognora.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     </properties>
 

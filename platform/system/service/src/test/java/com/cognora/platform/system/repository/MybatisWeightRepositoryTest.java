@@ -3,7 +3,7 @@ package com.cognora.platform.system.repository;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.cognora.platform.decision.config.WeightProfile;
 import com.cognora.platform.decision.entity.WeightProfileEntity;
 import com.cognora.platform.system.mapper.WeightProfileMapper;

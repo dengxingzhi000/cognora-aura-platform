@@ -7,9 +7,9 @@ import com.cognora.platform.agent.client.AgentRuntimeClient.RuntimeResponse;
 import com.cognora.platform.agent.dto.AgentIdentity;
 import com.cognora.platform.agent.dto.BrowserTaskRequest;
 import com.cognora.platform.agent.exception.RuntimeCallException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ObjectNode;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
@@ -71,7 +71,7 @@ public class AgentTaskTracker {
             if (response.isSuccess()) {
                 if (response.body().isObject()) {
                     center.attachRuntimeTask(identity, task.externalTaskId(),
-                            response.body().path("task_id").asText());
+                            response.body().path("task_id").asString());
                 }
             } else {
                 center.fail(task, runtimeMessage(response));
@@ -85,16 +85,16 @@ public class AgentTaskTracker {
         if (center == null || !response.isSuccess() || !response.body().isObject()) {
             return;
         }
-        String externalTaskId = response.body().path("external_task_id").asText("");
+        String externalTaskId = response.body().path("external_task_id").asString("");
         AgentTaskRecord task = center.findByExternalId(identity, AgentTaskTypes.ENTERPRISE, externalTaskId);
         if (task == null) {
             return;
         }
-        String status = response.body().path("status").asText();
+        String status = response.body().path("status").asString();
         if ("done".equals(status)) {
             center.complete(task, response);
         } else if ("failed".equals(status)) {
-            center.fail(task, response.body().path("error").asText("async task failed"));
+            center.fail(task, response.body().path("error").asString("async task failed"));
         }
     }
 
@@ -151,7 +151,7 @@ public class AgentTaskTracker {
                 ? ((ObjectNode) response.body()).deepCopy()
                 : objectMapper.createObjectNode();
         summary.put("taskId", taskId);
-        summary.put("status", response.body().path("status").asText(AgentTaskStatuses.RUNNING));
+        summary.put("status", response.body().path("status").asString(AgentTaskStatuses.RUNNING));
         center.recordBrowserTask(identity, summary);
     }
 
@@ -190,9 +190,9 @@ public class AgentTaskTracker {
     }
 
     private String runtimeMessage(RuntimeResponse response) {
-        String message = response.body().path("message").asText("");
+        String message = response.body().path("message").asString("");
         if (message.isBlank()) {
-            message = response.body().path("error").asText("");
+            message = response.body().path("error").asString("");
         }
         return message.isBlank() ? "Agent runtime rejected the request" : message;
     }

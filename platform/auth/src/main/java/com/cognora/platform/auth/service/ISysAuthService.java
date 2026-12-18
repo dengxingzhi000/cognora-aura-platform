@@ -9,22 +9,22 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * 绯荤粺璁よ瘉鏈嶅姟鎺ュ彛
- * 
- * <p>鎻愪緵鏍稿績鐨勮璇佸姛鑳斤紝鍖呮嫭鐢ㄦ埛鐧诲綍銆佺櫥鍑恒€佷护鐗屽埛鏂扮瓑鎿嶄綔</p>
- * 
+ * 系统认证服务接口。
+ *
+ * <p>提供核心的认证功能，包括用户登录、登出、令牌刷新等操作。</p>
+ *
  * @author system
  * @since 2025-11-27
  */
 public interface ISysAuthService {
 
     /**
-     * 鐢ㄦ埛鐧诲綍
-     * 
-     * @param request 鐧诲綍璇锋眰鍙傛暟锛屽寘鍚敤鎴峰悕鍜屽瘑鐮佺瓑淇℃伅
-     * @param ipAddress 瀹㈡埛锟絀P鍦板潃
-     * @param deviceId 璁惧 ID
-     * @return 鐧诲綍鍝嶅簲锛屽寘鍚闂护鐗屽拰鍒锋柊浠ょ墝
+     * 用户登录（兼容旧调用方，不记录设备信息）。
+     *
+     * @param request 登录请求参数，包含用户名和密码等信息
+     * @param ipAddress 客户端 IP 地址
+     * @param deviceId 设备 ID
+     * @return 登录响应，包含访问令牌和刷新令牌
      */
     default LoginResponse login(LoginRequest request, String ipAddress, String deviceId) {
         return login(request, ipAddress, deviceId, null, null);
@@ -33,28 +33,32 @@ public interface ISysAuthService {
     /**
      * 用户登录，并记录设备信息用于会话列表展示。
      *
+     * @param request 登录请求参数，包含用户名和密码等信息
+     * @param ipAddress 客户端 IP 地址
+     * @param deviceId 设备 ID
      * @param userAgent 客户端 User-Agent，可为空
      * @param timezone  客户端 IANA 时区，可为空
+     * @return 登录响应，包含访问令牌和刷新令牌
      */
     LoginResponse login(LoginRequest request, String ipAddress, String deviceId,
                         String userAgent, String timezone);
 
     /**
-     * 鐢ㄦ埛鐧诲嚭
-     * 
-     * @param token 璁块棶浠ょ墝
-     * @param userId 鐢ㄦ埛 ID
-     * @param reason 鐧诲嚭鍘熷洜
+     * 用户登出。
+     *
+     * @param token 访问令牌
+     * @param userId 用户 ID
+     * @param reason 登出原因
      */
     void logout(String token, UUID userId, String reason);
 
     /**
-     * 鍒锋柊璁块棶浠ょ墝
-     * 
-     * @param refreshToken 鍒锋柊浠ょ墝
-     * @param deviceId 璁惧 ID
-     * @param ipAddress 瀹㈡埛锟絀P鍦板潃
-     * @return 鏂扮殑鐧诲綍鍝嶅簲锛屽寘鍚柊鐨勮闂护鐗屽拰鍒锋柊浠ょ墝
+     * 刷新访问令牌（兼容旧调用方，不更新设备信息）。
+     *
+     * @param refreshToken 刷新令牌
+     * @param deviceId 设备 ID
+     * @param ipAddress 客户端 IP 地址
+     * @return 新的登录响应，包含新的访问令牌和刷新令牌
      */
     default LoginResponse refreshToken(String refreshToken, String deviceId, String ipAddress) {
         return refreshToken(refreshToken, deviceId, ipAddress, null, null);
@@ -62,23 +66,30 @@ public interface ISysAuthService {
 
     /**
      * 刷新令牌，并沿用当前请求的设备信息更新会话。
+     *
+     * @param refreshToken 刷新令牌
+     * @param deviceId 设备 ID
+     * @param ipAddress 客户端 IP 地址
+     * @param userAgent 客户端 User-Agent，可为空
+     * @param timezone  客户端 IANA 时区，可为空
+     * @return 新的登录响应，包含新的访问令牌和刷新令牌
      */
     LoginResponse refreshToken(String refreshToken, String deviceId, String ipAddress,
                                String userAgent, String timezone);
 
     /**
-     * 寮哄埗鐢ㄦ埛鐧诲嚭
-     * 
-     * @param userId 鐢ㄦ埛 ID
-     * @param reason 寮哄埗鐢ㄦ埛鐧诲嚭鐨勫師锟?
+     * 强制用户登出。
+     *
+     * @param userId 用户 ID
+     * @param reason 强制用户登出的原因
      */
     void forceLogout(UUID userId, String reason);
 
     /**
-     * 鑾峰彇鑾峰彇鐢ㄦ埛淇℃伅
-     * 
-     * @param userId 鐢ㄦ埛 ID
-     * @return 鐢ㄦ埛淇℃伅
+     * 获取用户信息。
+     *
+     * @param userId 用户 ID
+     * @return 用户信息
      */
     UserInfo getUserInfo(UUID userId);
 

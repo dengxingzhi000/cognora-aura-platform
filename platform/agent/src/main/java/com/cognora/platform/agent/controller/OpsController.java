@@ -8,7 +8,7 @@ import com.cognora.platform.agent.identity.AgentIdentityResolver;
 import com.cognora.platform.agent.runtime.AgentPayloads;
 import com.cognora.platform.common.log.annotation.AuditLog;
 import com.cognora.platform.common.response.ApiResponse;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Pattern;
 import lombok.RequiredArgsConstructor;

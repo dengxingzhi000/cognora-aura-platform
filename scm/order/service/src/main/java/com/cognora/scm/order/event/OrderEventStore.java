@@ -3,8 +3,8 @@ package com.cognora.scm.order.event;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import com.cognora.platform.common.exception.ServiceException;
 import com.cognora.scm.order.domain.entity.OrdOrderEvent;
 import com.cognora.scm.order.mapper.OrdOrderEventMapper;
@@ -48,7 +48,7 @@ public class OrderEventStore {
         catch (DuplicateKeyException e) {
             log.warn("Duplicate order event ignored: eventId={}, orderId={}",
                     event.getEventId(), event.getOrderId());
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new ServiceException("Failed to serialize order event: " + event.getEventId(), e);
         }
     }
@@ -85,7 +85,7 @@ public class OrderEventStore {
     private OrderEvent deserialize(OrdOrderEvent entity) {
         try {
             return objectMapper.readValue(entity.getEventData(), OrderEvent.class);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new ServiceException(
                     "Failed to deserialize order event: " + entity.getEventId(), e);
         }

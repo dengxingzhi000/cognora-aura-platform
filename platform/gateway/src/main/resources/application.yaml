@@ -86,6 +86,8 @@ security:
       - /auth/**
       - /system/**
       - /common/**
+      # 直播域由管理台直接调用；端点权限码（live:*）与 JWT 才是这一段的收口手段。
+      - /ecom-live/**
       - /scm-*/**
 
       - /platform-auth/**

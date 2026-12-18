@@ -1,7 +1,7 @@
 package com.cognora.ecom.analytics.ingest;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import com.cognora.platform.common.integration.outbox.OutboxEvent;
 import com.cognora.platform.common.tenant.TenantContextHolder;
 import lombok.extern.slf4j.Slf4j;
@@ -201,7 +201,7 @@ public class OdsIngestConsumer {
         if (dataNode == null || dataNode.isNull()) {
             return new ParsedInner(null, null);
         }
-        JsonNode inner = dataNode.isTextual() ? safeReadTree(dataNode.asText()) : dataNode;
+        JsonNode inner = dataNode.isString() ? safeReadTree(dataNode.asString()) : dataNode;
         if (inner == null || !inner.isObject()) {
             return new ParsedInner(null, null);
         }
@@ -349,6 +349,6 @@ public class OdsIngestConsumer {
     private static String textOrNull(JsonNode node, String field) {
         if (node == null) return null;
         JsonNode v = node.get(field);
-        return (v == null || v.isNull()) ? null : v.asText();
+        return (v == null || v.isNull()) ? null : v.asString();
     }
 }

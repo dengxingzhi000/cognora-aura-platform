@@ -62,7 +62,7 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-kafka</artifactId>
         </dependency>
-            
+
         <!-- Database -->
         <dependency>
             <groupId>org.postgresql</groupId>
@@ -70,7 +70,7 @@
         </dependency>
         <dependency>
             <groupId>com.baomidou</groupId>
-            <artifactId>mybatis-plus-spring-boot3-starter</artifactId>
+            <artifactId>mybatis-plus-spring-boot4-starter</artifactId>
         </dependency>
 
         <!-- Flyway -->

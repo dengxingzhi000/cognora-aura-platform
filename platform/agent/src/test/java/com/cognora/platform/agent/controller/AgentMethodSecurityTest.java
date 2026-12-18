@@ -15,7 +15,7 @@ import com.cognora.platform.agent.service.AgentCapabilityService;
 import com.cognora.platform.agent.task.AgentTaskCenter;
 import com.cognora.platform.agent.task.AgentTaskTracker;
 import com.cognora.platform.common.tenant.TenantContextHolder;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.ObjectProvider;

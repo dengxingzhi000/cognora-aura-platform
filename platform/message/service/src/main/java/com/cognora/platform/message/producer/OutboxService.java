@@ -4,7 +4,7 @@ import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
 import com.cognora.platform.message.entity.EventOutbox;
 import com.cognora.platform.message.event.DomainEvent;
 import com.cognora.platform.message.mapper.EventOutboxMapper;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import java.util.Date;

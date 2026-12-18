@@ -10,14 +10,14 @@ import org.springframework.security.oauth2.server.authorization.OAuth2Authorizat
 import org.springframework.security.oauth2.server.authorization.client.RegisteredClient;
 import org.springframework.stereotype.Service;
 
-import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Base64;
 import java.util.Set;
 
 /**
- * 瀹炵幇鑷畾涔夋巿鏉冩湇锟?
+ * 实现自定义授权服务。
  *
  * @author Deng
  * createData 2025/11/10 10:30
@@ -26,6 +26,11 @@ import java.util.Set;
 @Service
 @RequiredArgsConstructor
 public class CustomAuthorizationServiceImpl implements ICustomAuthorizationService {
+    private static final Duration AUTHORIZATION_CODE_TTL = Duration.ofMinutes(5);
+    private static final int AUTHORIZATION_CODE_BYTES = 32;
+    private static final SecureRandom SECURE_RANDOM = new SecureRandom();
+    private static final Base64.Encoder BASE64_URL_ENCODER = Base64.getUrlEncoder().withoutPadding();
+
     private final OAuth2AuthorizationService authorizationService;
 
     @Override
@@ -37,11 +42,12 @@ public class CustomAuthorizationServiceImpl implements ICustomAuthorizationServi
                 .authorizationGrantType(AuthorizationGrantType.AUTHORIZATION_CODE)
                 .authorizedScopes(authorizedScopes);
 
-        // 鐢熸垚鎺堟潈锟?
+        // 生成授权码：共享 SecureRandom 并直接取随机字节，避免每次调用 getInstanceStrong() 的阻塞与开销
+        Instant issuedAt = Instant.now();
         OAuth2AuthorizationCode authorizationCode = new OAuth2AuthorizationCode(
                 generateAuthorizationCode(),
-                Instant.now(),
-                Instant.now().plusSeconds(300) // 5鍒嗛挓杩囨湡
+                issuedAt,
+                issuedAt.plus(AUTHORIZATION_CODE_TTL)
         );
 
         builder.token(authorizationCode);
@@ -52,12 +58,9 @@ public class CustomAuthorizationServiceImpl implements ICustomAuthorizationServi
         return authorization;
     }
 
-    private String generateAuthorizationCode() {
-        try {
-            return Base64.getUrlEncoder().withoutPadding()
-                    .encodeToString(SecureRandom.getInstanceStrong().generateSeed(32));
-        } catch (NoSuchAlgorithmException e) {
-            throw new RuntimeException(e);
-        }
+    private static String generateAuthorizationCode() {
+        byte[] bytes = new byte[AUTHORIZATION_CODE_BYTES];
+        SECURE_RANDOM.nextBytes(bytes);
+        return BASE64_URL_ENCODER.encodeToString(bytes);
     }
 }

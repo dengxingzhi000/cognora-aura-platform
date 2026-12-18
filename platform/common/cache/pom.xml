@@ -42,7 +42,6 @@
         <dependency>
             <groupId>com.github.ben-manes.caffeine</groupId>
             <artifactId>caffeine</artifactId>
-            <version>3.3.1</version>
         </dependency>
 
         <!-- Micrometer metrics -->
@@ -53,7 +52,7 @@
 
         <!-- Jackson for Redis serialization -->
         <dependency>
-            <groupId>com.fasterxml.jackson.core</groupId>
+            <groupId>tools.jackson.core</groupId>
             <artifactId>jackson-databind</artifactId>
         </dependency>
 

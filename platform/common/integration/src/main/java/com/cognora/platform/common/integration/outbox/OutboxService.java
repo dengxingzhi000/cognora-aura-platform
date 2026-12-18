@@ -1,6 +1,6 @@
 package com.cognora.platform.common.integration.outbox;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.cognora.platform.common.domain.event.DomainEvent;
 import com.cognora.platform.common.domain.event.DomainEventPublisher;
 import com.cognora.platform.common.tenant.TenantContextHolder;
