@@ -11,10 +11,10 @@ import lombok.NoArgsConstructor;
 import java.util.UUID;
 
 /**
- * WebAuthn 娉ㄥ唽璇锋眰DTO
+ * WebAuthn 注册请求 DTO
  * <p>
- * 鐢ㄤ簬娉ㄥ唽鏂扮殑WebAuthn鍑瘉
- * 鍙傝€僃IDO2瑙勮寖鍜孏oogle Passkey瀹炵幇
+ * 用于注册新的 WebAuthn 凭证
+ * 参考 FIDO2 规范和 Google Passkey 实现
  *
  * @author system
  * @since 2025-11-27

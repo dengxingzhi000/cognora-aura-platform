@@ -5,7 +5,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.context.annotation.Configuration;
 
 /**
- * WebAuthn 閰嶇疆
+ * WebAuthn 配置
  *
  * @author Deng
  * @since 2025-12-15
@@ -16,63 +16,63 @@ import org.springframework.context.annotation.Configuration;
 public class WebAuthnConfig {
 
     /**
-     * Relying Party ID (閫氬父鏄煙锟?
+     * Relying Party ID（通常是域名）
      */
     private String id = "localhost";
 
     /**
-     * Relying Party Name (鏄剧ず鍚嶇О)
+     * Relying Party Name（显示名称）
      */
     private String name = "CommonPermissionsFramework";
 
     /**
-     * Relying Party Origin (瀹屾暣锟給rigin URL)
+     * Relying Party Origin（完整 origin URL）
      */
     private String origin = "https://localhost";
 
     /**
-     * 鏄惁瑕佹眰鐢ㄦ埛楠岃瘉
+     * 是否要求用户验证
      */
     private boolean userVerificationRequired = false;
 
     /**
-     * 鏀寔鐨勮璇佸櫒闄勪欢绫诲瀷
-     * platform - 浠呭钩鍙拌璇佸櫒 (锟絋ouchID, FaceID)
-     * cross-platform - 浠呰法骞冲彴璁よ瘉锟?锟結ubiKey)
-     * 锟? 涓よ€呴兘鏀寔
+     * 支持的认证器附件类型
+     * platform - 仅平台认证器（如 TouchID, FaceID）
+     * cross-platform - 仅跨平台认证器（如 YubiKey）
+     * 留空 - 两者都支持
      */
     private String authenticatorAttachment;
 
     /**
-     * 鏀寔锟絩esident key 瑕佹眰
+     * 支持的 resident key 要求
      * required, preferred, discouraged
      */
     private String residentKey = "preferred";
 
-    // ==================== 瓒呮椂涓庣敓鍛藉懆鏈熼厤锟?===================
+    // ==================== 超时与生命周期配置 ====================
 
     /**
-     * 璁よ瘉鎸戞垬杩囨湡鏃堕棿锛堢锟?
-     * 榛樿 120 绉掞紙2 鍒嗛挓锟?
+     * 认证挑战过期时间（秒）
+     * 默认 120 秒（2 分钟）
      */
     private long challengeExpirySeconds = 120L;
 
     /**
-     * 娉ㄥ唽鎸戞垬杩囨湡鏃堕棿锛堢锟?
-     * 榛樿 300 绉掞紙5 鍒嗛挓锛夛紝娉ㄥ唽娴佺▼閫氬父闇€瑕佹洿闀挎椂锟?
+     * 注册挑战过期时间（秒）
+     * 默认 300 秒（5 分钟），注册流程通常需要更长时间
      */
     private long registrationChallengeExpirySeconds = 300L;
 
     /**
-     * 鍑瘉涓嶆椿璺冮槇鍊硷紙澶╋級
-     * 瓒呰繃姝ゅぉ鏁版湭浣跨敤鐨勫嚟璇佸皢琚爣璁颁负涓嶅仴锟?
-     * 榛樿 90 锟?
+     * 凭证不活跃阈值（天）
+     * 超过此天数未使用的凭证将被标记为不健康
+     * 默认 90 天
      */
     private long credentialInactiveDays = 90L;
 
     /**
-     * 璁よ瘉灏濊瘯鏃ュ織淇濈暀鏃堕棿锛堝ぉ锟?
-     * 榛樿 30 锟?
+     * 认证尝试日志保留时间（天）
+     * 默认 30 天
      */
     private long authAttemptRetentionDays = 30L;
 }

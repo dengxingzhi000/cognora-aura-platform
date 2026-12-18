@@ -29,7 +29,9 @@ import org.springframework.transaction.annotation.EnableTransactionManagement;
 // mapper package was not in @MapperScan, so the context failed with "No qualifying bean of type
 // SysAuditLogMapper". Keep the scan to this service plus the shared library.
 @ComponentScan(basePackages = {"com.cognora.platform.auth", "com.cognora.platform.common"})
-@EnableDubbo(scanBasePackages = "com.cognora.platform")
+// auth exposes no @DubboService providers; scanning the whole platform tree only slows startup and
+// risks exporting providers from dependencies that happen to be on the classpath.
+@EnableDubbo(scanBasePackages = "com.cognora.platform.auth")
 public class AuthApplication {
     
     public static void main(String[] args) {

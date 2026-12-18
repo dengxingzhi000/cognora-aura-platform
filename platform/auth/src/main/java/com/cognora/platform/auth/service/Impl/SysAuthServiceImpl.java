@@ -41,13 +41,12 @@ import jakarta.annotation.PostConstruct;
 
 import java.time.Duration;
 import java.time.LocalDateTime;
-import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
 /**
- * 璁よ瘉鏈嶅姟
+ * 认证服务
  *
  * @author Deng
  * createData 2025/10/14 15:00
@@ -124,15 +123,13 @@ public class SysAuthServiceImpl implements ISysAuthService {
                 throw new BadCredentialsException("Authentication failed");
             }
 
-            // 3. Check MFA
+            // 3. Check MFA（失败原因统一交给下方 catch 记录一次审计，避免重复写入）
             if (Boolean.TRUE.equals(user.getTwoFactorEnabled())) {
                 if (!StringUtils.hasText(request.getTwoFactorCode())) {
-                    auditLogService.recordLoginFailure(username, ipAddress, "MFA enabled but verification code not provided");
                     businessMetrics.recordLoginAttempt(false, "mfa");
                     throw new BadCredentialsException("Two-factor authentication enabled, verification code required");
                 }
                 if (!verifyTwoFactor(user.getTwoFactorSecret(), request.getTwoFactorCode(), user.getUserId())) {
-                    auditLogService.recordLoginFailure(username, ipAddress, "Two-factor verification failed");
                     businessMetrics.recordLoginAttempt(false, "mfa");
                     throw new BadCredentialsException("Two-factor verification code incorrect");
                 }
@@ -152,8 +149,8 @@ public class SysAuthServiceImpl implements ISysAuthService {
             }
 
             // 5. Generate tokens
-            Set<String> roles = user.getRoles();
-            Set<String> permissions = user.getPermissions();
+            Set<String> roles = user.getRoles() != null ? user.getRoles() : Set.of();
+            Set<String> permissions = user.getPermissions() != null ? user.getPermissions() : Set.of();
             List<String> amr = Boolean.TRUE.equals(user.getTwoFactorEnabled()) ? List.of("pwd", "mfa") :
                     List.of("pwd");
             UUID tenantId = TenantContextHolder.getRequiredTenantId();
@@ -169,11 +166,18 @@ public class SysAuthServiceImpl implements ISysAuthService {
             // 6. Clear login attempts
             clearLoginAttempts(username);
 
-            // 7. Update last login (Dubbo first, fallback to Feign)
+            // 7. Update last login (Dubbo first, fallback to REST)；最后登录信息更新失败不影响已签发的令牌
             try {
                 userDubboService.updateLastLogin(user.getUserId(), ipAddress, LocalDateTime.now());
             } catch (Exception ex) {
-                userServiceClient.updateLastLogin(user.getUserId(), ipAddress);
+                log.warn("Dubbo updateLastLogin failed for user={}, falling back to REST: {}",
+                        LogUtils.sanitizeForLog(username), LogUtils.sanitizeForLog(ex.getMessage()));
+                try {
+                    userServiceClient.updateLastLogin(user.getUserId(), ipAddress);
+                } catch (Exception restEx) {
+                    log.warn("updateLastLogin failed for user={}: {}",
+                            LogUtils.sanitizeForLog(username), LogUtils.sanitizeForLog(restEx.getMessage()));
+                }
             }
 
             // 8. Audit log
@@ -201,10 +205,10 @@ public class SysAuthServiceImpl implements ISysAuthService {
                     .build();
 
         } catch (AuthenticationException e) {
-            incrementLoginAttempts(username);
+            int attempts = incrementLoginAttempts(username);
             auditLogService.recordLoginFailure(username, ipAddress, e.getMessage());
 
-            int remainingAttempts = securityProperties.getMaxLoginAttempts() - getLoginAttempts(username);
+            int remainingAttempts = Math.max(0, securityProperties.getMaxLoginAttempts() - attempts);
             String message = "Invalid username or password";
             if (remainingAttempts > 0) {
                 message += ", attempts remaining: " + remainingAttempts;
@@ -220,28 +224,26 @@ public class SysAuthServiceImpl implements ISysAuthService {
         }
     }
 
-    private int getLoginAttempts(String username) {
+    /**
+     * 原子递增失败次数并返回最新值。
+     *
+     * <p>脚本通过 {@link StringRedisTemplate} 执行：Lua 的 INCR 计数器是纯字符串，
+     * 而共享的 {@code RedisTemplate<String, Object>} 使用 JSON 序列化器，会把
+     * {@code ARGV} 序列化成带引号的 JSON 字符串，导致 {@code PEXPIRE} 收到非法毫秒数。
+     * 返回值直接复用脚本的 INCR 结果，省去一次额外的 GET。</p>
+     */
+    private int incrementLoginAttempts(String username) {
         String attemptKey = LOGIN_ATTEMPTS_PREFIX + username;
         try {
-            Integer attempts = (Integer) redisTemplate.opsForValue().get(attemptKey);
-            return attempts != null ? attempts : 0;
-        } catch (Exception e) {
-            log.warn("Redis GET failed for key={}: {}",
-                    LogUtils.sanitizeForLog(attemptKey), LogUtils.sanitizeForLog(e.getMessage()));
-            return 0;
-        }
-    }
-
-    private void incrementLoginAttempts(String username) {
-        String attemptKey = LOGIN_ATTEMPTS_PREFIX + username;
-        try {
-            redisTemplate.execute(
+            Long attempts = stringRedisTemplate.execute(
                     luaScriptRegistry.get("auth:increment_and_expire", Long.class),
-                    Collections.singletonList(attemptKey),
+                    List.of(attemptKey),
                     String.valueOf(securityProperties.getLockDuration()));
+            return attempts != null ? attempts.intValue() : 0;
         } catch (Exception e) {
             log.error("Redis INCR+EXPIRE failed for key={}: {}",
                     LogUtils.sanitizeForLog(attemptKey), LogUtils.sanitizeForLog(e.getMessage()));
+            return 0;
         }
     }
 
@@ -297,6 +299,8 @@ public class SysAuthServiceImpl implements ISysAuthService {
 
         Set<String> roles = userDubboService.findRolesByUserId(userId);
         Set<String> permissions = userDubboService.findPermissionsByUserId(userId);
+        roles = roles != null ? roles : Set.of();
+        permissions = permissions != null ? permissions : Set.of();
 
         JwtUtils.TokenPair tokenPair = jwtUtils.refreshTokenWithRotation(
                 refreshToken, roles, permissions, deviceId, ipAddress);
@@ -329,8 +333,9 @@ public class SysAuthServiceImpl implements ISysAuthService {
 
     @Override
     public List<UserSessionDTO> listSessions(String accessToken) {
-        UUID userId = jwtUtils.getUserIdFromToken(requireToken(accessToken));
-        String currentDeviceId = jwtUtils.getDeviceIdFromToken(accessToken);
+        String token = requireToken(accessToken);
+        UUID userId = jwtUtils.getUserIdFromToken(token);
+        String currentDeviceId = jwtUtils.getDeviceIdFromToken(token);
 
         return jwtUtils.listActiveSessions(userId).stream()
                 .map(session -> toSessionDTO(session, currentDeviceId))
@@ -370,8 +375,9 @@ public class SysAuthServiceImpl implements ISysAuthService {
 
     @Override
     public int logoutOtherSessions(String accessToken) {
-        UUID userId = jwtUtils.getUserIdFromToken(requireToken(accessToken));
-        String currentDeviceId = jwtUtils.getDeviceIdFromToken(accessToken);
+        String token = requireToken(accessToken);
+        UUID userId = jwtUtils.getUserIdFromToken(token);
+        String currentDeviceId = jwtUtils.getDeviceIdFromToken(token);
         if (!StringUtils.hasText(currentDeviceId)) {
             throw new UnauthorizedException("Token is missing device binding");
         }

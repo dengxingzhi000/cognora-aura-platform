@@ -39,8 +39,9 @@ public final class SessionLocationResolver {
         if (ipAddress == null || ipAddress.isBlank()) {
             return false;
         }
-        // X-Forwarded-For 可能是逗号分隔链，只取最前面的客户端地址。
-        String value = ipAddress.split(",")[0].trim();
+        // X-Forwarded-For 可能是逗号分隔链，只取最前面的客户端地址（用 indexOf 避免每次 split 编译正则）。
+        int comma = ipAddress.indexOf(',');
+        String value = (comma >= 0 ? ipAddress.substring(0, comma) : ipAddress).trim();
         if (value.startsWith("[")) {
             int end = value.indexOf(']');
             value = end > 0 ? value.substring(1, end) : value.substring(1);

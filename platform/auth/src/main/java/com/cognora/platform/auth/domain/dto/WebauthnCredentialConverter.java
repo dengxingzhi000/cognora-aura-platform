@@ -4,14 +4,12 @@ import com.cognora.platform.auth.domain.entity.WebauthnCredential;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
-import java.util.UUID;
-import java.util.stream.Collectors;
 
 /**
- * WebAuthn 鍑瘉杞崲锟?
+ * WebAuthn 凭证转换器。
  * <p>
- * 瀹炵幇Entity鍜孌TO涔嬮棿鐨勮浆锟?
- * 闅愯棌鏁忔劅淇℃伅锛屼繚鎶ゆ暟鎹畨锟?
+ * 实现 Entity 和 DTO 之间的转换，
+ * 隐藏敏感信息（公钥等），保护数据安全。
  *
  * @author system
  * @since 2025-11-27
@@ -19,11 +17,10 @@ import java.util.stream.Collectors;
 @Component
 public class WebauthnCredentialConverter {
     /**
-     * 灏嗗疄浣撹浆鎹负DTO
-     * 绉婚櫎鏁忔劅淇℃伅锛堝叕閽ョ瓑锟?
+     * 将实体转换为 DTO，移除敏感信息（公钥等）。
      *
-     * @param entity 瀹炰綋瀵硅薄
-     * @return DTO 瀵硅薄
+     * @param entity 实体对象
+     * @return DTO 对象
      */
     public WebauthnCredentialDTO toDTO(WebauthnCredential entity) {
         if (entity == null) {
@@ -45,10 +42,10 @@ public class WebauthnCredentialConverter {
     }
 
     /**
-     * 鎵归噺杞崲
+     * 批量转换。
      *
-     * @param entities 瀹炰綋鍒楄〃
-     * @return DTO 鍒楄〃
+     * @param entities 实体列表
+     * @return DTO 列表
      */
     public List<WebauthnCredentialDTO> toDTOList(List<WebauthnCredential> entities) {
         if (entities == null || entities.isEmpty()) {
@@ -56,32 +53,6 @@ public class WebauthnCredentialConverter {
         }
         return entities.stream()
                 .map(this::toDTO)
-                .collect(Collectors.toList());
-    }
-
-    /**
-     * 灏嗘敞鍐岃姹傝浆鎹负瀹炰綋
-     *
-     * @param request 娉ㄥ唽璇锋眰
-     * @param userId  鐢ㄦ埛 ID
-     * @return 瀹炰綋瀵硅薄
-     */
-    public WebauthnCredential toEntity(WebauthnRegistrationRequest request, UUID userId) {
-        if (request == null) {
-            return null;
-        }
-
-        WebauthnCredential entity = new WebauthnCredential();
-        entity.setCredentialId(request.getCredentialId());
-        entity.setUserId(userId);
-        entity.setPublicKeyPem(request.getPublicKeyPem());
-        entity.setAlg(request.getAlgorithm());
-        entity.setSignCount(0L); // 鍒濆璁℃暟锟?
-        entity.setDeviceName(request.getDeviceName());
-        entity.setAaguid(request.getAaguid());
-        entity.setTransports(request.getTransports() != null ? request.getTransports().split(",") : null);
-        entity.setIsActive(true); // 榛樿鍚敤
-
-        return entity;
+                .toList();
     }
 }
