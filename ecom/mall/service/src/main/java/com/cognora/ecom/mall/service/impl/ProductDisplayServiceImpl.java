@@ -96,7 +96,7 @@ public class ProductDisplayServiceImpl extends ServiceImpl<ProductDisplayMapper,
         }
         int reviewCount = display.getReviewCount() == null ? 0 : display.getReviewCount();
         BigDecimal current = display.getRating() == null ? new BigDecimal("5.00") : display.getRating();
-        int next = Math.max(0, reviewCount + reviewDelta);
+        int next = addClampedNonNegative(reviewCount, reviewDelta);
         if (reviewDelta > 0 && rating != null) {
             BigDecimal total = current.multiply(BigDecimal.valueOf(reviewCount))
                     .add(BigDecimal.valueOf(rating));
@@ -104,7 +104,27 @@ public class ProductDisplayServiceImpl extends ServiceImpl<ProductDisplayMapper,
         }
         display.setReviewCount(next);
         int salesCount = display.getSalesCount() == null ? 0 : display.getSalesCount();
-        display.setSalesCount(Math.max(0, salesCount + salesDelta));
+        display.setSalesCount(addClampedNonNegative(salesCount, salesDelta));
         updateById(display);
+    }
+
+    /**
+     * Adds a request-supplied delta without overflowing the stored counter.
+     * <p>
+     * The deltas arrive from {@code @RequestParam} and can be extreme values. Adding two
+     * {@code int}s directly may overflow and wrap negative, which the previous
+     * {@code Math.max(0, ...)} would silently clamp to zero. Widening to {@code long} keeps the
+     * sum in range, and the guards guarantee the result fits a non-negative {@code int} before
+     * it is narrowed back.
+     */
+    private static int addClampedNonNegative(int base, int delta) {
+        long sum = (long) base + delta;
+        if (sum <= 0) {
+            return 0;
+        }
+        if (sum >= Integer.MAX_VALUE) {
+            return Integer.MAX_VALUE;
+        }
+        return (int) sum;
     }
 }
