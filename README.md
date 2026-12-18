@@ -257,7 +257,7 @@ setting anything. Override via your shell or a `.env` file — never commit one:
 | 🤖   | **Agent Gateway**       | Authenticated, tenant-aware BFF for the enterprise and browser AI runtimes                    |
 | 📊   | **Observability**       | Sentinel circuit breaking, SkyWalking tracing, Prometheus metrics, Grafana dashboards         |
 | 🏢   | **Multi-Tenant**        | Tenant isolation with dynamic data source routing and configurable feature flags              |
-| 🖥️   | **Modern Frontend**     | Next.js 16 App Router, shadcn/ui + Ant Design 6 (migration in progress), Zustand, TanStack Query (separate repo) |
+| 🖥️   | **Modern Frontend**     | Next.js 16 App Router, shadcn/ui, Zustand, TanStack Query (separate repo)                    |
 | 📦   | **Domain-Driven**       | Clean CQRS separation, aggregate roots, domain events via Kafka/RabbitMQ                      |
 | ☸️   | **Cloud Native**        | Kubernetes manifests for the core and e-commerce layers, Helm charts, ArgoCD GitOps, canary auth |
 
@@ -274,7 +274,7 @@ setting anything. Override via your shell or a `.env` file — never commit one:
 | **RPC**        | Apache Dubbo 3.3.7 (internal service calls)                                                      |
 | **Scheduling** | XXL-Job 3.5.0 (distributed task scheduling)                                                      |
 | **Monitoring** | Sentinel, SkyWalking 10.4.0 (OAP), Micrometer + Prometheus                                       |
-| **Frontend**   | Next.js 16 (App Router), React 19, shadcn/ui, Ant Design 6, Zustand 5, TanStack Query 5, ECharts, next-intl |
+| **Frontend**   | Next.js 16 (App Router), React 19, shadcn/ui, Zustand 5, TanStack Query 5, ECharts, next-intl |
 | **DevOps**     | Docker, Kubernetes, Helm, ArgoCD, GitHub Actions, SonarCloud, OWASP                              |
 | **Testing**    | JUnit 5, Mockito, Testcontainers 2, k6 load testing, Playwright E2E                               |
 
@@ -369,7 +369,7 @@ names the constraint that actually shapes the design, not just the config.
 
 | Module                          | Port   | Description                                                                                       |
 | ------------------------------- | ------ | ------------------------------------------------------------------------------------------------- |
-| `cognora-aura-web`              | 3000   | Frontend (separate repo) — Next.js 16, shadcn/ui + Ant Design 6, Zustand, TanStack Query           |
+| `cognora-aura-web`              | 3000   | Frontend (separate repo) — Next.js 16, shadcn/ui, Zustand, TanStack Query                         |
 | `platform-gateway`              | 8761   | API Gateway — routing, rate limiting, cross-cutting concerns                                      |
 | `platform-auth`                 | 8106   | Authentication — OAuth2, JWT, WebAuthn passwordless login                                         |
 | `platform-system`               | 8081   | System management — users, roles, permissions, departments                                        |

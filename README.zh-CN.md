@@ -6,14 +6,14 @@
 
 ### 面向高并发电商场景的云原生供应链中台。
 
-**27 个后端服务。一台笔记本。真实的分布式事务、Redis 热路径库存，
-以及一套 Next.js 控制台。**
+**28 个后端服务。一台笔记本。真实的分布式事务、Redis 热路径库存、
+完整的电商业务层，以及一套 Next.js 控制台。**
 
 [![Build](https://img.shields.io/github/actions/workflow/status/dengxingzhi000/cognora-aura-platform/maven-build.yml?branch=master&style=flat-square&logo=github&label=build)](https://github.com/dengxingzhi000/cognora-aura-platform/actions)
 [![Stars](https://img.shields.io/github/stars/dengxingzhi000/cognora-aura-platform?color=ffcb47&labelColor=black&style=flat-square&logo=github)](https://github.com/dengxingzhi000/cognora-aura-platform/stargazers)
 [![Forks](https://img.shields.io/github/forks/dengxingzhi000/cognora-aura-platform?color=8ae8ff&labelColor=black&style=flat-square&logo=github)](https://github.com/dengxingzhi000/cognora-aura-platform/network/members)
 [![Issues](https://img.shields.io/github/issues/dengxingzhi000/cognora-aura-platform?color=ff80eb&labelColor=black&style=flat-square&logo=github)](https://github.com/dengxingzhi000/cognora-aura-platform/issues)
-[![Services](https://img.shields.io/badge/services-27-blue?style=flat-square)](#模块)
+[![Services](https://img.shields.io/badge/services-28-blue?style=flat-square)](#模块)
 [![Java](https://img.shields.io/badge/Java-21-007396?logo=openjdk&logoColor=white&style=flat-square)](https://openjdk.org/)
 [![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.x-6DB33F?logo=springboot&logoColor=white&style=flat-square)](https://spring.io/projects/spring-boot)
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue?style=flat-square)](./LICENSE)
@@ -52,13 +52,16 @@
 做供应链软件意味着要在无法共享事务的系统之间协调库存、订单、供应商、仓储、
 承运商与资金。而在秒杀流量下把这些做对、并证明它是对的，是其中最贵的部分。
 
-Cognora Aura Platform 是一份可运行的参考实现。API 网关背后是 27 个可独立部署的后端服务，
+Cognora Aura Platform 是一份可运行的参考实现。API 网关背后是 28 个可独立部署的后端服务，
 真正扛得住生产流量的模式已经接好：Redis Lua 原子扣减库存、Seata AT 保证跨服务一致性、
 `@Master`/`@Slave` 读写分离、枚举驱动的订单状态流转、按租户路由的数据源，
 以及把跨库读从写路径上剥离出去的 CQRS 拆分。
 
-全部可在本地跑起来。`docker-compose up -d`、初始化数据库、构建，前端即可在 3000 端口访问，
-无需任何云账号或付费依赖。
+同一套网关、多租户隔离、权限目录与审计链路同样覆盖电商层 —— 商城、会员、营销、
+支付、订单中心、履约、搜索、分析与直播间。
+
+全部可在本地跑起来。`docker-compose up -d`、初始化数据库、构建、启动各服务，前端即可在
+3000 端口访问，无需任何云账号或付费依赖。
 
 ## 快速开始
 
@@ -82,15 +85,17 @@ Cognora Aura Platform 是一份可运行的参考实现。API 网关背后是 27
 docker-compose up -d
 
 # 可选 profile —— 先完成第 3 步构建
-docker-compose --profile ecommerce up -d        # 8 个电商服务
-docker-compose --profile agent up -d --build    # Agent BFF + 运行时（独立仓库）
+docker-compose --profile core up -d              # 核心服务容器（18 个）
+docker-compose --profile ecommerce up -d         # 电商服务（9 个，含 ecom-live）
+docker-compose --profile agent up -d --build     # Agent BFF + 运行时（独立仓库）
 ```
 
 > [!NOTE]
-> 默认 profile 只启动基础设施（Nacos、PostgreSQL、Redis、Kafka、RabbitMQ、
+> 默认 profile 只启动基础设施 —— 25 个容器（Nacos、PostgreSQL、Redis、Kafka、RabbitMQ、
 > Elasticsearch、Seata、XXL-Job、Sentinel、Prometheus/Grafana、SkyWalking、
-> PgBouncer、schema-registry 与 ClickHouse）。核心 Java 服务以本地 JVM 进程运行，
-> 不在 Compose 中。`ecommerce` 与 `agent` profile 需要在 `.env` 中提供
+> PgBouncer、schema-registry 与 ClickHouse）。`core`（18）、`ecommerce`（9）、
+> `agent`（3）与 `maintenance`（1）profile 用于按需启动服务容器；核心服务也可以直接以
+> 本地 JVM 进程运行（第 4 步）。`core`、`ecommerce` 与 `agent` profile 需要在 `.env` 中提供
 > `JWT_SECRET`（≥ 64 字符）与 `API_SECRET_INTERNAL_SERVICE`（≥ 32 字符）；
 > 参考 `.env.example`。
 
@@ -228,16 +233,17 @@ npm run dev
 
 | 图标 | 特性             | 说明                                                                      |
 | ---- | ---------------- | ------------------------------------------------------------------------- |
-| 🏗️   | **微服务架构**   | 27 个可独立部署服务，含 API 网关、服务发现与配置中心                      |
+| 🏗️   | **微服务架构**   | 28 个可独立部署服务，含 API 网关、服务发现与配置中心                      |
 | 🔐   | **企业级安全**   | OAuth2 + JWT + WebAuthn 无密码登录，RBAC 细粒度数据权限控制               |
 | 💰   | **分布式事务**   | Seata AT/TCC/Saga 多种模式保障跨服务数据一致性                            |
 | ⚡   | **高性能**       | Redis Lua 原子库存扣减、读写分离、分区表                                  |
 | 🔍   | **全文搜索**     | Elasticsearch 检索能力，通过 Debezium 读取 PostgreSQL WAL 实现近实时同步 |
 | 🧠   | **决策引擎**     | 电商决策矩阵，支持智能定价、库存预测、A/B 测试                            |
+| 🎥   | **直播电商**     | 直播间、商品挂载、聊天、虚拟礼物、通过支付回调打赏以及评价审核            |
 | 🤖   | **Agent 网关**   | 面向企业/浏览器 AI 运行时的认证与租户感知 BFF                            |
 | 📊   | **可观测性**     | Sentinel 熔断、SkyWalking 链路追踪、Prometheus 指标、Grafana 看板         |
 | 🏢   | **多租户**       | 租户隔离、动态数据源路由、可配置特性开关                                  |
-| 🖥️   | **现代化前端**   | Next.js 16 App Router、shadcn/ui + Ant Design 6（迁移中）、Zustand、TanStack Query |
+| 🖥️   | **现代化前端**   | Next.js 16 App Router、shadcn/ui、Zustand、TanStack Query（独立仓库）     |
 | 📦   | **领域驱动设计** | 清晰的 CQRS 分离、聚合根、通过 Kafka/RabbitMQ 传递领域事件                |
 | ☸️   | **云原生**       | 核心与电商层的 Kubernetes 清单、Helm Chart、ArgoCD GitOps、灰度发布（auth） |
 
@@ -245,49 +251,48 @@ npm run dev
 
 | 层级        | 组件                                                                                              |
 | ----------- | ------------------------------------------------------------------------------------------------- |
-| **后端**    | Java 21（虚拟线程）、Spring Boot 4.1.2、Spring Cloud 2025.1.4                                     |
+| **后端**    | Java 21（虚拟线程）、Spring Boot 4.2.1、Spring Cloud 2026.0.1、Jackson 3                         |
 | **Alibaba** | Spring Cloud Alibaba 2025.1.0.0（Nacos、Sentinel、Seata）                                         |
-| **数据库**  | PostgreSQL、MyBatis-Plus 3.5.17                                                                   |
-| **缓存**    | Redis（分布式缓存，Lua 脚本实现原子操作）                                                         |
+| **数据库**  | PostgreSQL 18、MyBatis-Plus 3.5.19、Flyway 13.15.0                                                |
+| **缓存**    | Redis 8（分布式缓存，Lua 脚本实现原子操作）                                                       |
 | **搜索**    | Elasticsearch 9.5.5、Debezium（PostgreSQL WAL CDC）                                               |
-| **消息**    | Kafka（事件流）、RabbitMQ（可靠队列）                                                             |
-| **RPC**     | Apache Dubbo 3.3.6（内部服务调用）                                                                |
+| **消息**    | Kafka（事件流）、RabbitMQ 4.4（可靠队列）                                                         |
+| **RPC**     | Apache Dubbo 3.3.7（内部服务调用）                                                                |
 | **调度**    | XXL-Job 3.5.0（分布式任务调度）                                                                   |
-| **监控**    | Sentinel、SkyWalking 9.3.0、Micrometer + Prometheus                                               |
-| **前端**    | Next.js 16（App Router）、React 19、shadcn/ui、Ant Design 6、Zustand 5、TanStack Query 5、ECharts、next-intl |
+| **监控**    | Sentinel、SkyWalking 10.4.0（OAP）、Micrometer + Prometheus                                       |
+| **前端**    | Next.js 16（App Router）、React 19、shadcn/ui、Zustand 5、TanStack Query 5、ECharts、next-intl   |
 | **DevOps**  | Docker、Kubernetes、Helm、ArgoCD、GitHub Actions、SonarCloud、OWASP                               |
-| **测试**    | JUnit 5、k6 压测、Playwright E2E                                                                  |
+| **测试**    | JUnit 5、Mockito、Testcontainers 2、k6 压测、Playwright E2E                                      |
 
 ## 架构
 
 ```
-   ┌──────────────────┐
-   │  前端            │
-   │cognora-aura-web  │
-   │      :3000       │
-   └────────┬─────────┘
+   ┌────────────────────┐
+   │  前端              │
+   │  cognora-aura-web  │
+   └────────┬───────────┘
             │
-   ┌────────▼─────────┐
-   │  API 网关        │
-   │  platform-gateway│
-   │  :8761           │
-   └────────┬─────────┘
+   ┌────────▼─────────────────────────────────────────────────────┐
+   │  API 网关                                                    │
+   │  platform-gateway                                            │
+   │  :8761                                                       │
+   └────────┬─────────────────────────────────────────────────────┘
             │
-   ┌────────▼───────────────────────────────────────────────┐
-   │  供应链核心层 — Dubbo RPC 经 Nacos 注册中心              │
-   │  auth :8106 · system :8081 · file :8214 · product :8201 │
-   │  inventory :8202 · order :8203 · warehouse :8204        │
-   │  logistics :8205 · supplier :8206 · purchase :8207      │
-   │  finance :8208 · message :8215 · approval :8209          │
-   │  audit :8210 · notify :8211 · tenant :8212 · document :8213│
-   └────────┬───────────────────────────────────────────────┘
-             │
-   ┌────────▼───────────────────────────────────────────────┐
-   │  电商业务层                                              │
-   │  mall :8301 · member :8302 · promotion :8303             │
-   │  payment :8304 · order-center :8305 · fulfillment :8306  │
-   │  search :8307 · analytics :8308                          │
-   └─────────────────────────────────────────────────────────┘
+   ┌────────▼─────────────────────────────────────────────────────┐
+   │  供应链核心层 — Dubbo RPC 经 Nacos 注册中心                  │
+   │  auth :8106 · system :8081 · file :8214 · product :8201      │
+   │  inventory :8202 · order :8203 · warehouse :8204             │
+   │  logistics :8205 · supplier :8206 · purchase :8207           │
+   │  finance :8208 · message :8215 · approval :8209              │
+   │  audit :8210 · notify :8211 · tenant :8212 · document :8213  │
+   └────────┬─────────────────────────────────────────────────────┘
+            │
+   ┌────────▼─────────────────────────────────────────────────────┐
+   │  电商业务层                                                  │
+   │  mall :8301 · member :8302 · promotion :8303                 │
+   │  payment :8304 · order-center :8305 · fulfillment :8306      │
+   │  search :8307 · analytics :8308 · live :8309                 │
+   └──────────────────────────────────────────────────────────────┘
 ```
 
 `platform-agent`（:8217）位于核心层旁，是企业级 Agent 与浏览器 Agent 运行时的
@@ -296,9 +301,11 @@ npm run dev
 
 多数服务独占自己的 PostgreSQL 数据库（`db_order`、`db_inventory`、`db_product` 等）；
 电商层则复用已有数据库（`ecom-member` → `db_user`、`ecom-payment` → `db_finance`、
-`ecom-mall` 与 `ecom-order-center` → `db_order`、`ecom-fulfillment` → `db_warehouse`）。
-代码库中不存在任何跨库 JOIN —— 跨库读取一律走各实体的
-`*CrossDatabaseQueryService` CQRS 类，跨库写入则由 `@GlobalTransactional` 包裹，
+`ecom-mall`、`ecom-order-center` 与 `ecom-live` → `db_order`、`ecom-fulfillment` →
+`db_warehouse`），而 `ecom-promotion` 使用 `db_promotion`、`ecom-analytics` 使用
+`db_analytics`、`ecom-search` 仅依赖 Elasticsearch。代码库中不存在任何跨库 JOIN ——
+跨库读取隔离在各服务自己的查询类中（例如 `platform-system` 的
+`*CrossDatabaseQueryService`），跨库写入则由 `@GlobalTransactional` 包裹，
 交由 Seata 回滚。
 
 ## 平台覆盖场景
@@ -318,6 +325,7 @@ npm run dev
 | 审批与审计   | 可配置审批链、操作日志、敏感操作追踪                      | `approval` 8209、`audit` 8210                                                             |
 | 商品检索     | 由 PostgreSQL WAL 捕获而非应用写入保持同步的 Elasticsearch 全文检索 | `search` 8307、Debezium → Elasticsearch                                                    |
 | 数据分析     | ClickHouse OLAP + PostgreSQL 元数据 + Kafka ODS 接入      | `analytics` 8308 —— ClickHouse 8123                                                       |
+| 直播电商     | 直播间与商品挂载、聊天、虚拟礼物、通过支付回调打赏、评价审核 | `ecom-live` 8309 —— 复用 `db_order`，独立 `flyway_history_live` 迁移历史                 |
 | 身份与权限   | OAuth2 + JWT + WebAuthn 无密码登录、带行级数据范围的 RBAC | `auth` 8106、`system` 8081                                                                |
 | 文档生命周期 | DOCX 模板渲染并留审计痕迹，字节存储代理至文件服务         | `document` 8213 → `file` 8214                                                             |
 | AI Agent 运维 | 解析租户/用户/角色，执行权限校验与审计注解，统一任务历史  | `platform-agent` 8217 —— 以 HMAC-SHA256-V3 调用私有的企业（8762）与浏览器（4320）运行时    |
@@ -330,16 +338,17 @@ npm run dev
 ## 模块
 
 > [!NOTE]
-> **8201–8215** 端口区间为供应链核心，`platform-agent` 使用 **8217**；
-> **8301–8308** 区间为电商业务层。`platform-tenant` 监听 **8212**，其按数据库路由的
-> 开关与 HTTP 端口无关。业务服务采用 **api / service 拆分** —— `api/` 承载
+> **8201–8215** 端口区间为供应链核心（Compose `core` profile 将 `platform-message` 覆盖为 **8216**），
+> `platform-agent` 使用 **8217**；**8301–8309** 区间为电商业务层。`platform-tenant` 监听 **8212**，
+> 其按数据库路由的开关与 HTTP 端口无关。业务服务采用 **api / service 拆分** —— `api/` 承载
 > Dubbo RPC 接口与 DTO，`service/` 为可部署的 Spring Boot 工程。
-> `platform-gateway`、`platform-auth`、`platform-system`、`platform-agent`、`lms-tms`
-> 以及 `platform/common` 下的子模块为单模块结构。
+> `platform-gateway`、`platform-auth`、`platform-agent` 与 `ecom-live` 为单模块；
+> `platform-system` 只暴露 `service/` 子模块（没有 `api/`），`lms/tms` 采用常规的
+> `api/` + `service/` 结构，`platform/common` 下的模块均为公共库。
 
 | 模块                            | 端口   | 描述                                                                                     |
 | ------------------------------- | ------ | ---------------------------------------------------------------------------------------- |
-| `cognora-aura-web`（独立仓库）  | 3000   | 前端 —— Next.js 16、shadcn/ui + Ant Design 6、Zustand、TanStack Query                    |
+| `cognora-aura-web`（独立仓库）  | 3000   | 前端 —— Next.js 16、shadcn/ui、Zustand、TanStack Query                                   |
 | `platform-gateway`              | 8761   | API 网关 —— 路由、限流、横切关注点                                                       |
 | `platform-auth`                 | 8106   | 认证服务 —— OAuth2、JWT、WebAuthn 无密码登录                                             |
 | `platform-system`               | 8081   | 系统管理 —— 用户、角色、权限、部门                                                       |
@@ -367,6 +376,7 @@ npm run dev
 | `ecom-fulfillment`              | 8306   | 履约 —— 订单履约、出库、配送跟踪                                                         |
 | `ecom-search`                   | 8307   | 搜索 —— Elasticsearch 全文检索                                                           |
 | `ecom-analytics`                | 8308   | 数据分析 —— ClickHouse OLAP + PostgreSQL 元数据、Kafka ODS 接入                          |
+| `ecom-live`                     | 8309   | 直播电商 —— 直播间、商品挂载、聊天、虚拟礼物、打赏、评价                                 |
 | `platform-common`               | —      | 公共库 —— core、data、data-rw、data-rw-stub、cache、web、system-contract、monitoring、integration、decision-*、security |
 
 ### 项目结构
@@ -417,7 +427,8 @@ cognora-aura-platform/
 │   ├── order-center/        # 集中式订单编排
 │   ├── fulfillment/         # 订单履约与配送
 │   ├── search/              # Elasticsearch 全文搜索
-│   └── analytics/           # ClickHouse OLAP + PG 元数据
+│   ├── analytics/           # ClickHouse OLAP + PG 元数据
+│   └── live/                # 直播间、商品挂载、聊天、礼物、打赏、评价
 ├── lms/                     # 物流域
 │   └── tms/                 # 运输管理（lms-tms）
 ├── deploy/                  # K8s 清单、Helm、ArgoCD、PgBouncer、Redis、Istio、混沌工程
@@ -506,7 +517,7 @@ public enum OrderStatus {
 ## Kubernetes 部署
 
 > [!NOTE]
-> 8 个 `deploy/k8s/ecom-*.yaml` 清单已存在，但它们由
+> 9 个 `deploy/k8s/ecom-*.yaml` 清单已存在，但它们由
 > `scripts/gen_ecom_k8s_manifests.py` **生成** —— 请重新生成而不是手工修改，CI 会执行
 > `--check`。这些清单尚未在真实集群上验证过，只能作为起点。企业级 Agent 与浏览器
 > Agent 的清单也已存在，但其运行时镜像由各自仓库维护。
@@ -562,7 +573,7 @@ kubectl apply -f deploy/argocd/application.yaml
 | `platform-document`  | 8213   |                         |
 | `platform-file`      | 8214   |                         |
 
-`ecom-*` 清单（8 个）由脚本生成；`platform-agent`、`enterprise-agent` 与
+`ecom-*` 清单（9 个）由脚本生成；`platform-agent`、`enterprise-agent` 与
 `browser-agent` 采用拆分（`-deployment.yml` / `-service.yml`）形式。
 
 ## 运维
@@ -713,8 +724,9 @@ Spring State Machine 依赖在父 POM 中已声明但并未使用。流转规则
 
 因为 PR 会跑真实测试。`.github/workflows/maven-build.yml` 在 PR 上执行
 `mvn clean test-compile test`，单元测试失败会让必检项 **Build and Test** 失败。
-同一任务还会执行 OpenAPI 快照漂移检查、权限注解/权限目录检查、端口冲突检查和
-ecom K8s 清单生成检查。推送到 `master`/`develop` 的构建会执行 `mvn clean verify`，
+同一任务还会执行 OpenAPI 快照漂移检查、权限注解/权限目录检查、端口冲突检查、
+发版版本一致性检查（`check_release_version.py`）和 ecom K8s 清单生成检查。
+推送到 `master`/`develop` 的构建会执行 `mvn clean verify`，
 外加一项 schema 校验：任何列出的表若缺少 `tenant_id` 列即失败（14 个数据库）。
 独立的 `coverage-gate` 任务执行按模块 ratchet；前端门禁已迁到
 `cognora-aura-web` 仓库。
@@ -739,9 +751,11 @@ WAL 变更并投递到 Elasticsearch —— 只有运行依赖它们的服务时
 `db_product` 等。只有 `platform-system` 通过 `@DS` 在多个库之间路由
 （`db_user`、`db_org`、`db_permission` 等）；电商服务则有意复用数据库
 （`ecom-member` → `db_user`、`ecom-payment` → `db_finance`、
-`ecom-mall`/`ecom-order-center` → `db_order`、`ecom-fulfillment` → `db_warehouse`），
-`platform-agent` 独占 `db_agent`。不存在跨库 JOIN；跨库读取走各实体的
-`*CrossDatabaseQueryService` CQRS 类。
+`ecom-mall`/`ecom-order-center`/`ecom-live` → `db_order`、`ecom-fulfillment` → `db_warehouse`），
+其中 `ecom-promotion` 使用 `db_promotion`、`ecom-analytics` 使用 `db_analytics`、
+`ecom-search` 仅依赖 Elasticsearch，`platform-agent` 独占 `db_agent`。不存在跨库 JOIN；
+跨库读取隔离在各服务自己的查询类中（例如 `platform-system` 的
+`*CrossDatabaseQueryService`）。
 
 所有业务表都必须带 `tenant_id` 列。这一点由 CI
 （`scripts/db/ci_validate_tenant_id.sql`）在 14 个数据库上强制校验，缺失则构建失败。
@@ -768,10 +782,15 @@ WAL 变更并投递到 Elasticsearch —— 只有运行依赖它们的服务时
 - [架构决策记录](./docs/design/ADR.md) —— 重大取舍背后的理由
 - [多租户完整指南](./docs/multi-tenant/MULTI_TENANT_GUIDE.md) —— 隔离模型与权限设计
 - [开发规范](./docs/development/DEVELOPMENT_STANDARDS.md) —— 编码、配置与 API 约定
+- [数据库迁移](./docs/development/DATABASE_MIGRATIONS.md) —— Flyway 规则与 schema 变更归属
+- [读写分离](./docs/guides/READ_WRITE_SEPARATION_GUIDE.md) —— 七个读写分离服务的 `@Master`/`@Slave` 路由
 - [API 设计](./docs/technical/API_DESIGN.md) 与 [数据库设计](./docs/technical/DATABASE_DESIGN.md)
 - [集成指南](./docs/guides/) —— Seata AT、Seata TCC、XXL-Job、Elasticsearch
+- [内部签名契约](./docs/security/INTERNAL_SIGNATURE_CONTRACT.md) —— 服务间调用的 HMAC 签名
+- [密钥与启动守卫](./docs/security/SECRETS_AND_STARTUP_GUARDS.md) —— 生产 profile 密钥强制校验
 - [运维手册](./docs/operations/OPERATIONS_MANUAL.md) —— 部署、监控、故障处理
 - [应急手册](./docs/operations/runbooks/) —— 发布回滚、数据库故障切换、Redis 故障切换、事件响应
+- [告警](./docs/operations/ALERTING.md) —— Alertmanager 路由与审计拒绝告警
 - [覆盖率门禁](./docs/development/COVERAGE_GATE.md) —— 按模块 ratchet 与如何上调基线
 - [权限解析契约](./docs/security/PERMISSION_RESOLUTION_CONTRACT.md) —— 权限查询失败即拒绝
 - [性能基准](./docs/project-management/PERFORMANCE_BENCHMARK.md) —— 压测目标与基线
