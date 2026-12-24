@@ -3,8 +3,11 @@ package com.cognora.ecom.live.controller;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.cognora.ecom.live.domain.entity.LiveRoom;
 import com.cognora.ecom.live.domain.vo.LiveRoomDetail;
+import com.cognora.ecom.live.domain.vo.WsTicketResponse;
 import com.cognora.ecom.live.service.ILiveRoomService;
+import com.cognora.ecom.live.service.ILiveTicketService;
 import com.cognora.platform.common.log.annotation.AuditLog;
+import com.cognora.platform.common.web.util.SecurityUtils;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -29,6 +32,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class LiveRoomController {
 
     private final ILiveRoomService roomService;
+    private final ILiveTicketService ticketService;
 
     @Operation(summary = "分页查询直播间", description = "按状态、主播与标题关键字分页查询直播间。")
     @GetMapping("/rooms/page")
@@ -110,6 +114,14 @@ public class LiveRoomController {
     @Operation(summary = "点赞直播间", description = "累加直播间点赞数并返回最新值。")
     @PostMapping("/rooms/{roomId}/like")
     public long like(@Parameter(description = "直播间 ID") @PathVariable Long roomId) {
-        return roomService.like(roomId);
+        String userId = SecurityUtils.requireCurrentUserUuid().toString();
+        return roomService.like(roomId, userId);
+    }
+
+    @Operation(summary = "签发实时连接票据", description = "买家进入直播中房间时换取 60 秒一次性 WebSocket 票据。")
+    @PostMapping("/rooms/{roomId}/ws-ticket")
+    public WsTicketResponse wsTicket(@Parameter(description = "直播间 ID") @PathVariable Long roomId) {
+        String userId = SecurityUtils.requireCurrentUserUuid().toString();
+        return ticketService.issue(roomId, userId);
     }
 }
