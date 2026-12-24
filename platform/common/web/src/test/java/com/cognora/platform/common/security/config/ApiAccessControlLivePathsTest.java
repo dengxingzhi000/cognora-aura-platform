@@ -1,9 +1,12 @@
 package com.cognora.platform.common.security.config;
 
+import com.cognora.platform.common.security.util.RequestPathMatcher;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Pins the exemption classification of the ecom-live realtime Phase 1 endpoints.
@@ -52,5 +55,18 @@ class ApiAccessControlLivePathsTest {
     @DisplayName("既有打赏支付回写仍留在 internalSignaturePaths")
     void liveTipPaidStaysInternalSignaturePath() {
         assertThat(properties.getInternalSignaturePaths()).contains(TIP_PAID);
+    }
+
+    @Test
+    @DisplayName("真实请求路径按清单规则匹配到预期的豁免/验签通道")
+    void concretePathsMatchTheConfiguredRules() {
+        String ticketPath = "/api/v1/live/rooms/930000000000000301/ws-ticket";
+        String internalPath = "/api/v1/live/rooms/930000000000000301/messages/internal";
+
+        assertTrue(RequestPathMatcher.matches(ticketPath, properties.getExemptPaths()));
+        assertFalse(RequestPathMatcher.matches(ticketPath, properties.getInternalSignaturePaths()));
+        assertTrue(RequestPathMatcher.matches(internalPath, properties.getInternalSignaturePaths()));
+        assertFalse(RequestPathMatcher.matches(internalPath, properties.getExemptPaths()));
+        assertFalse(RequestPathMatcher.matches(internalPath, properties.getWhitelist()));
     }
 }
