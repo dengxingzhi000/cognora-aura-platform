@@ -1,12 +1,12 @@
 # 直播间实时互动 Phase 1：ecom-live 后端 Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** 让 `ecom-live` 具备实时互动所需的全部服务端原语——一次性连接票据、Redis Pub/Sub 事件广播、弹幕治理（限流+敏感词）、点赞热 key 聚合、在线人数汇总与回写、打赏榜 SQL 聚合、内部弹幕写接口——同时保持现有轮询接口可用。
 
 **Architecture:** 在 `ecom/live` 内新增 `realtime` 包承载事件模型、Redis 键与 Lua 脚本、限流/敏感词/在线/点赞/票据服务；事件经 `StringRedisTemplate` 发布到 `live:events:{tenant}:{room}`，由 Phase 2 的独立 `ecom-live-realtime` 服务订阅并扇出。数据库无迁移：在线数、峰值、点赞以 Redis 为准，定时任务批量回写 `live_room`。
 
-**Tech Stack:** Java 21、Spring Boot 4.1.2、Spring Data Redis (`StringRedisTemplate` + Lua)、Jackson、Micrometer、MyBatis-Plus、JUnit 5 + Mockito（不启动 Spring 上下文）。
+**Tech Stack:** Java 21、Spring Boot 4.2.1、Spring Data Redis (`StringRedisTemplate` + Lua)、Jackson 3、Micrometer、MyBatis-Plus、JUnit 5 + Mockito（不启动 Spring 上下文）。
 
 **Spec:** `docs/superpowers/specs/2026-12-16-live-realtime-design.md`（已批准，2026-12-17）
 
@@ -87,7 +87,7 @@
     - `public LiveEvent publishAfterCommit(LiveEventType type, Long roomId, Object payload)`
     - 行为：`tenantId = TenantContextHolder.getRequiredTenantId().toString()`；生成 `eventId = UUID.randomUUID().toString()`、`occurredAt = Instant.now()`；`redis.convertAndSend(LiveRedisKeys.eventsChannel(tenantId, roomId), objectMapper.writeValueAsString(event))`；任何异常只 `log.warn` + `metrics.eventPublishFailed()`，再返回事件对象。`publishAfterCommit` 在 `TransactionSynchronizationManager.isSynchronizationActive()` 为真时注册 `TransactionSynchronization.afterCommit()` 回调里调用发布，否则立即发布。**不需要单独的 `afterCompletion` 实现**（`afterCommit` 只在提交成功后调用）。
 
-- [ ] **Step 1: 写失败测试 `LiveEventBroadcasterTest`**
+- [x] **Step 1: 写失败测试 `LiveEventBroadcasterTest`**
 
 ```java
 @ExtendWith(MockitoExtension.class)
@@ -146,21 +146,21 @@ class LiveEventBroadcasterTest {
 }
 ```
 
-- [ ] **Step 2: 运行测试确认失败**
+- [x] **Step 2: 运行测试确认失败**
 
 Run: `& $mvn test -pl ../ecom/live -Dtest=LiveEventBroadcasterTest -f com.scm.parent/pom.xml`
 Expected: 编译失败（`LiveEventBroadcaster` 等类不存在），以及 `LiveProperties` 未定义。
 
-- [ ] **Step 3: 实现上述 Interfaces 中列出的全部类**
+- [x] **Step 3: 实现上述 Interfaces 中列出的全部类**
 
 要点：`LiveEvent` 与 payload 用 Java record；`LiveMetrics` 构造 `Counter.builder(name).tag("type", type).register(registry)` 与 `Timer.builder("live.presence.flush").publishPercentileHistogram().register(registry)`（`record(Duration)`）；`LiveEventBroadcaster` 用 `objectMapper.writeValueAsString`，捕获 `Exception`（含 `JsonProcessingException`）后 `log.warn("Live event publish failed: type={}, roomId={}", type, roomId, ex)`。
 
-- [ ] **Step 4: 运行测试确认通过**
+- [x] **Step 4: 运行测试确认通过**
 
 Run: `& $mvn test -pl ../ecom/live -Dtest=LiveEventBroadcasterTest -f com.scm.parent/pom.xml`
 Expected: Tests run: 4, Failures: 0, Errors: 0。
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```powershell
 git add ecom/live/src/main/java/com/cognora/ecom/live/config/LiveProperties.java ecom/live/src/main/java/com/cognora/ecom/live/realtime ecom/live/src/test/java/com/cognora/ecom/live/realtime/LiveEventBroadcasterTest.java
@@ -211,7 +211,7 @@ git commit -m "feat(live): add realtime event model, redis keys and broadcaster"
     ```
   - `LiveRateLimiterServiceImpl` 行为：chat 脚本返回 `1`→`ALLOWED`，`-1`→`RATE_LIMITED`，`-2`→`TOO_FAST`；like 脚本返回 `-1`→`false`，`>=1`→`true`；捕获 `DataAccessException` → `metrics.rateLimitDegraded()`，chat 返回 `ALLOWED`、like 返回 `true`（fail-open）。脚本参数一律以字符串传入：chat `String.valueOf(minIntervalMs), String.valueOf(maxPerMinute), "60000"`；like `String.valueOf(maxPerMinute), "60000"`。key 顺序与上面一致。
 
-- [ ] **Step 1: 写失败测试**
+- [x] **Step 1: 写失败测试**
 
 `LiveModerationServiceImplTest`：
 ```java
@@ -236,21 +236,21 @@ git commit -m "feat(live): add realtime event model, redis keys and broadcaster"
 ```
 （测试中 `TenantContextHolder.setTenantId(TENANT)`，key 里的 `{tenant}` 换成真实 UUID 字符串；Mockito 对 varargs 用 `any()` 时按实际编译签名写，必要时用 `ArgumentMatchers.<Object>any()` 或精确 `eq` 值匹配。）
 
-- [ ] **Step 2: 运行测试确认失败**
+- [x] **Step 2: 运行测试确认失败**
 
 Run: `& $mvn test -pl ../ecom/live -Dtest="LiveModerationServiceImplTest,LiveRateLimiterServiceImplTest" -f com.scm.parent/pom.xml`
 Expected: 编译失败（类/接口不存在）。
 
-- [ ] **Step 3: 实现**
+- [x] **Step 3: 实现**
 
 实现 `ILiveModerationService`/`LiveModerationServiceImpl`、`ILiveRateLimiterService`/`LiveRateLimiterServiceImpl`、`LiveRedisScriptsConfig` 与两个 Lua 文件。`LiveRateLimiterServiceImpl` 用 `@Qualifier("chatRateLimitScript")` / `@Qualifier("likeRateLimitScript")` 注入脚本；`SimpleMeterRegistry` 在测试里直接 new。
 
-- [ ] **Step 4: 运行测试确认通过**
+- [x] **Step 4: 运行测试确认通过**
 
 Run: `& $mvn test -pl ../ecom/live -Dtest="LiveModerationServiceImplTest,LiveRateLimiterServiceImplTest" -f com.scm.parent/pom.xml`
 Expected: 全部 PASS。
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```powershell
 git add ecom/live/src/main/java/com/cognora/ecom/live/service ecom/live/src/main/java/com/cognora/ecom/live/config/LiveRedisScriptsConfig.java ecom/live/src/main/resources/lua/live ecom/live/src/test/java/com/cognora/ecom/live/service/impl/LiveModerationServiceImplTest.java ecom/live/src/test/java/com/cognora/ecom/live/service/impl/LiveRateLimiterServiceImplTest.java
@@ -294,7 +294,7 @@ git commit -m "feat(live): add moderation and redis rate limiters"
     不加 `@PreAuthorize`、不加 `@AuditLog`（服务间 HMAC 通道）。
   - `ApiAccessControlProperties.internalSignaturePaths` 追加 `"/api/v1/live/rooms/*/messages/internal"`。
 
-- [ ] **Step 1: 写失败测试**
+- [x] **Step 1: 写失败测试**
 
 `LiveMessageServiceImplTest`（Mockito，构造 `new LiveMessageServiceImpl(roomMapper, rateLimiter, moderation, broadcaster)`，`ReflectionTestUtils.setField(service, "baseMapper", messageMapper)`）：
 ```java
@@ -319,21 +319,21 @@ git commit -m "feat(live): add moderation and redis rate limiters"
 ```
 `ApiAccessControlLivePathsTest`（`platform/common/web`）：断言 `new ApiAccessControlProperties().getInternalSignaturePaths()` 包含 `"/api/v1/live/rooms/*/messages/internal"`。
 
-- [ ] **Step 2: 运行测试确认失败**
+- [x] **Step 2: 运行测试确认失败**
 
 Run: `& $mvn test -pl ../ecom/live -Dtest=LiveMessageServiceImplTest -f com.scm.parent/pom.xml`
 Run: `& $mvn test -pl ../platform/common/web -Dtest=ApiAccessControlLivePathsTest -f com.scm.parent/pom.xml`
 Expected: 编译/断言失败。
 
-- [ ] **Step 3: 实现**
+- [x] **Step 3: 实现**
 
 按 Interfaces 实现；`post` 与 `postInternal` 共用一个私有 `doPost(...)` 方法以免重复。注意 `LiveMessage` 的 `productId` 为 `null` 时 allowed。
 
-- [ ] **Step 4: 运行测试确认通过**
+- [x] **Step 4: 运行测试确认通过**
 
 两条上面的命令都应 PASS（`platform/common/web` 需要先 `& $mvn install -DskipTests -pl ../platform/common/web -am -f com.scm.parent/pom.xml` 或直接 `-pl ../ecom/live -am` 解析）。
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```powershell
 git add ecom/live/src/main/java/com/cognora/ecom/live/domain/vo/LiveMessageView.java ecom/live/src/main/java/com/cognora/ecom/live/domain/dto/InternalMessageRequest.java ecom/live/src/main/java/com/cognora/ecom/live/service/ILiveMessageService.java ecom/live/src/main/java/com/cognora/ecom/live/service/impl/LiveMessageServiceImpl.java ecom/live/src/main/java/com/cognora/ecom/live/controller/LiveMessageController.java ecom/live/src/test/java/com/cognora/ecom/live/service/impl/LiveMessageServiceImplTest.java platform/common/web/src/main/java/com/cognora/platform/common/security/config/ApiAccessControlProperties.java platform/common/web/src/test/java/com/cognora/platform/common/security/config/ApiAccessControlLivePathsTest.java
@@ -385,7 +385,7 @@ git commit -m "feat(live): govern chat posts, expose message views and internal 
     - `like(roomId, userId)`：`LiveRoom room = requireRoom(roomId); if (!ROOM_LIVE.equals(room.getStatus())) throw new BusinessException(409, HttpStatus.CONFLICT, "ROOM_NOT_LIVE");` 然后 `try { return likeService.like(roomId, userId); } catch (DataAccessException e) { log.warn(...); 走现有 UPDATE like_count = COALESCE(like_count,0)+1; LiveRoom r = getById(roomId); return r == null || r.getLikeCount() == null ? 0L : r.getLikeCount(); }`（降级路径与旧行为一致）。
   - `LiveRoomController.like`：`String userId = SecurityUtils.requireCurrentUserUuid().toString(); return roomService.like(roomId, userId);`
 
-- [ ] **Step 1: 写失败测试**
+- [x] **Step 1: 写失败测试**
 
 `LiveLikeServiceImplTest`（mock `StringRedisTemplate`、`RedisScript`、`ILiveRateLimiterService`、`LiveEventBroadcaster`；用 `SimpleMeterRegistry` 建 `LiveMetrics`；`TenantContextHolder` 设置/清理）：
 ```java
@@ -409,21 +409,21 @@ git commit -m "feat(live): govern chat posts, expose message views and internal 
 @Test void likeRejectsNonLiveRoom() { /* 返回 BusinessException 409 ROOM_NOT_LIVE */ }
 ```
 
-- [ ] **Step 2: 运行测试确认失败**
+- [x] **Step 2: 运行测试确认失败**
 
 Run: `& $mvn test -pl ../ecom/live -Dtest="LiveLikeServiceImplTest,LiveRoomServiceImplTest" -f com.scm.parent/pom.xml`
 Expected: 编译失败。
 
-- [ ] **Step 3: 实现**
+- [x] **Step 3: 实现**
 
 按 Interfaces 实现；`@EnableScheduling` 在 Task 5 统一加到 `LiveServiceApplication`，本 Task 的 `@Scheduled` 方法无需测试上下文即可被单测直接调用。
 
-- [ ] **Step 4: 运行测试确认通过**
+- [x] **Step 4: 运行测试确认通过**
 
 Run: `& $mvn test -pl ../ecom/live -Dtest="LiveLikeServiceImplTest,LiveRoomServiceImplTest" -f com.scm.parent/pom.xml`
 Expected: PASS。
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```powershell
 git add ecom/live/src/main/java/com/cognora/ecom/live/service/ILiveLikeService.java ecom/live/src/main/java/com/cognora/ecom/live/service/impl/LiveLikeServiceImpl.java ecom/live/src/main/resources/lua/live/like_incr.lua ecom/live/src/main/java/com/cognora/ecom/live/config/LiveRedisScriptsConfig.java ecom/live/src/main/java/com/cognora/ecom/live/service/ILiveRoomService.java ecom/live/src/main/java/com/cognora/ecom/live/service/impl/LiveRoomServiceImpl.java ecom/live/src/main/java/com/cognora/ecom/live/controller/LiveRoomController.java ecom/live/src/test/java/com/cognora/ecom/live/service/impl
@@ -472,7 +472,7 @@ git commit -m "feat(live): add redis-backed like aggregation with rate limit and
     - `endRoom`：状态校验后取 `PresenceSnapshot snap = presenceService.snapshot(id)`，`long likeTotal = 0; try { likeTotal = likeService.forceFlush(id); } catch (DataAccessException e) { log.warn(...); }`；`room.setStatus(ENDED); setEndedAt(now); setUpdatedAt(now); setViewerCount(0); setPeakViewerCount(Math.max(max(oldPeak, snap.peak()), snap.online())); setLikeCount(Math.max(oldLike, likeTotal)); updateById(room)`；`presenceService.deactivateRoom(id); likeService.reset(id);`；`broadcaster.publishAfterCommit(ROOM_STATUS, id, new RoomStatusPayload(ENDED, room.getStartedAt(), endedAt))`。
     - `removeRoom`：先 `presenceService.deactivateRoom(id); likeService.reset(id);` 再删商品与房间（Redis 失败不阻塞删除，catch `DataAccessException` 记 warn）。
 
-- [ ] **Step 1: 写失败测试**
+- [x] **Step 1: 写失败测试**
 
 `LivePresenceServiceImplTest`：
 ```java
@@ -492,21 +492,21 @@ git commit -m "feat(live): add redis-backed like aggregation with rate limit and
 ```
 更新 `LiveRoomServiceImplTest`：新构造参数；新增 `view`（LIVE 返回 presence 值；PENDING 返回 0 且不调 presence）、`startRoom`（调用 activateRoom/initRoom + 广播 ROOM_STATUS）、`endRoom`（写回看/峰值/点赞、deactivate、reset、广播 ENDED）、`viewDoesNotWriteDatabase`（`roomMapper.update` 未调用）。
 
-- [ ] **Step 2: 运行测试确认失败**
+- [x] **Step 2: 运行测试确认失败**
 
 Run: `& $mvn test -pl ../ecom/live -Dtest="LivePresenceServiceImplTest,LivePresenceFlushTaskTest,LiveRoomServiceImplTest" -f com.scm.parent/pom.xml`
 Expected: 编译失败。
 
-- [ ] **Step 3: 实现**
+- [x] **Step 3: 实现**
 
 按 Interfaces 实现；注意 `LiveRoomServiceImpl.update`（MyBatis-Plus `ServiceImpl.update`）在单测里依赖 mock 的 `baseMapper`，`endRoom` 用 `updateById(room)` 以便 `when(roomMapper.updateById(any())).thenReturn(1)` 可断言；`setSql` 里的数字都是 int/long 拼接，无注入面。
 
-- [ ] **Step 4: 运行测试确认通过**
+- [x] **Step 4: 运行测试确认通过**
 
 Run: `& $mvn test -pl ../ecom/live -Dtest="LivePresenceServiceImplTest,LivePresenceFlushTaskTest,LiveRoomServiceImplTest" -f com.scm.parent/pom.xml`
 Expected: PASS。
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```powershell
 git add ecom/live/src/main/java/com/cognora/ecom/live/domain/vo/PresenceSnapshot.java ecom/live/src/main/java/com/cognora/ecom/live/service/ILivePresenceService.java ecom/live/src/main/java/com/cognora/ecom/live/service/impl/LivePresenceServiceImpl.java ecom/live/src/main/java/com/cognora/ecom/live/realtime/LivePresenceFlushTask.java ecom/live/src/main/java/com/cognora/ecom/live/LiveServiceApplication.java ecom/live/src/main/java/com/cognora/ecom/live/service/impl/LiveRoomServiceImpl.java ecom/live/src/test/java/com/cognora/ecom/live/service/impl ecom/live/src/test/java/com/cognora/ecom/live/realtime/LivePresenceFlushTaskTest.java
@@ -546,7 +546,7 @@ git commit -m "feat(live): track online presence, flush to db and publish room l
     不加 `@PreAuthorize`、不加 `@AuditLog`；`LiveRoomController` 构造函数增加 `ILiveTicketService ticketService`。
   - `ApiAccessControlProperties.exemptPaths` 追加 `"/api/v1/live/rooms/*/ws-ticket"`（放在现有 live 豁免组内）。网关受众白名单与路由改动统一在 Phase 2。
 
-- [ ] **Step 1: 写失败测试**
+- [x] **Step 1: 写失败测试**
 
 `LiveTicketServiceImplTest`：
 ```java
@@ -561,22 +561,22 @@ git commit -m "feat(live): track online presence, flush to db and publish room l
 ```
 `ApiAccessControlLivePathsTest` 追加断言 `getExemptPaths()` 包含 `"/api/v1/live/rooms/*/ws-ticket"`。
 
-- [ ] **Step 2: 运行测试确认失败**
+- [x] **Step 2: 运行测试确认失败**
 
 Run: `& $mvn test -pl ../ecom/live -Dtest=LiveTicketServiceImplTest -f com.scm.parent/pom.xml`
 Expected: 编译失败。
 
-- [ ] **Step 3: 实现**
+- [x] **Step 3: 实现**
 
 按 Interfaces 实现；`LiveTicketServiceImpl` 用注入的 `ObjectMapper` 序列化 `WsTicketPayload`（`ObjectMapper` 由 Boot 提供，测试里用 `JsonMapper.builder().addModule(new JavaTimeModule()).build()`）。
 
-- [ ] **Step 4: 运行测试确认通过**
+- [x] **Step 4: 运行测试确认通过**
 
 Run: `& $mvn test -pl ../ecom/live -Dtest=LiveTicketServiceImplTest -f com.scm.parent/pom.xml`
 Run: `& $mvn test -pl ../platform/common/web -Dtest=ApiAccessControlLivePathsTest -f com.scm.parent/pom.xml`
 Expected: PASS。
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```powershell
 git add ecom/live/src/main/java/com/cognora/ecom/live/domain/vo/WsTicketResponse.java ecom/live/src/main/java/com/cognora/ecom/live/realtime/WsTicketPayload.java ecom/live/src/main/java/com/cognora/ecom/live/service/ILiveTicketService.java ecom/live/src/main/java/com/cognora/ecom/live/service/impl/LiveTicketServiceImpl.java ecom/live/src/main/java/com/cognora/ecom/live/controller/LiveRoomController.java ecom/live/src/test/java/com/cognora/ecom/live/service/impl/LiveTicketServiceImplTest.java platform/common/web/src/main/java/com/cognora/platform/common/security/config/ApiAccessControlProperties.java platform/common/web/src/test/java/com/cognora/platform/common/security/config/ApiAccessControlLivePathsTest.java
@@ -609,7 +609,7 @@ git commit -m "feat(live): issue one-time websocket tickets"
     - `rank(roomId, limit)`：校验 `roomId` 非空；`int max = Math.max(1, Math.min(limit, MAX_RANK_SIZE)); return baseMapper.selectRank(roomId, max);`（删除内存聚合）。
     - `markPaid`：在 `messageMapper.insert(message)` 之后追加 `broadcaster.publishAfterCommit(LiveEventType.MESSAGE, tip.getRoomId(), LiveMessageView.from(message))`（`message` 已回填 `id`）。
 
-- [ ] **Step 1: 写失败测试**
+- [x] **Step 1: 写失败测试**
 
 在 `LiveTipServiceImplTest` 中更新 `setUp` 构造参数并新增/改造：
 ```java
@@ -627,21 +627,21 @@ git commit -m "feat(live): issue one-time websocket tickets"
 ```
 （现有测试里 `new LiveTipServiceImpl(roomMapper, giftMapper, messageMapper)` 改为四参构造。）
 
-- [ ] **Step 2: 运行测试确认失败**
+- [x] **Step 2: 运行测试确认失败**
 
 Run: `& $mvn test -pl ../ecom/live -Dtest=LiveTipServiceImplTest -f com.scm.parent/pom.xml`
 Expected: 编译失败或断言失败（`selectRank` 不存在）。
 
-- [ ] **Step 3: 实现**
+- [x] **Step 3: 实现**
 
 按 Interfaces 实现；`LiveTipServiceImpl` 用 `@RequiredArgsConstructor`，`@DubboReference` 字段保持原样。
 
-- [ ] **Step 4: 运行测试确认通过**
+- [x] **Step 4: 运行测试确认通过**
 
 Run: `& $mvn test -pl ../ecom/live -Dtest=LiveTipServiceImplTest -f com.scm.parent/pom.xml`
 Expected: PASS。
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```powershell
 git add ecom/live/src/main/java/com/cognora/ecom/live/mapper/LiveTipMapper.java ecom/live/src/main/java/com/cognora/ecom/live/domain/vo/LiveTipRankItem.java ecom/live/src/main/java/com/cognora/ecom/live/service/impl/LiveTipServiceImpl.java ecom/live/src/test/java/com/cognora/ecom/live/service/impl/LiveTipServiceImplTest.java
@@ -686,7 +686,7 @@ git commit -m "feat(live): aggregate tip ranking in sql and broadcast paid gifts
     ```
     （`flush-interval-ms` 供 `@Scheduled` 的 placeholder 默认值使用，配置属性类无需该字段也可绑定，Boot 默认忽略未知字段；若 `LiveProperties.Presence` 想显式声明 `flushIntervalMs = 30000` 亦可。）
 
-- [ ] **Step 1: 写失败测试**
+- [x] **Step 1: 写失败测试**
 
 在 `LiveProductServiceImplTest` 更新 `setUp` 构造参数并新增：
 ```java
@@ -696,23 +696,23 @@ git commit -m "feat(live): aggregate tip ranking in sql and broadcast paid gifts
 }
 ```
 
-- [ ] **Step 2: 运行测试确认失败**
+- [x] **Step 2: 运行测试确认失败**
 
 Run: `& $mvn test -pl ../ecom/live -Dtest=LiveProductServiceImplTest -f com.scm.parent/pom.xml`
 Expected: 编译失败。
 
-- [ ] **Step 3: 实现**
+- [x] **Step 3: 实现**
 
 按 Interfaces 修改实现、测试与 `application.yml`。
 
-- [ ] **Step 4: 运行整模块测试确认全部通过**
+- [x] **Step 4: 运行整模块测试确认全部通过**
 
 Run: `& $mvn test -pl ../ecom/live -f com.scm.parent/pom.xml`
 Expected: BUILD SUCCESS，现有 5 个测试类 + 新增测试全部 PASS。
 Run: `& $mvn test -pl ../platform/common/web -Dtest=ApiAccessControlLivePathsTest -f com.scm.parent/pom.xml`
 Expected: PASS。
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```powershell
 git add ecom/live/src/main/java/com/cognora/ecom/live/service/impl/LiveProductServiceImpl.java ecom/live/src/test/java/com/cognora/ecom/live/service/impl/LiveProductServiceImplTest.java ecom/live/src/main/resources/application.yml
@@ -728,6 +728,16 @@ git commit -m "feat(live): broadcast product pin events and wire live realtime c
 - 事件已发布到 `live:events:{tenant}:{room}`，payload 形状与 spec §8.3/§10 一致，供 Phase 2 的 `ecom-live-realtime` 直接消费。
 - Redis 键名与 spec §11 完全一致（Phase 2 依赖同一套 key）。
 - 无数据库迁移、无权限种子变更。
+
+## 实施记录（2026-12-24）
+
+已按本计划完成实现，分支 `feat/live-realtime-phase1`：
+
+- 提交：`44e39592`（事件模型/配置/治理/限流）、`2f27c516`（弹幕视图与内部写接口）、`0bca1531`（点赞/在线/生命周期/票据）、`03ae27ff`（打赏榜 SQL 与礼物/讲解事件）、`1e833c42`（安全路径/权限脚本/映射产物）。
+- 验证：`mvn test -f com.scm.parent/pom.xml -pl ../ecom/live` → **Tests run: 74, Failures: 0, Errors: 0**（13 个测试类，含原有 5 个全部绿色）；`ApiAccessControlLivePathsTest` 4/4；`permission_annotation_map.py --check`、`check_permission_annotation_drift.py`（errors=0）、`test_permission_rules_conformance.py`（11 tests OK）全部通过。
+- 计划外但必需的配套（已落地）：`platform/common/web` 的 `SecurityConfig.permitAll` 加入 `/api/v1/live/rooms/*/messages/internal`；两份 Python 权限脚本同步新增路径；重新生成 `2026-11-12-permission-mapping.json` / `permission-catalog-gaps.md`；`docs/api/ecom-platform.md` 与 `044_ecom_live_permissions.sql` 仅补说明，不新增权限行。
+- 实现细节修订：`LivePresenceFlushTask` 仅在广播节流成功时推进 `live:online`（避免节流丢弃最终在线数），`live:online` TTL 1h，`flushLockMs` 默认 30s；点赞采用 `base + pending` 模型避免多实例/回退双计；所有事务内事件统一 `publishAfterCommit`；非 `LIVE` 的弹幕/点赞/票据返回 409 `ROOM_NOT_LIVE`，票据 Redis 失败返回 503 `TICKET_UNAVAILABLE`；`startRoom/endRoom/removeRoom` 的 Redis 副作用失败不阻断 DB 提交；`@EnableScheduling` 已加到 `LiveServiceApplication`。
+- 遗留（Phase 2）：网关 `security.audience.mall-allowed-paths` 尚未包含 `/ecom-live/**`，买家商城令牌经网关取票仍需 Phase 2 补受众路径；Phase 1 的端到端验收用管理台令牌或直连服务。晚到连接错过 `ENDED` 事件的问题在 Phase 2 处理。
 
 ## 后续计划
 
