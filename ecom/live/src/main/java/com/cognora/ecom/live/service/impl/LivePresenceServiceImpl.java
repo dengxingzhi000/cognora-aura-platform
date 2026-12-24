@@ -87,6 +87,25 @@ public class LivePresenceServiceImpl implements ILivePresenceService {
     }
 
     @Override
+    public void ensureActiveRoom(Long roomId, int dbPeak) {
+        String tenantId = TenantContextHolder.getRequiredTenantId().toString();
+        int safePeak = Math.max(0, dbPeak);
+        try {
+            redisTemplate.opsForSet().add(LiveRedisKeys.activeRooms(), tenantId + ":" + roomId);
+            redisTemplate.opsForValue().setIfAbsent(
+                    LiveRedisKeys.peak(tenantId, roomId),
+                    String.valueOf(safePeak),
+                    Duration.ofSeconds(properties.getPresence().getPeakTtlSeconds()));
+            redisTemplate.opsForValue().setIfAbsent(
+                    LiveRedisKeys.online(tenantId, roomId),
+                    "0",
+                    Duration.ofSeconds(ONLINE_TTL_SECONDS));
+        } catch (DataAccessException ex) {
+            log.warn("Failed to ensure presence room active: roomId={}", roomId, ex);
+        }
+    }
+
+    @Override
     public void deactivateRoom(Long roomId) {
         String tenantId = TenantContextHolder.getRequiredTenantId().toString();
         String presenceKey = LiveRedisKeys.presence(tenantId, roomId);

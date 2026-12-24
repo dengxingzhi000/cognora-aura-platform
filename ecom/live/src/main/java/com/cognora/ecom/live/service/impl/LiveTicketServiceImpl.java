@@ -7,6 +7,7 @@ import com.cognora.ecom.live.domain.vo.WsTicketResponse;
 import com.cognora.ecom.live.mapper.LiveRoomMapper;
 import com.cognora.ecom.live.realtime.LiveRedisKeys;
 import com.cognora.ecom.live.realtime.WsTicketPayload;
+import com.cognora.ecom.live.service.ILivePresenceService;
 import com.cognora.ecom.live.service.ILiveTicketService;
 import com.cognora.platform.common.exception.BusinessException;
 import com.cognora.platform.common.tenant.TenantContextHolder;
@@ -38,6 +39,7 @@ public class LiveTicketServiceImpl implements ILiveTicketService {
     private final StringRedisTemplate redisTemplate;
     private final ObjectMapper objectMapper;
     private final LiveProperties properties;
+    private final ILivePresenceService presenceService;
     private final SecureRandom secureRandom = new SecureRandom();
 
     @Override
@@ -55,6 +57,9 @@ public class LiveTicketServiceImpl implements ILiveTicketService {
         if (!LiveStatuses.ROOM_LIVE.equals(room.getStatus())) {
             throw new BusinessException(409, HttpStatus.CONFLICT, "ROOM_NOT_LIVE");
         }
+        // 现有 LIVE 房间（部署前遗留/种子房间）可能不在 active:rooms；取票时登记，
+        // 保证后续在线数与点赞回写任务能扫描到该房间。
+        presenceService.ensureActiveRoom(roomId, room.getPeakViewerCount() == null ? 0 : room.getPeakViewerCount());
         int ttlSeconds = properties.getTicket().getTtlSeconds();
         String tenantId = TenantContextHolder.getRequiredTenantId().toString();
         long exp = System.currentTimeMillis() + ttlSeconds * 1000L;

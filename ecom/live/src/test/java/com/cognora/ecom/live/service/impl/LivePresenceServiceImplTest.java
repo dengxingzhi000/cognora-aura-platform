@@ -21,8 +21,10 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -91,5 +93,15 @@ class LivePresenceServiceImplTest {
         verify(valueOps).set("live:online:" + TENANT + ":1", "0", Duration.ofSeconds(3600));
         verify(redis).delete("live:presence:" + TENANT + ":1");
         verify(setOps).add("live:active:rooms", TENANT + ":1");
+    }
+
+    @Test
+    void ensureActiveRoomAddsActiveAndOnlyFillsMissingKeys() {
+        service.ensureActiveRoom(1L, 12);
+
+        verify(setOps).add("live:active:rooms", TENANT + ":1");
+        verify(valueOps).setIfAbsent("live:peak:" + TENANT + ":1", "12", Duration.ofSeconds(86400));
+        verify(valueOps).setIfAbsent("live:online:" + TENANT + ":1", "0", Duration.ofSeconds(3600));
+        verify(redis, never()).delete(anyString());
     }
 }

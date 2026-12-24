@@ -206,6 +206,7 @@ public class LiveRoomServiceImpl extends ServiceImpl<LiveRoomMapper, LiveRoom> i
         if (!LiveStatuses.ROOM_LIVE.equals(room.getStatus())) {
             return 0;
         }
+        presenceService.ensureActiveRoom(roomId, room.getPeakViewerCount() == null ? 0 : room.getPeakViewerCount());
         return presenceService.online(roomId);
     }
 
@@ -219,7 +220,13 @@ public class LiveRoomServiceImpl extends ServiceImpl<LiveRoomMapper, LiveRoom> i
         if (!LiveStatuses.ROOM_LIVE.equals(room.getStatus())) {
             throw new BusinessException(409, HttpStatus.CONFLICT, "ROOM_NOT_LIVE");
         }
+        int dbPeak = room.getPeakViewerCount() == null ? 0 : room.getPeakViewerCount();
+        long dbLike = room.getLikeCount() == null ? 0L : room.getLikeCount();
         try {
+            // 部署前已 LIVE 的房间（如种子房间）没有 active:rooms / like:total 基线：
+            // 首次互动时补齐，避免点赞总数从 0 开始、回写任务永远扫不到该房间。
+            presenceService.ensureActiveRoom(roomId, dbPeak);
+            likeService.initRoomIfAbsent(roomId, dbLike);
             return likeService.like(roomId, userId);
         } catch (DataAccessException ex) {
             log.warn("Like redis path failed, falling back to database: roomId={}", roomId, ex);

@@ -148,4 +148,37 @@ class LiveLikeServiceImplTest {
 
         assertEquals(0L, service.currentTotal(1L));
     }
+
+    @Test
+    void initRoomIfAbsentUsesRedisTotalWhenPresent() {
+        when(valueOps.get("live:like:total:" + TENANT + ":1")).thenReturn("55");
+
+        service.initRoomIfAbsent(1L, 8600L);
+
+        assertEquals(55L, service.currentTotal(1L));
+        verify(valueOps, never()).set(eq("live:like:total:" + TENANT + ":1"), anyString(), any(Duration.class));
+    }
+
+    @Test
+    void initRoomIfAbsentInitialisesFromDbWhenRedisKeyMissing() {
+        when(valueOps.get("live:like:total:" + TENANT + ":1")).thenReturn(null);
+
+        service.initRoomIfAbsent(1L, 8600L);
+
+        verify(valueOps).set(eq("live:like:total:" + TENANT + ":1"), eq("8600"), any(Duration.class));
+        assertEquals(8600L, service.currentTotal(1L));
+
+        when(rateLimiter.checkLike(1L, "u1")).thenReturn(true);
+        when(valueOps.setIfAbsent(eq("live:like:bcast:" + TENANT + ":1"), eq("1"), any(Duration.class)))
+                .thenReturn(false);
+        assertEquals(8601L, service.like(1L, "u1"));
+    }
+
+    @Test
+    void initRoomIfAbsentPropagatesRedisFailureForDbFallback() {
+        when(valueOps.get("live:like:total:" + TENANT + ":1"))
+                .thenThrow(new RedisConnectionFailureException("down"));
+
+        assertThrows(RedisConnectionFailureException.class, () -> service.initRoomIfAbsent(1L, 8600L));
+    }
 }

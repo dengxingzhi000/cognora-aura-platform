@@ -57,7 +57,8 @@ public class LiveModerationServiceImpl implements ILiveModerationService {
             if (!StringUtils.hasText(word)) {
                 continue;
             }
-            if (normalized.contains(word.toLowerCase(Locale.ROOT))) {
+            String normalizedWord = word.trim().toLowerCase(Locale.ROOT);
+            if (!normalizedWord.isEmpty() && normalized.contains(normalizedWord)) {
                 metrics.moderationBlocked();
                 throw new BusinessException(400, HttpStatus.BAD_REQUEST, "MESSAGE_BLOCKED");
             }

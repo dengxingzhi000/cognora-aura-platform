@@ -5,6 +5,7 @@ import com.cognora.ecom.live.domain.LiveStatuses;
 import com.cognora.ecom.live.domain.entity.LiveRoom;
 import com.cognora.ecom.live.domain.vo.WsTicketResponse;
 import com.cognora.ecom.live.mapper.LiveRoomMapper;
+import com.cognora.ecom.live.service.ILivePresenceService;
 import com.cognora.ecom.live.service.ILiveTicketService;
 import com.cognora.platform.common.exception.BusinessException;
 import com.cognora.platform.common.tenant.TenantContextHolder;
@@ -51,6 +52,8 @@ class LiveTicketServiceImplTest {
     private StringRedisTemplate redis;
     @Mock
     private ValueOperations<String, String> valueOps;
+    @Mock
+    private ILivePresenceService presenceService;
 
     private final ObjectMapper objectMapper = JsonMapper.builder()
             .disable(DateTimeFeature.WRITE_DATES_AS_TIMESTAMPS)
@@ -62,7 +65,7 @@ class LiveTicketServiceImplTest {
     void setUp() {
         TenantContextHolder.setTenantId(TENANT);
         properties = new LiveProperties();
-        service = new LiveTicketServiceImpl(roomMapper, redis, objectMapper, properties);
+        service = new LiveTicketServiceImpl(roomMapper, redis, objectMapper, properties, presenceService);
         lenient().when(redis.opsForValue()).thenReturn(valueOps);
     }
 
@@ -74,11 +77,12 @@ class LiveTicketServiceImplTest {
     @Test
     void issuesTicketForLiveRoom() {
         when(roomMapper.selectById(1L))
-                .thenReturn(new LiveRoom().setId(1L).setStatus(LiveStatuses.ROOM_LIVE));
+                .thenReturn(new LiveRoom().setId(1L).setStatus(LiveStatuses.ROOM_LIVE).setPeakViewerCount(12));
         long before = System.currentTimeMillis();
 
         WsTicketResponse response = service.issue(1L, "u1");
 
+        verify(presenceService).ensureActiveRoom(1L, 12);
         assertNotNull(response.ticket());
         assertEquals(43, response.ticket().length());
         assertEquals(60, response.expiresIn());

@@ -145,21 +145,27 @@ class LiveRoomServiceImplTest {
     @Test
     void viewReturnsPresenceOnlineForLiveRoomWithoutDatabaseWrite() {
         when(roomMapper.selectById(1L))
-                .thenReturn(new LiveRoom().setId(1L).setStatus(LiveStatuses.ROOM_LIVE));
+                .thenReturn(new LiveRoom().setId(1L).setStatus(LiveStatuses.ROOM_LIVE).setPeakViewerCount(5));
         when(presenceService.online(1L)).thenReturn(42);
 
         assertEquals(42, roomService.view(1L));
 
+        verify(presenceService).ensureActiveRoom(1L, 5);
         verify(roomMapper, never()).update(any(), any());
     }
 
     @Test
-    void likeDelegatesToRedisBackedService() {
+    void likeDelegatesToRedisBackedServiceAndInitialisesMissingBaseline() {
         when(roomMapper.selectById(1L))
-                .thenReturn(new LiveRoom().setId(1L).setStatus(LiveStatuses.ROOM_LIVE));
-        when(likeService.like(1L, "u1")).thenReturn(101L);
+                .thenReturn(new LiveRoom().setId(1L).setStatus(LiveStatuses.ROOM_LIVE)
+                        .setPeakViewerCount(5).setLikeCount(8600L));
+        when(likeService.like(1L, "u1")).thenReturn(8601L);
 
-        assertEquals(101L, roomService.like(1L, "u1"));
+        assertEquals(8601L, roomService.like(1L, "u1"));
+
+        verify(presenceService).ensureActiveRoom(1L, 5);
+        verify(likeService).initRoomIfAbsent(1L, 8600L);
+        verify(likeService).like(1L, "u1");
     }
 
     @Test

@@ -20,6 +20,12 @@ public interface ILivePresenceService {
     void activateRoom(Long roomId, int dbPeak);
 
     /**
+     * 现有 LIVE 房间（部署前遗留/种子房间）首次互动时登记为活跃房间：
+     * 仅在缺失时初始化峰值与在线键，不清空已有 presence / 在线连接。Redis 失败只告警。
+     */
+    void ensureActiveRoom(Long roomId, int dbPeak);
+
+    /**
      * 下播/删除：清理 presence、心跳、在线键与活跃房间集合。Redis 失败只告警。
      */
     void deactivateRoom(Long roomId);

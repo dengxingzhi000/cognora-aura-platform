@@ -1,6 +1,7 @@
 package com.cognora.ecom.live.realtime;
 
 import com.cognora.ecom.live.realtime.event.LikePayload;
+import com.cognora.ecom.live.realtime.event.ProductPinPayload;
 import com.cognora.ecom.live.realtime.event.RoomStatusPayload;
 import com.cognora.platform.common.tenant.TenantContextHolder;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
@@ -66,6 +67,17 @@ class LiveEventBroadcasterTest {
         assertTrue(json.getValue().contains("\"payload\":{\"total\":7}"));
         assertTrue(json.getValue().contains("\"roomId\":42"));
         assertTrue(json.getValue().contains("\"occurredAt\":\""));
+    }
+
+    @Test
+    void productPinPayloadSerialisesSnowflakeIdsAsStrings() {
+        broadcaster.publish(LiveEventType.PRODUCT_PIN, 7L, new ProductPinPayload(5L, 9L, true));
+
+        ArgumentCaptor<String> json = ArgumentCaptor.forClass(String.class);
+        verify(redis).convertAndSend(eq("live:events:" + TENANT + ":7"), json.capture());
+        assertTrue(json.getValue().contains("\"linkId\":\"5\""));
+        assertTrue(json.getValue().contains("\"productId\":\"9\""));
+        assertTrue(json.getValue().contains("\"pinned\":true"));
     }
 
     @Test

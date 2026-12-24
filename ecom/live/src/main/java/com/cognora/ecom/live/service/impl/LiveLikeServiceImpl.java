@@ -28,9 +28,15 @@ import java.util.concurrent.atomic.AtomicLong;
 /**
  * 点赞热 key 聚合实现。
  *
- * <p>每个房间维护 {@code base}（最近一次 Redis 总数）与 {@code pending}（本地未刷新增量）；
- * 返回值 = base + pending。批量 flush 使用 Lua {@code INCRBY}，失败时把增量加回 pending，
- * 不丢不重复。辅助 Redis 写（dirty set、广播节流）失败会被吞掉，避免本地已加 + 数据库回退双计。
+ * <p>每个房间维护 {@code current}（本地近似总数，只增）与 {@code pending}（本地未刷新增量）：
+ * <ul>
+ *   <li>{@code like}：先递增 {@code current} 再递增 {@code pending}，返回 {@code current}；
+ *       这样即使 flush 在两次递增之间执行，也不会把同一次点赞在返回值和 Redis 总数里重复计算。</li>
+ *   <li>{@code flushPending}：取走 pending 批量执行 Lua {@code INCRBY}，成功后用
+ *       {@code current = max(current, redisTotal)} 合并其它实例的进度；失败则把增量加回 pending。</li>
+ *   <li>辅助 Redis 写（节流、dirty 标记）失败只告警；只有读基线失败才让调用方回退数据库，
+ *       避免本地已加 + DB 回退双计。</li>
+ * </ul>
  */
 @Slf4j
 @Service
@@ -68,14 +74,10 @@ public class LiveLikeServiceImpl implements ILiveLikeService {
         }
         String tenantId = TenantContextHolder.getRequiredTenantId().toString();
         RoomCounter counter = counterFor(tenantId, roomId);
-        long pending = counter.pending.incrementAndGet();
-        long total = counter.base.get() + pending;
-
-        try {
-            redisTemplate.opsForSet().add(DIRTY_SET_KEY, tenantId + ":" + roomId);
-        } catch (DataAccessException ex) {
-            log.warn("Failed to mark like dirty set: roomId={}", roomId, ex);
-        }
+        // 顺序很重要：先 current 后 pending。flush 若在两者之间取走 pending 不会包含本次；
+        // 本次已计入 current，下一次 flush 会补上 pending，不会漏也不会重复。
+        long total = counter.current.incrementAndGet();
+        counter.pending.incrementAndGet();
 
         boolean broadcastAllowed = false;
         try {
@@ -98,7 +100,7 @@ public class LiveLikeServiceImpl implements ILiveLikeService {
         String tenantId = TenantContextHolder.getRequiredTenantId().toString();
         RoomCounter counter = counters.get(key(tenantId, roomId));
         if (counter != null) {
-            return counter.base.get() + counter.pending.get();
+            return counter.current.get();
         }
         return readRedisTotal(tenantId, roomId);
     }
@@ -117,6 +119,29 @@ public class LiveLikeServiceImpl implements ILiveLikeService {
         } catch (DataAccessException ex) {
             log.warn("Failed to initialize like total in redis: roomId={}", roomId, ex);
         }
+    }
+
+    @Override
+    public void initRoomIfAbsent(Long roomId, long dbLikeCount) {
+        String tenantId = TenantContextHolder.getRequiredTenantId().toString();
+        String mapKey = key(tenantId, roomId);
+        if (counters.containsKey(mapKey)) {
+            return;
+        }
+        String totalKey = LiveRedisKeys.likeTotal(tenantId, roomId);
+        // 读失败（Redis 不可用）直接抛给调用方走数据库回退；这里不吞异常。
+        String raw = redisTemplate.opsForValue().get(totalKey);
+        long base;
+        if (StringUtils.hasText(raw)) {
+            base = parseTotal(raw, roomId);
+        } else {
+            base = Math.max(0L, dbLikeCount);
+            redisTemplate.opsForValue().set(
+                    totalKey,
+                    String.valueOf(base),
+                    Duration.ofSeconds(properties.getPresence().getPeakTtlSeconds()));
+        }
+        counters.putIfAbsent(mapKey, new RoomCounter(tenantId, roomId, base));
     }
 
     @Override
@@ -140,7 +165,7 @@ public class LiveLikeServiceImpl implements ILiveLikeService {
             return readRedisTotal(tenantId, roomId);
         }
         flushCounter(counter);
-        return counter.base.get() + counter.pending.get();
+        return counter.current.get();
     }
 
     @Override
@@ -167,6 +192,10 @@ public class LiveLikeServiceImpl implements ILiveLikeService {
 
     private long readRedisTotal(String tenantId, Long roomId) {
         String raw = redisTemplate.opsForValue().get(LiveRedisKeys.likeTotal(tenantId, roomId));
+        return parseTotal(raw, roomId);
+    }
+
+    private static long parseTotal(String raw, Long roomId) {
         if (!StringUtils.hasText(raw)) {
             return 0L;
         }
@@ -194,7 +223,12 @@ public class LiveLikeServiceImpl implements ILiveLikeService {
                 log.warn("Like flush returned no total: roomId={}, delta={}", counter.roomId, delta);
                 return;
             }
-            counter.base.set(total);
+            counter.current.accumulateAndGet(total, Math::max);
+            try {
+                redisTemplate.opsForSet().add(DIRTY_SET_KEY, counter.tenantId + ":" + counter.roomId);
+            } catch (DataAccessException ex) {
+                log.warn("Failed to mark like dirty set: roomId={}", counter.roomId, ex);
+            }
         } catch (DataAccessException ex) {
             counter.pending.addAndGet(delta);
             log.warn("Like flush failed, restored pending delta: roomId={}, delta={}",
@@ -209,13 +243,13 @@ public class LiveLikeServiceImpl implements ILiveLikeService {
     private static final class RoomCounter {
         private final String tenantId;
         private final Long roomId;
-        private final AtomicLong base;
+        private final AtomicLong current;
         private final AtomicLong pending = new AtomicLong();
 
-        private RoomCounter(String tenantId, Long roomId, long base) {
+        private RoomCounter(String tenantId, Long roomId, long current) {
             this.tenantId = tenantId;
             this.roomId = roomId;
-            this.base = new AtomicLong(base);
+            this.current = new AtomicLong(current);
         }
     }
 }
