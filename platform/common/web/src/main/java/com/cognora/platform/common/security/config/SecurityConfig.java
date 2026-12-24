@@ -144,6 +144,14 @@ public class SecurityConfig {
                                 // without a user token, and InternalEndpointSignatureFilter
                                 // already rejects anything that does not carry the HMAC.
                                 "/api/v1/live/tips/*/paid",
+                                // Signed service-to-service internal route for writing live chat
+                                // messages. It carries no user JWT: listed in
+                                // ApiAccessControlProperties.internalSignaturePaths, and
+                                // InternalEndpointSignatureFilter (ordered before this chain)
+                                // rejects anything without a valid service HMAC. The buyer-facing
+                                // ws-ticket route is deliberately NOT permitAll — it requires a
+                                // user JWT.
+                                "/api/v1/live/rooms/*/messages/internal",
                                 // Signed service-to-service permission lookups. Access tokens no
                                 // longer carry the permission list (a tenant administrator's token
                                 // was ~26KB, past a browser's ~4KB per-cookie limit), so every

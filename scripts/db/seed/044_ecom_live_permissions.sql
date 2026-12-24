@@ -18,6 +18,10 @@
 -- 这些路径已加入 ApiAccessControlProperties.exemptPaths；管理端路径与它们不重叠。
 -- 内部通道 /api/v1/live/tips/{tipNo}/paid 只认 ecom-payment 的服务间 HMAC 签名，
 -- 登记在 internalSignaturePaths，不登记用户权限码。
+-- 实时通道 Phase 1 同样不登记权限码：
+--   POST /api/v1/live/rooms/{roomId}/ws-ticket（买家自助，需 JWT，登记在 exemptPaths，免权限码）；
+--   POST /api/v1/live/rooms/{roomId}/messages/internal（服务间 HMAC 内部接口，无用户 JWT，
+--   登记在 internalSignaturePaths + SecurityConfig permitAll，不登记权限码）。
 --
 -- 幂等：permission_code 全局唯一，固定 UUID v5 + ON CONFLICT 更新；可重复执行。
 --

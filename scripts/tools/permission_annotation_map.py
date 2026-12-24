@@ -133,6 +133,7 @@ EXEMPT_PATHS = [
     "/api/v1/live/rooms/*/view",
     "/api/v1/live/rooms/*/like",
     "/api/v1/live/rooms/*/messages",
+    "/api/v1/live/rooms/*/ws-ticket",
     "/api/v1/live/rooms/*/reviews",
     "/api/v1/live/rooms/*/reviews/*",
     "/api/v1/live/rooms/*/tips",
@@ -160,6 +161,7 @@ INTERNAL_SIGNATURE_PATHS = [
     "/api/v1/pur-order/in-transit",
     "/api/v1/orders/*/pay",
     "/api/v1/live/tips/*/paid",
+    "/api/v1/live/rooms/*/messages/internal",
 ]
 
 SIGNATURE_OR_PERMISSION_PATHS = [
