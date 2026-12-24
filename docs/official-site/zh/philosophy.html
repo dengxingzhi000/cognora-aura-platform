@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>设计理念 — SCM Platform</title>
-<meta name="description" content="SCM Platform 的八条工程原则：租户隔离、一致性边界、契约优先、热冷路径分离、可回滚演进、默认拒绝、可观测与明确的非目标。">
+<title>设计理念 — Cognora Aura Platform</title>
+<meta name="description" content="Cognora Aura Platform 的八条工程原则：租户隔离、一致性边界、契约优先、热冷路径分离、可回滚演进、默认拒绝、可观测与明确的非目标。">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' fill='%2308090a'/%3E%3Cpath d='M12 3 21 12 12 21 3 12Z' fill='none' stroke='%23cf9366' stroke-width='1.4'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="../assets/site.css">
 <script>document.documentElement.classList.add('js');</script>
@@ -15,14 +15,14 @@
 
 <header class="site-header">
   <div class="header-inner">
-    <a class="brand" href="index.html" aria-label="SCM Platform 首页">
+    <a class="brand" href="index.html" aria-label="Cognora Aura Platform 首页">
       <span class="brand-mark" aria-hidden="true">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2">
           <path d="M12 2.2 21.8 12 12 21.8 2.2 12Z"/>
           <path d="M12 7.2 16.8 12 12 16.8 7.2 12Z" fill="currentColor" fill-opacity=".35" stroke="none"/>
         </svg>
       </span>
-      <span class="brand-text">SCM<span class="slash">/</span><span class="light">PLATFORM</span></span>
+      <span class="brand-text">COGNORA<span class="slash">/</span><span class="light">AURA</span></span>
     </a>
     <nav class="site-nav" aria-label="主导航">
       <a href="index.html">首页</a>
@@ -74,7 +74,7 @@
         <p>
           租户在请求入口被解析，而不是在业务代码里被“记得”。<code>TenantFilter</code> 写入线程上下文，
           <code>TenantInterceptor</code> 在 MyBatis 层给 SELECT、UPDATE、DELETE 追加带别名的谓词，
-          <code>AsyncTenantAutoConfiguration</code> 让异步线程继承同一上下文。默认 <code>scm.tenant.required=true</code>，
+          <code>AsyncTenantAutoConfiguration</code> 让异步线程继承同一上下文。默认 <code>cognora.tenant.required=true</code>，
           缺失即抛出 <code>TenantParseException</code>；单个服务可以关闭 SQL 隔离，但关闭是一个显式动作，不是遗漏。
         </p>
         <p>
@@ -102,11 +102,12 @@
         <p>
           跨库的工作被限制在 <code>service/query/</code> 与 <code>service/command/</code>；代码库里没有跨数据库 JOIN。
           跨服务的强一致交给 Seata AT，每个库都要有 <code>undo_log</code>；订单与库存的预占使用 TCC，
-          明确实现 confirm 与 cancel 分支；长流程用 <code>scm-common/integration</code> 里的 Saga 编排。
+          明确实现 confirm 与 cancel 分支；长流程用 <code>platform/common/integration</code> 里的 Saga 编排。
+          支付成功后的订单推进由 <code>AFTER_COMMIT</code> 事件触发签名通知，回滚中的本地事务不会误推进下游。
         </p>
         <p>
           这不是“最终一致性更先进”，而是承认分布式事务的成本，把成本放在能看见的地方：
-          补偿动作、幂等消费者、可重试的消息。
+          补偿动作、幂等消费者、可重试的消息，以及可对账的差额记录。
         </p>
       </div>
       <div class="tradeoff">
@@ -183,18 +184,18 @@
       <div class="principle-body">
         <p>
           每个服务维护自己的 Flyway 版本线，<code>validate-on-migrate=true</code>、<code>out-of-order=false</code>；
-          新 schema 变更进 <code>db/migration/V&lt;n&gt;__*.sql</code>，不再往 <code>scripts/db/</code> 里追加。
-          读写分离的自动配置默认关闭，需要服务显式设置 <code>spring.datasource.rw.enabled=true</code>；
+          有迁移的服务必须同时声明 <code>spring-boot-starter-flyway</code> 与 <code>flyway-database-postgresql</code>，CI 会校验。
+          读写分离的自动配置默认关闭，需要服务显式设置 <code>spring.datasource.rw.enabled=true</code>（当前 7 个服务已启用）；
           UAA、mTLS、PKCE、两级缓存、数据同步等可选子系统也默认关闭，由服务按需 opt-in。
         </p>
         <p>
-          前端同样渐进：shadcn/ui 与 Tailwind v4 是目标栈，Ant Design 6 只留在存量页面；
-          不新增 AntD 页面，按域迁移，避免“大爆炸式”重写。
+          主基线升级同样是分批、可验证的：Spring Boot 4.2.1 / Spring Cloud 2026.0.1 与 Jackson 3 一次性收敛，
+          Java 21 统一运行时，前端独立为 <code>cognora-aura-web</code> 仓库，仅通过网关契约与后端耦合。
         </p>
       </div>
       <div class="tradeoff">
-        <div class="tradeoff-row"><span class="tag rejected">rejected</span><span>所有服务共享一条迁移线 —— 一个服务的失败会阻塞全部发布。</span></div>
-        <div class="tradeoff-row"><span class="tag chosen">chosen</span><span>每服务独立版本线 + 默认关闭的可选能力。</span></div>
+        <div class="tradeoff-row"><span class="tag rejected">rejected</span><span>所有服务共享一条迁移线，或把 Jackson 2 与 3 混用 —— 一处失败会阻塞全部发布，注解会被静默忽略。</span></div>
+        <div class="tradeoff-row"><span class="tag chosen">chosen</span><span>每服务独立版本线 + 默认关闭的可选能力 + 单一 JSON 栈。</span></div>
         <div class="tradeoff-row"><span class="tag cost">cost</span><span>跨服务变更需要显式排序；功能默认关闭意味着更多配置与验证。</span></div>
       </div>
     </section>
@@ -211,18 +212,20 @@
       <div class="principle-body">
         <p>
           审计写入只接受内部服务的 HMAC-SHA256 签名，时间窗 5 分钟，控制器没有删除入口；
-          支付回调在密钥缺失时直接拒绝，而不是“先接受再补验”；权限查询失败时返回 403，而不是放行。
+          Agent 运行时调用升级为 HMAC-SHA256-V3，覆盖委托身份与幂等键。
+          支付回调在密钥缺失时直接拒绝，而不是“先接受再补验”；权限逐请求解析，权限服务不可用时返回 503，而不是降级放行。
+          <code>StartupSecretValidator</code> 在生产 profile 对占位或过短密钥直接中止启动。
           WebAuthn 与 <code>StepUpFilter</code> 负责敏感操作的二次校验。
         </p>
         <p>
-          这些选择会让本地联调更麻烦：必须配密钥、必须带租户头、必须有 <code>scm-system</code> 才能拿到权限。
+          这些选择会让本地联调更麻烦：必须配密钥、必须带租户头、必须有 <code>platform-system</code> 才能拿到权限。
           这是有意的摩擦，不是没做完。
         </p>
       </div>
       <div class="tradeoff">
-        <div class="tradeoff-row"><span class="tag rejected">rejected</span><span>把审计入口开放给任意登录用户 —— 等于允许伪造或抹掉证据。</span></div>
-        <div class="tradeoff-row"><span class="tag chosen">chosen</span><span>只接受签名写入；回调未配置即失败；权限查询失败即拒绝。</span></div>
-        <div class="tradeoff-row"><span class="tag cost">cost</span><span>密钥分发与轮换是运维责任；回调配置错误会拒绝合法通知（按设计如此）。</span></div>
+        <div class="tradeoff-row"><span class="tag rejected">rejected</span><span>把权限列表塞进 JWT 或把审计入口开放给任意登录用户 —— 前者撑爆 Cookie 且无法即时撤销，后者等于允许伪造证据。</span></div>
+        <div class="tradeoff-row"><span class="tag chosen">chosen</span><span>逐请求权威鉴权 + 只接受签名写入 + 生产密钥启动守卫。</span></div>
+        <div class="tradeoff-row"><span class="tag cost">cost</span><span>每次请求多一次权限查询；密钥分发与轮换是运维责任；回调配置错误会拒绝合法通知（按设计如此）。</span></div>
       </div>
     </section>
 
@@ -238,7 +241,8 @@
       <div class="principle-body">
         <p>
           5xx 返回通用文案与 <code>X-Request-ID</code>，完整堆栈连同 traceId 写入日志；
-          每个服务暴露 <code>/actuator/health</code>，指标进入 Prometheus，链路进入 SkyWalking。
+          每个服务暴露 <code>/actuator/health</code>，7 个读写分离服务另暴露 <code>/actuator/readwrite</code>，
+          指标进入 Prometheus，链路进入 SkyWalking，审计投递失败进入 <code>security.audit.delivery.failed</code>。
           错误处理、审计和调用链都围绕同一个请求标识组织，排障时不需要先在日志里“猜时间”。
         </p>
       </div>
@@ -266,7 +270,7 @@
           <li><b>No PaaS</b><span>不做通用型 PaaS。平台服务的是有供应链领域知识、需要定制与运维掌控的团队。</span></li>
           <li><b>No numbers</b><span>不写没有压测依据的容量与可用性数字。没有“百万并发”“99.99%”这类装饰性指标。</span></li>
           <li><b>No mesh</b><span>不引入 Service Mesh。当前规模下，网关 + Nacos + Dubbo 已足够，额外的控制面只会增加故障面。</span></li>
-          <li><b>No theater</b><span>不把未落地的能力写进文档。没有 AI 推理、没有 Canal 同步、没有 ShardingSphere——它们不在运行路径里。</span></li>
+          <li><b>No theater</b><span>不把未落地的能力写进文档。没有自研模型推理、没有 Canal 同步、没有 ShardingSphere——AI 由独立运行时经 Agent BFF 接入，检索同步走 Debezium WAL CDC，分库分表未启用。</span></li>
           <li><b>No hiding</b><span>不承诺“零配置”。启动顺序、密钥、租户头与数据库初始化都需要被理解，文档只降低门槛，不替代知识。</span></li>
         </ul>
       </div>
@@ -294,9 +298,9 @@
               <path d="M12 7.2 16.8 12 12 16.8 7.2 12Z" fill="currentColor" fill-opacity=".35" stroke="none"/>
             </svg>
           </span>
-          <span class="brand-text">SCM<span class="slash">/</span><span class="light">PLATFORM</span></span>
+          <span class="brand-text">COGNORA<span class="slash">/</span><span class="light">AURA</span></span>
         </a>
-        <p>多租户供应链管理平台。把采购、库存、订单、履约、财务与治理放在同一套边界里。</p>
+        <p>多租户供应链与电商中台。把采购、库存、订单、履约、财务、电商、直播与治理放在同一套边界里。</p>
       </div>
       <div class="footer-col">
         <h4>浏览</h4>
@@ -309,16 +313,16 @@
       <div class="footer-col">
         <h4>版本</h4>
         <div class="colophon">
-          Spring Boot 4.1.2<br>
-          Spring Cloud 2025.1.4<br>
+          Spring Boot 4.2.1 · Spring Cloud 2026.0.1<br>
+          Jackson 3 · Dubbo 3.3.7 · Seata 2.5.0<br>
           PostgreSQL 18 · ClickHouse 26.10<br>
-          Next.js 16.4.3 · Apache 2.0
+          Next.js 16.5.1 · Apache 2.0
         </div>
       </div>
     </div>
     <div class="footer-bottom">
-      <span>SCM Platform · 2026</span>
-      <span>26 services · zh-CN / en-US</span>
+      <span>Cognora Aura Platform · 2026</span>
+      <span>28 services · zh-CN / en-US</span>
       <a href="../index.html">入口页</a>
     </div>
   </div>

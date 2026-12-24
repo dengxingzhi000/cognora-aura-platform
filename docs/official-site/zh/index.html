@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SCM Platform — 多租户供应链管理平台</title>
-<meta name="description" content="SCM Platform 是多租户供应链管理平台：26 个可独立部署的后端服务与 Next.js 控制台，覆盖采购、库存、仓储、订单、履约、物流、财务、供应商 SRM、文档与数据分析。">
+<title>Cognora Aura Platform — 多租户供应链管理平台</title>
+<meta name="description" content="Cognora Aura Platform 是多租户供应链与电商中台：28 个可独立部署的后端服务与 Next.js 控制台，覆盖采购、库存、仓储、订单、履约、物流、财务、供应商 SRM、直播电商、文档、数据分析与 Agent 网关。">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' fill='%2308090a'/%3E%3Cpath d='M12 3 21 12 12 21 3 12Z' fill='none' stroke='%23cf9366' stroke-width='1.4'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="../assets/site.css">
 <script>document.documentElement.classList.add('js');</script>
@@ -15,14 +15,14 @@
 
 <header class="site-header">
   <div class="header-inner">
-    <a class="brand" href="index.html" aria-label="SCM Platform 首页">
+    <a class="brand" href="index.html" aria-label="Cognora Aura Platform 首页">
       <span class="brand-mark" aria-hidden="true">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2">
           <path d="M12 2.2 21.8 12 12 21.8 2.2 12Z"/>
           <path d="M12 7.2 16.8 12 12 16.8 7.2 12Z" fill="currentColor" fill-opacity=".35" stroke="none"/>
         </svg>
       </span>
-      <span class="brand-text">SCM<span class="slash">/</span><span class="light">PLATFORM</span></span>
+      <span class="brand-text">COGNORA<span class="slash">/</span><span class="light">AURA</span></span>
     </a>
     <nav class="site-nav" aria-label="主导航">
       <a href="index.html" class="is-active" aria-current="page">首页</a>
@@ -41,11 +41,11 @@
     <div class="page-hero">
       <div class="hero-grid">
         <div class="intro">
-          <div class="eyebrow">多租户供应链管理 · 26 个服务</div>
+          <div class="eyebrow">多租户供应链与电商中台 · 28 个服务</div>
           <h1>供应链，<br>是一套<br><em>可核对</em>的系统。</h1>
           <p class="lede">
-            SCM Platform 是一个多租户供应链管理平台：26 个可独立部署的后端服务，加一套 Next.js 控制台。
-            采购、库存、仓储、订单、履约、物流、财务、供应商 SRM、文档与数据分析，运行在同一套租户边界内。
+            Cognora Aura Platform 是一套云原生供应链与电商中台：28 个可独立部署的后端服务，加一套独立仓库的 Next.js 控制台。
+            采购、库存、仓储、订单、履约、物流、财务、供应商 SRM、直播电商、文档、数据分析与 Agent 网关，运行在同一套租户边界内。
           </p>
           <div class="cta-row">
             <a class="btn btn-primary" href="features.html">能力地图 <span class="arrow">→</span></a>
@@ -56,7 +56,7 @@
         <aside class="hero-meta" aria-label="平台事实">
           <div>
             <div class="meta-label">services</div>
-            <div class="meta-value">26<small>可独立部署的后端服务</small></div>
+            <div class="meta-value">28<small>可独立部署的后端服务</small></div>
           </div>
           <div>
             <div class="meta-label">isolation</div>
@@ -114,11 +114,11 @@
         <h3>写入之前，先证明它可信</h3>
         <p>
           支付回调先验签再改单：支付宝走 RSA2，微信支付 v3 校验签名头并解密 resource，商户号、渠道与金额必须和本地支付单一致。
-          审计日志只接受内部服务用 HMAC-SHA256 签名的写入，并且没有 HTTP 删除入口。
+          审计日志只接受内部服务用 HMAC-SHA256 签名的写入，Agent 调用统一走 HMAC-SHA256-V3；权限解析失败即拒绝，生产配置拒绝占位密钥启动。
         </p>
         <div class="evidence">
           <span>实现</span>
-          <code>PaymentCallbackVerifier</code><code>AuditWriteRequestGuard</code><code>OrderStatus.canTransitionTo()</code>
+          <code>PaymentCallbackVerifier</code><code>AuditWriteRequestGuard</code><code>StartupSecretValidator</code><code>OrderStatus.canTransitionTo()</code>
         </div>
       </div>
     </article>
@@ -128,7 +128,7 @@
     <div class="section-head" data-reveal>
       <span class="idx">02</span>
       <h2>能力地图</h2>
-      <span class="aside">九个入口 · 功能页展开为十域</span>
+      <span class="aside">十个入口 · 功能页展开为十一域</span>
     </div>
 
     <div class="domains">
@@ -222,12 +222,23 @@
 
       <a class="domain-card" href="features.html#commerce" data-reveal>
         <div class="card-top"><span>09 / COMMERCE</span><span class="card-arrow">→</span></div>
-        <h3>电商与控制台</h3>
-        <p class="card-problem">后端能力再多，没有连贯的操作路径等于没有。</p>
+        <h3>电商与直播</h3>
+        <p class="card-problem">会员、营销、支付与直播交易，必须和供应链底座共用租户与权限。</p>
         <ul class="card-list">
           <li>会员、促销、商城与订单中心</li>
-          <li>50+ 控制台路由</li>
-          <li>按需加载的图表与表格</li>
+          <li>直播间、商品挂载、礼物与打赏</li>
+          <li>Debezium CDC 近实时商品检索</li>
+        </ul>
+      </a>
+
+      <a class="domain-card" href="features.html#agent" data-reveal>
+        <div class="card-top"><span>10 / AGENT</span><span class="card-arrow">→</span></div>
+        <h3>Agent 与决策</h3>
+        <p class="card-problem">AI 运行时不能绕过租户、权限与审计，直接触碰业务数据。</p>
+        <ul class="card-list">
+          <li>租户感知的 Agent BFF 与 HMAC-V3</li>
+          <li>企业／浏览器私有运行时与统一任务历史</li>
+          <li>加权决策矩阵与 A/B 实验</li>
         </ul>
       </a>
     </div>
@@ -242,50 +253,50 @@
 
     <div class="ledger">
       <article class="ledger-item" data-reveal>
-        <span class="stamp">SRM</span>
+        <span class="stamp">BASELINE</span>
         <div>
-          <h3>供应商企业级档案</h3>
-          <p>准入审核、资质有效期、风险等级、合作状态、绩效评分卡与变更日志统一到一份档案；资质到期可单独查询。</p>
+          <h3>Boot 4.2.1 与 Jackson 3</h3>
+          <p>升级至 Spring Boot 4.2.1 / Spring Cloud 2026.0.1，JSON 统一为 Jackson 3（<code>tools.jackson.databind</code>）；生产 profile 对占位或过短密钥直接拒绝启动。</p>
         </div>
       </article>
 
       <article class="ledger-item" data-reveal>
-        <span class="stamp">DOCUMENT</span>
+        <span class="stamp">AGENT</span>
         <div>
-          <h3>版本与轨迹</h3>
-          <p>模板支持版本递增、发布归档与变量 Schema；文档支持版本列表、签署／归档状态变更，并把每次操作写入审计轨迹。</p>
+          <h3>认证 Agent BFF</h3>
+          <p><code>platform-agent</code>（8217）成为 AI 运行时唯一公开 Java 入口：解析租户／用户／角色，以 HMAC-SHA256-V3 调用私有的企业（8762）与浏览器（4320）运行时，并以 <code>db_agent</code> 统一任务与知识导入历史。</p>
         </div>
       </article>
 
       <article class="ledger-item" data-reveal>
-        <span class="stamp">PAYMENT</span>
+        <span class="stamp">LIVE</span>
         <div>
-          <h3>回调验签</h3>
-          <p>支付宝 RSA2 与微信支付 v3 验签、解密；商户号、渠道、金额三重校验；未配置密钥时直接拒绝，重复回调幂等。</p>
+          <h3>直播电商闭环</h3>
+          <p><code>ecom-live</code>（8309）覆盖直播间、商品挂载、聊天、虚拟礼物、支付回调打赏与评价审核；18 位雪花主键在 API 契约中一律序列化为字符串。</p>
         </div>
       </article>
 
       <article class="ledger-item" data-reveal>
-        <span class="stamp">ORDER</span>
+        <span class="stamp">SECURITY</span>
         <div>
-          <h3>分页与状态机</h3>
-          <p>订单中心与履约接口补齐分页和 <code>@Valid</code>；订单状态只能沿枚举定义的合法路径前进，终态不可再变。</p>
-        </div>
-      </article>
-
-      <article class="ledger-item" data-reveal>
-        <span class="stamp">FINANCE</span>
-        <div>
-          <h3>服务费与对账</h3>
-          <p>平台服务费账单支持待支付列表与付款登记；对账记录支持对账、确认与差异标记，差额留在同一条记录上。</p>
+          <h3>权限逐请求解析</h3>
+          <p>JWT 不携带权限列表；每次请求向 <code>platform-system</code> 权威查询，服务不可用时返回 503 而非降级放行；CI 校验权限目录与注解漂移。</p>
         </div>
       </article>
 
       <article class="ledger-item" data-reveal>
         <span class="stamp">INVENTORY</span>
         <div>
-          <h3>告警与快照</h3>
-          <p>库存告警支持扫描、统计与处理；每日快照支持趋势查询，同日重复生成会跳过已存在的记录。</p>
+          <h3>批次效期与读写分离</h3>
+          <p>补齐批次／FEFO、盘点、估值报表与智能补货；<code>@Master</code>／<code>@Slave</code> 已在 7 个服务显式启用，通过 <code>/actuator/readwrite</code> 暴露路由状态。</p>
+        </div>
+      </article>
+
+      <article class="ledger-item" data-reveal>
+        <span class="stamp">PAYMENT</span>
+        <div>
+          <h3>支付闭环与回调验签</h3>
+          <p>支付成功后由 AFTER_COMMIT 事件触发签名通知推进订单中心；支付宝 RSA2 与微信支付 v3 验签、解密、商户号／渠道／金额三重校验，未配置密钥即拒绝。</p>
         </div>
       </article>
     </div>
@@ -299,15 +310,17 @@
     </div>
     <div class="ribbon" data-reveal>
       <span>Java 21</span>
-      <span>Spring Boot 4.1.2</span>
-      <span>Spring Cloud 2025.1.4</span>
+      <span>Spring Boot 4.2.1</span>
+      <span>Spring Cloud 2026.0.1</span>
       <span>Spring Cloud Alibaba 2025.1.0.0</span>
-      <span>Dubbo 3.3.6</span>
-      <span>Seata 2.0.0</span>
+      <span>Dubbo 3.3.7</span>
+      <span>Seata 2.5.0</span>
+      <span>Jackson 3</span>
+      <span>MyBatis-Plus 3.5.19</span>
       <span>PostgreSQL 18</span>
       <span>Redis 8</span>
       <span>ClickHouse 26.10</span>
-      <span>Next.js 16.4.3</span>
+      <span>Next.js 16.5.1</span>
       <span>React 19.3.1</span>
       <a class="btn" href="tech-stack.html" style="padding:6px 12px">完整选型 →</a>
     </div>
@@ -320,7 +333,7 @@
         <a href="features.html">从能力地图开始</a>
         <a href="architecture.html">看它如何运行</a>
         <span>·</span>
-        <span>26 services / 10 domains / zh · en</span>
+        <span>28 services / 11 domains / zh · en</span>
       </div>
     </div>
   </section>
@@ -338,9 +351,9 @@
               <path d="M12 7.2 16.8 12 12 16.8 7.2 12Z" fill="currentColor" fill-opacity=".35" stroke="none"/>
             </svg>
           </span>
-          <span class="brand-text">SCM<span class="slash">/</span><span class="light">PLATFORM</span></span>
+          <span class="brand-text">COGNORA<span class="slash">/</span><span class="light">AURA</span></span>
         </a>
-        <p>多租户供应链管理平台。把采购、库存、订单、履约、财务与治理放在同一套边界里。</p>
+        <p>多租户供应链与电商中台。把采购、库存、订单、履约、财务、电商、直播与治理放在同一套边界里。</p>
       </div>
       <div class="footer-col">
         <h4>浏览</h4>
@@ -353,16 +366,16 @@
       <div class="footer-col">
         <h4>版本</h4>
         <div class="colophon">
-          Spring Boot 4.1.2<br>
-          Spring Cloud 2025.1.4<br>
+          Spring Boot 4.2.1 · Spring Cloud 2026.0.1<br>
+          Jackson 3 · Dubbo 3.3.7 · Seata 2.5.0<br>
           PostgreSQL 18 · ClickHouse 26.10<br>
-          Next.js 16.4.3 · Apache 2.0
+          Next.js 16.5.1 · Apache 2.0
         </div>
       </div>
     </div>
     <div class="footer-bottom">
-      <span>SCM Platform · 2026</span>
-      <span>26 services · zh-CN / en-US</span>
+      <span>Cognora Aura Platform · 2026</span>
+      <span>28 services · zh-CN / en-US</span>
       <a href="../index.html">入口页</a>
     </div>
   </div>

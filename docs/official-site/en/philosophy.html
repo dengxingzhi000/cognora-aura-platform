@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Design Philosophy — SCM Platform</title>
-<meta name="description" content="Eight engineering principles behind SCM Platform: tenant isolation, bounded consistency, contract-first errors, hot/cold paths, reversible evolution, deny-by-default security, observability and explicit non-goals.">
+<title>Design Philosophy — Cognora Aura Platform</title>
+<meta name="description" content="Eight engineering principles behind Cognora Aura Platform: tenant isolation, bounded consistency, contract-first errors, hot/cold paths, reversible evolution, deny-by-default security, observability and explicit non-goals.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' fill='%2308090a'/%3E%3Cpath d='M12 3 21 12 12 21 3 12Z' fill='none' stroke='%23cf9366' stroke-width='1.4'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="../assets/site.css">
 <script>document.documentElement.classList.add('js');</script>
@@ -15,14 +15,14 @@
 
 <header class="site-header">
   <div class="header-inner">
-    <a class="brand" href="index.html" aria-label="SCM Platform home">
+    <a class="brand" href="index.html" aria-label="Cognora Aura Platform home">
       <span class="brand-mark" aria-hidden="true">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2">
           <path d="M12 2.2 21.8 12 12 21.8 2.2 12Z"/>
           <path d="M12 7.2 16.8 12 12 16.8 7.2 12Z" fill="currentColor" fill-opacity=".35" stroke="none"/>
         </svg>
       </span>
-      <span class="brand-text">SCM<span class="slash">/</span><span class="light">PLATFORM</span></span>
+      <span class="brand-text">COGNORA<span class="slash">/</span><span class="light">AURA</span></span>
     </a>
     <nav class="site-nav" aria-label="Primary">
       <a href="index.html">Home</a>
@@ -76,7 +76,7 @@
           <code>TenantFilter</code> writes it into the thread context; <code>TenantInterceptor</code> appends an
           alias-qualified predicate to SELECT, UPDATE and DELETE at the MyBatis layer;
           <code>AsyncTenantAutoConfiguration</code> lets async threads inherit the same context.
-          <code>scm.tenant.required=true</code> by default: a missing tenant raises <code>TenantParseException</code>.
+          <code>cognora.tenant.required=true</code> by default: a missing tenant raises <code>TenantParseException</code>.
           A service may disable SQL isolation, but disabling is an explicit action, not an omission.
         </p>
         <p>
@@ -105,12 +105,14 @@
           Cross-database work is confined to <code>service/query/</code> and <code>service/command/</code>;
           there are no cross-database joins in the codebase. Cross-service strong consistency uses Seata AT,
           and every database needs an <code>undo_log</code>. Order and inventory reservations use TCC with explicit
-          confirm and cancel branches. Long flows use the Saga orchestration in <code>scm-common/integration</code>.
+          confirm and cancel branches. Long flows use the Saga orchestration in <code>platform/common/integration</code>.
+          A verified payment advances the order center through an <code>AFTER_COMMIT</code> signed notifier, so a
+          rolled-back local transaction cannot advance downstream state.
         </p>
         <p>
           This is not because “eventual consistency is more advanced”. It is an admission of the cost of
           distributed transactions, placed where it can be seen: compensation actions, idempotent consumers,
-          retryable messages.
+          retryable messages and reconcilable differences.
         </p>
       </div>
       <div class="tradeoff">
@@ -189,18 +191,20 @@
         <p>
           Every service owns its Flyway version line: <code>validate-on-migrate=true</code>,
           <code>out-of-order=false</code>. New schema changes go into <code>db/migration/V&lt;n&gt;__*.sql</code>
-          instead of appending to <code>scripts/db/</code>. Read-write separation is off unless a service sets
-          <code>spring.datasource.rw.enabled=true</code>. Optional subsystems — UAA, mTLS, PKCE, two-level cache,
-          data sync — are also off by default and require an explicit opt-in.
+          instead of appending to <code>scripts/db/</code>; CI verifies that services with migrations declare both
+          <code>spring-boot-starter-flyway</code> and <code>flyway-database-postgresql</code>. Read-write separation
+          is off unless a service sets <code>spring.datasource.rw.enabled=true</code> (seven services enable it today).
+          Optional subsystems — UAA, mTLS, PKCE, two-level cache, data sync — are also off by default and require an explicit opt-in.
         </p>
         <p>
-          The frontend evolves the same way: shadcn/ui and Tailwind v4 are the target, while Ant Design 6 stays
-          only on legacy pages. No new AntD pages, domain-by-domain migration, no big-bang rewrite.
+          Baseline upgrades follow the same verifiable path: Spring Boot 4.2.1 / Spring Cloud 2026.0.1 and
+          Jackson 3 as the single JSON stack, Java 21 as the runtime, and a separate <code>cognora-aura-web</code>
+          repository coupled to the backend only through gateway contracts.
         </p>
       </div>
       <div class="tradeoff">
-        <div class="tradeoff-row"><span class="tag rejected">rejected</span><span>One migration line shared by all services — one failure blocks every release.</span></div>
-        <div class="tradeoff-row"><span class="tag chosen">chosen</span><span>One version line per service plus opt-in capabilities.</span></div>
+        <div class="tradeoff-row"><span class="tag rejected">rejected</span><span>One migration line shared by all services, or mixing Jackson 2 and 3 — one failure blocks every release, and annotations are silently ignored.</span></div>
+        <div class="tradeoff-row"><span class="tag chosen">chosen</span><span>One version line per service, opt-in capabilities, one JSON stack.</span></div>
         <div class="tradeoff-row"><span class="tag cost">cost</span><span>Cross-service changes must be ordered explicitly; default-off means more configuration and verification.</span></div>
       </div>
     </section>
@@ -216,19 +220,21 @@
       <div class="principle-body">
         <p>
           Audit writes only accept internal callers with an HMAC-SHA256 signature inside a 5-minute window, and
-          the controller has no delete endpoint. Payment callbacks are rejected outright when keys are missing,
-          rather than “accepted first and verified later”. A failed permission lookup returns 403 instead of
-          allowing the request. WebAuthn and <code>StepUpFilter</code> re-check sensitive operations.
+          the controller has no delete endpoint; Agent runtime calls use HMAC-SHA256-V3 with delegated identity.
+          Payment callbacks are rejected outright when keys are missing, rather than “accepted first and verified later”.
+          Permissions are resolved per request and return 503 when <code>platform-system</code> is unavailable,
+          never falling back to allow. <code>StartupSecretValidator</code> refuses placeholder or short secrets in
+          production profiles. WebAuthn and <code>StepUpFilter</code> re-check sensitive operations.
         </p>
         <p>
           These choices make local integration harder: keys must be configured, tenant headers must be present,
-          and <code>scm-system</code> must be reachable before permissions resolve. That friction is intentional,
+          and <code>platform-system</code> must be reachable before permissions resolve. That friction is intentional,
           not unfinished work.
         </p>
       </div>
       <div class="tradeoff">
-        <div class="tradeoff-row"><span class="tag rejected">rejected</span><span>Open the audit write endpoint to any logged-in user — that permits forging or erasing evidence.</span></div>
-        <div class="tradeoff-row"><span class="tag chosen">chosen</span><span>Signed writes only; unconfigured callbacks fail; failed permission lookups deny.</span></div>
+        <div class="tradeoff-row"><span class="tag rejected">rejected</span><span>Put permission lists in JWTs or open audit writes to any logged-in user — the first breaks cookie limits and instant revocation, the second permits forging evidence.</span></div>
+        <div class="tradeoff-row"><span class="tag chosen">chosen</span><span>Per-request authoritative permissions, signed writes only, startup secret guard.</span></div>
         <div class="tradeoff-row"><span class="tag cost">cost</span><span>Key distribution and rotation are operational duties; a misconfigured callback rejects legitimate notifications (by design).</span></div>
       </div>
     </section>
@@ -244,7 +250,9 @@
       <div class="principle-body">
         <p>
           A 5xx returns generic text and <code>X-Request-ID</code>; the full stack and trace id go to the log.
-          Every service exposes <code>/actuator/health</code>; metrics flow into Prometheus and traces into
+          Every service exposes <code>/actuator/health</code>, the seven read-write-split services also expose
+          <code>/actuator/readwrite</code>, failed audit deliveries increment
+          <code>security.audit.delivery.failed</code>, metrics flow into Prometheus and traces into
           SkyWalking. Error handling, audit and call chains are organized around the same request identifier,
           so debugging does not begin with guessing the timestamp.
         </p>
@@ -273,7 +281,7 @@
           <li><b>No PaaS</b><span>Not a general-purpose platform. It is for teams with supply chain domain knowledge, customization needs and operational ownership.</span></li>
           <li><b>No numbers</b><span>No capacity or availability figures without a load test behind them. No decorative “millions of concurrent users” or “99.99%”.</span></li>
           <li><b>No mesh</b><span>No Service Mesh. At this scale, gateway + Nacos + Dubbo are enough; another control plane only adds failure surface.</span></li>
-          <li><b>No theater</b><span>No capability that is not wired. No AI inference, no Canal sync, no ShardingSphere — none of them are in the running path.</span></li>
+          <li><b>No theater</b><span>No capability that is not wired. No in-house model inference, no Canal sync, no ShardingSphere — AI enters via separate runtimes behind Agent BFF, search follows Debezium WAL CDC, and database sharding is not enabled.</span></li>
           <li><b>No hiding</b><span>No “zero configuration” promise. Start order, keys, tenant headers and database initialization must be understood; docs lower the barrier, they do not replace knowledge.</span></li>
         </ul>
       </div>
@@ -301,9 +309,9 @@
               <path d="M12 7.2 16.8 12 12 16.8 7.2 12Z" fill="currentColor" fill-opacity=".35" stroke="none"/>
             </svg>
           </span>
-          <span class="brand-text">SCM<span class="slash">/</span><span class="light">PLATFORM</span></span>
+          <span class="brand-text">COGNORA<span class="slash">/</span><span class="light">AURA</span></span>
         </a>
-        <p>A multi-tenant supply chain platform. Procurement, inventory, orders, fulfillment, finance and governance inside one boundary.</p>
+        <p>A multi-tenant supply chain and commerce platform. Procurement, inventory, orders, fulfillment, finance, commerce, live and governance inside one boundary.</p>
       </div>
       <div class="footer-col">
         <h4>Browse</h4>
@@ -316,16 +324,16 @@
       <div class="footer-col">
         <h4>Version</h4>
         <div class="colophon">
-          Spring Boot 4.1.2<br>
-          Spring Cloud 2025.1.4<br>
+          Spring Boot 4.2.1 · Spring Cloud 2026.0.1<br>
+          Jackson 3 · Dubbo 3.3.7 · Seata 2.5.0<br>
           PostgreSQL 18 · ClickHouse 26.10<br>
-          Next.js 16.4.3 · Apache 2.0
+          Next.js 16.5.1 · Apache 2.0
         </div>
       </div>
     </div>
     <div class="footer-bottom">
-      <span>SCM Platform · 2026</span>
-      <span>26 services · zh-CN / en-US</span>
+      <span>Cognora Aura Platform · 2026</span>
+      <span>28 services · zh-CN / en-US</span>
       <a href="../index.html">Portal</a>
     </div>
   </div>

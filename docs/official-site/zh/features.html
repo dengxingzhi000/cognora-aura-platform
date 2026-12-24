@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>功能特性 — SCM Platform</title>
-<meta name="description" content="按业务域组织的 SCM Platform 能力清单：供应商 SRM、库存仓储、订单履约、物流、财务资金、平台治理、文档文件、数据分析、电商与控制台。">
+<title>功能特性 — Cognora Aura Platform</title>
+<meta name="description" content="按业务域组织的 Cognora Aura Platform 能力清单：供应商 SRM、库存仓储、订单履约、物流、财务资金、平台治理、文档文件、数据分析、电商直播、Agent 与决策、控制台。">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' fill='%2308090a'/%3E%3Cpath d='M12 3 21 12 12 21 3 12Z' fill='none' stroke='%23cf9366' stroke-width='1.4'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="../assets/site.css">
 <script>document.documentElement.classList.add('js');</script>
@@ -15,14 +15,14 @@
 
 <header class="site-header">
   <div class="header-inner">
-    <a class="brand" href="index.html" aria-label="SCM Platform 首页">
+    <a class="brand" href="index.html" aria-label="Cognora Aura Platform 首页">
       <span class="brand-mark" aria-hidden="true">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2">
           <path d="M12 2.2 21.8 12 12 21.8 2.2 12Z"/>
           <path d="M12 7.2 16.8 12 12 16.8 7.2 12Z" fill="currentColor" fill-opacity=".35" stroke="none"/>
         </svg>
       </span>
-      <span class="brand-text">SCM<span class="slash">/</span><span class="light">PLATFORM</span></span>
+      <span class="brand-text">COGNORA<span class="slash">/</span><span class="light">AURA</span></span>
     </a>
     <nav class="site-nav" aria-label="主导航">
       <a href="index.html">首页</a>
@@ -40,7 +40,7 @@
 
     <div class="page-hero">
       <div class="intro">
-        <div class="eyebrow">capability map · 01–10</div>
+        <div class="eyebrow">capability map · 01–11</div>
         <h1>能力，<br><em>按域</em>展开。</h1>
         <p class="lede">
           不按服务清单罗列，而按“解决了什么”组织。每个域下面只写当前代码里已经存在的接口与约束；
@@ -58,8 +58,9 @@
       <a href="#governance"><span class="n">06</span>平台治理</a>
       <a href="#document"><span class="n">07</span>文档与文件</a>
       <a href="#analytics"><span class="n">08</span>数据与分析</a>
-      <a href="#commerce"><span class="n">09</span>电商层</a>
-      <a href="#console"><span class="n">10</span>控制台</a>
+      <a href="#commerce"><span class="n">09</span>电商与直播</a>
+      <a href="#agent"><span class="n">10</span>Agent 与决策</a>
+      <a href="#console"><span class="n">11</span>控制台</a>
     </nav>
 
     <!-- 01 Supplier -->
@@ -141,6 +142,21 @@
           <span class="cap-kicker">Snapshot</span>
           <h3>每日快照</h3>
           <p>按日期、SKU 与仓库生成快照，支持水位趋势查询；同日重复生成会跳过已有记录。</p>
+        </article>
+        <article class="cap" data-reveal>
+          <span class="cap-kicker">Batch / FEFO</span>
+          <h3>批次与效期</h3>
+          <p>批次台账、效期报表与先到期先出（FEFO）；盘点调整、库存估值与跨仓调拨按业务单号做幂等保护。</p>
+        </article>
+        <article class="cap" data-reveal>
+          <span class="cap-kicker">Replenishment</span>
+          <h3>智能补货</h3>
+          <p>结合安全库存、采购在途量与计划状态机生成补货建议，补货策略由种子数据登记并按租户生效。</p>
+        </article>
+        <article class="cap" data-reveal>
+          <span class="cap-kicker">Read / write</span>
+          <h3>读写分离</h3>
+          <p>库存与其余 6 个服务启用 <code>@Slave</code> 查询／<code>@Master</code> 写入路由，<code>/actuator/readwrite</code> 暴露当前状态。</p>
         </article>
         <article class="cap" data-reveal>
           <span class="cap-kicker">Warehouse</span>
@@ -301,7 +317,7 @@
         <article class="cap" data-reveal>
           <span class="cap-kicker">Access</span>
           <h3>权限</h3>
-          <p>用户、角色、权限、部门与字典；URL 级权限校验；权限查询失败时直接拒绝，而不是放行。</p>
+          <p>用户、角色、权限、部门与字典；令牌不携带权限列表，每次请求向 <code>platform-system</code> 权威解析；服务不可用时返回 503，而不是降级放行。</p>
         </article>
         <article class="cap" data-reveal>
           <span class="cap-kicker">Approval</span>
@@ -321,7 +337,7 @@
         <article class="cap" data-reveal>
           <span class="cap-kicker">Message</span>
           <h3>事件发布</h3>
-          <p>事件发布服务（scm-message）：领域事件经 outbox 持久化后投递 Kafka，再由 analytics 等消费者消费；站内信由 scm-notify 负责，消息记录与通知审计分开维护。</p>
+          <p>平台消息服务（platform-message）：领域事件经 outbox 持久化后投递 Kafka，再由 analytics 等消费者消费；站内信由 platform-notify 负责，消息记录与通知审计分开维护。</p>
         </article>
       </div>
     </section>
@@ -365,7 +381,7 @@
         <article class="cap" data-reveal>
           <span class="cap-kicker">File</span>
           <h3>文件</h3>
-          <p>元数据分页、30 分钟预签名访问地址、创建与删除；scm-file 使用 MinIO 客户端，兼容 S3／OSS。</p>
+          <p>元数据分页、30 分钟预签名访问地址、创建与删除；platform-file 使用 MinIO 客户端，兼容 S3／OSS。</p>
         </article>
       </div>
     </section>
@@ -419,10 +435,10 @@
       <header class="domain-head" data-reveal>
         <span class="domain-num">09</span>
         <div>
-          <h2>电商层</h2>
-          <p class="problem"><b>解决的问题</b>面向消费者的会员、促销、商城与支付，要和供应链底座共用租户与权限。</p>
+          <h2>电商与直播</h2>
+          <p class="problem"><b>解决的问题</b>面向消费者的会员、促销、支付与直播交易，要和供应链底座共用租户、权限与审计。</p>
         </div>
-        <span class="domain-tag">Commerce</span>
+        <span class="domain-tag">Commerce / Live</span>
       </header>
       <div class="cap-grid">
         <article class="cap" data-reveal>
@@ -438,51 +454,110 @@
         <article class="cap" data-reveal>
           <span class="cap-kicker">Campaign</span>
           <h3>拼团与秒杀</h3>
-          <p>发起与参团、成员查询；进行中的秒杀、库存校验与秒杀下单。</p>
+          <p>发起与参团、成员查询；进行中的秒杀、库存校验与秒杀下单；决策矩阵支持活动定价与 A/B 实验。</p>
         </article>
         <article class="cap" data-reveal>
           <span class="cap-kicker">Mall</span>
           <h3>商城</h3>
-          <p>卖家入驻、购物车增删改清空、商品评价发表与分页查询。</p>
+          <p>卖家入驻、店铺与商品展示、购物车增删改清空、商品评价发表与分页查询。</p>
         </article>
         <article class="cap" data-reveal>
           <span class="cap-kicker">Search</span>
-          <h3>搜索</h3>
-          <p>商品搜索、相似商品、个性化推荐；单条与批量索引、全量重建、按 ID 移除。</p>
+          <h3>搜索与 CDC</h3>
+          <p>商品搜索、相似商品与个性化推荐；由 Debezium 捕获 PostgreSQL WAL 变更近实时同步至 Elasticsearch，租户条件随查询下推。</p>
         </article>
         <article class="cap" data-reveal>
           <span class="cap-kicker">Order center</span>
           <h3>订单中心</h3>
-          <p>创建、支付、发货、送达、收货、取消；分页查询按订单号、用户与状态过滤。</p>
+          <p>创建、支付、发货、送达、收货、取消；已支付由 AFTER_COMMIT 签名通知推进，保证回滚交易不会误推进订单。</p>
+        </article>
+        <article class="cap" data-reveal>
+          <span class="cap-kicker">Live</span>
+          <h3>直播电商</h3>
+          <p><code>ecom-live</code>（8309）：直播间、商品挂载、聊天、虚拟礼物、支付回调打赏与评价审核；雪花主键在 API 契约中按字符串传输。</p>
+        </article>
+        <article class="cap" data-reveal>
+          <span class="cap-kicker">Payment</span>
+          <h3>支付闭环</h3>
+          <p>支付单、渠道配置、退款与对账；回调验签通过后按渠道与金额匹配本地支付单，再驱动订单中心与直播打赏。</p>
+        </article>
+        <article class="cap" data-reveal>
+          <span class="cap-kicker">Fulfillment</span>
+          <h3>履约与路由</h3>
+          <p>拣货 → 打包 → 发货 → 签收；履约路由 <code>conditions_json</code> 支持 <code>all</code>/<code>any</code> 与比较／包含／存在等条件求值。</p>
         </article>
       </div>
     </section>
 
-    <!-- 10 Console -->
-    <section class="domain-block" id="console">
+    <!-- 10 Agent -->
+    <section class="domain-block" id="agent">
       <header class="domain-head" data-reveal>
         <span class="domain-num">10</span>
+        <div>
+          <h2>Agent 与决策</h2>
+          <p class="problem"><b>解决的问题</b>AI 运行时和决策模型不能绕过租户、权限与审计，直接触碰业务数据。</p>
+        </div>
+        <span class="domain-tag">Agent / Decision</span>
+      </header>
+      <div class="cap-grid">
+        <article class="cap" data-reveal>
+          <span class="cap-kicker">BFF</span>
+          <h3>唯一公开入口</h3>
+          <p><code>platform-agent</code>（8217）由网关去掉 <code>/platform-agent</code> 前缀转发，对外暴露 <code>/api/v1/agent/**</code>；两个私有运行时仅在内部网络可达。</p>
+        </article>
+        <article class="cap" data-reveal>
+          <span class="cap-kicker">Signature</span>
+          <h3>HMAC-SHA256-V3</h3>
+          <p>签名覆盖方法、路径、排序查询、请求体哈希、可信租户／用户／角色、平台令牌哈希、设备 ID 与幂等键；共享 <code>API_SECRET_INTERNAL_SERVICE</code>。</p>
+        </article>
+        <article class="cap" data-reveal>
+          <span class="cap-kicker">Delegation</span>
+          <h3>委托身份</h3>
+          <p>仅企业 Agent 调用携带用户平台 JWT 与设备头；SCM 工具使用该委托身份执行权限校验与审计注解，绝不回退到共享账号。</p>
+        </article>
+        <article class="cap" data-reveal>
+          <span class="cap-kicker">Task history</span>
+          <h3>任务与知识</h3>
+          <p><code>platform-agent</code> 独占 <code>db_agent</code> 中的 <code>platform_agent_task</code> 投影，统一任务／审批历史，并支持知识文档上传、预览与导入作业。</p>
+        </article>
+        <article class="cap" data-reveal>
+          <span class="cap-kicker">Decision matrix</span>
+          <h3>加权融合引擎</h3>
+          <p><code>platform/common/decision-engine</code> 与 <code>decision-matrix</code> 是公共库而非独立服务，提供多准则加权融合、智能定价与库存预测。</p>
+        </article>
+        <article class="cap" data-reveal>
+          <span class="cap-kicker">Experiment</span>
+          <h3>A/B 测试</h3>
+          <p>由 <code>promotion</code>、<code>order</code>、<code>analytics</code> 引用决策库，按实验分组执行不同策略并留痕；前端提供 <code>/{locale}/platform-agent</code> 入口。</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- 11 Console -->
+    <section class="domain-block" id="console">
+      <header class="domain-head" data-reveal>
+        <span class="domain-num">11</span>
         <div>
           <h2>控制台</h2>
           <p class="problem"><b>解决的问题</b>后端能力再多，没有一条连贯的操作路径就等于没有。</p>
         </div>
-        <span class="domain-tag">Next.js</span>
+        <span class="domain-tag">Next.js · 独立仓库</span>
       </header>
       <div class="cap-grid">
         <article class="cap" data-reveal>
           <span class="cap-kicker">Routes</span>
-          <h3>50+ 路由</h3>
-          <p>仪表盘、商品、订单、库存、仓储、物流、供应商、采购、财务、通知、租户、审批、审计、文档、文件与分析。</p>
+          <h3>100+ 页面</h3>
+          <p>独立仓库 <code>cognora-aura-web</code>：仪表盘、商品、订单、库存、仓储、物流、供应商、采购、财务、电商直播、Agent、租户、审批、审计、文档与分析。</p>
         </article>
         <article class="cap" data-reveal>
           <span class="cap-kicker">Stack</span>
-          <h3>目标技术栈</h3>
-          <p>Next.js 16.4 App Router、React 19、Tailwind v4、shadcn/ui；TanStack Query v5、TanStack Table v9。</p>
+          <h3>技术栈</h3>
+          <p>Next.js 16.5 App Router、React 19.3、TypeScript 7／6、Tailwind CSS v4、shadcn/ui；TanStack Query v5、TanStack Table v9。</p>
         </article>
         <article class="cap" data-reveal>
           <span class="cap-kicker">Form</span>
           <h3>表单</h3>
-          <p>React Hook Form + Zod；长表单使用 <code>zodResolver</code> 与统一 FormField。</p>
+          <p>React Hook Form 7.91 + Zod 4.6；长表单使用 <code>zodResolver</code> 与统一 FormField。</p>
         </article>
         <article class="cap" data-reveal>
           <span class="cap-kicker">Chart</span>
@@ -492,12 +567,12 @@
         <article class="cap" data-reveal>
           <span class="cap-kicker">Contract</span>
           <h3>契约层</h3>
-          <p>后端 DTO 放在 <code>contracts/</code>，feature 服务做字段映射；分页原始回显由 <code>contracts/page.ts</code> 归一化。</p>
+          <p>后端 DTO 放在 <code>contracts/</code>，feature 服务做字段映射；分页原始回显由 <code>contracts/page.ts</code> 归一化；OpenAPI 快照支持离线生成客户端。</p>
         </article>
         <article class="cap" data-reveal>
-          <span class="cap-kicker">Migration</span>
-          <h3>迁移状态</h3>
-          <p>Ant Design 6 只保留在存量页面；不新增 AntD 页面，按域逐步迁移到 shadcn/ui。</p>
+          <span class="cap-kicker">i18n</span>
+          <h3>国际化与边界</h3>
+          <p><code>proxy.ts</code> 处理 <code>zh-CN</code>／<code>en-US</code> 语言前缀与登录跳转；只通过网关消费真实 API，不内置模拟数据或第二套组件库。</p>
         </article>
       </div>
     </section>
@@ -524,9 +599,9 @@
               <path d="M12 7.2 16.8 12 12 16.8 7.2 12Z" fill="currentColor" fill-opacity=".35" stroke="none"/>
             </svg>
           </span>
-          <span class="brand-text">SCM<span class="slash">/</span><span class="light">PLATFORM</span></span>
+          <span class="brand-text">COGNORA<span class="slash">/</span><span class="light">AURA</span></span>
         </a>
-        <p>多租户供应链管理平台。把采购、库存、订单、履约、财务与治理放在同一套边界里。</p>
+        <p>多租户供应链与电商中台。把采购、库存、订单、履约、财务、电商、直播与治理放在同一套边界里。</p>
       </div>
       <div class="footer-col">
         <h4>浏览</h4>
@@ -539,16 +614,16 @@
       <div class="footer-col">
         <h4>版本</h4>
         <div class="colophon">
-          Spring Boot 4.1.2<br>
-          Spring Cloud 2025.1.4<br>
+          Spring Boot 4.2.1 · Spring Cloud 2026.0.1<br>
+          Jackson 3 · Dubbo 3.3.7 · Seata 2.5.0<br>
           PostgreSQL 18 · ClickHouse 26.10<br>
-          Next.js 16.4.3 · Apache 2.0
+          Next.js 16.5.1 · Apache 2.0
         </div>
       </div>
     </div>
     <div class="footer-bottom">
-      <span>SCM Platform · 2026</span>
-      <span>26 services · zh-CN / en-US</span>
+      <span>Cognora Aura Platform · 2026</span>
+      <span>28 services · zh-CN / en-US</span>
       <a href="../index.html">入口页</a>
     </div>
   </div>

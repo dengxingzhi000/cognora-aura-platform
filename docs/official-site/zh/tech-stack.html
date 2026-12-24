@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>技术栈 — SCM Platform</title>
-<meta name="description" content="SCM Platform 的分层技术选型与理由：Java 21、Spring Boot 4.1.2、Spring Cloud 2025.1.4、PostgreSQL 18、Redis 8、ClickHouse、Next.js 16.4.3，以及刻意未启用的能力。">
+<title>技术栈 — Cognora Aura Platform</title>
+<meta name="description" content="Cognora Aura Platform 的分层技术选型与理由：Java 21、Spring Boot 4.2.1、Spring Cloud 2026.0.1、Jackson 3、PostgreSQL 18、Redis 8、ClickHouse 26.10、Next.js 16.5.1，以及明确的边界。">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' fill='%2308090a'/%3E%3Cpath d='M12 3 21 12 12 21 3 12Z' fill='none' stroke='%23cf9366' stroke-width='1.4'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="../assets/site.css">
 <script>document.documentElement.classList.add('js');</script>
@@ -15,14 +15,14 @@
 
 <header class="site-header">
   <div class="header-inner">
-    <a class="brand" href="index.html" aria-label="SCM Platform 首页">
+    <a class="brand" href="index.html" aria-label="Cognora Aura Platform 首页">
       <span class="brand-mark" aria-hidden="true">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2">
           <path d="M12 2.2 21.8 12 12 21.8 2.2 12Z"/>
           <path d="M12 7.2 16.8 12 12 16.8 7.2 12Z" fill="currentColor" fill-opacity=".35" stroke="none"/>
         </svg>
       </span>
-      <span class="brand-text">SCM<span class="slash">/</span><span class="light">PLATFORM</span></span>
+      <span class="brand-text">COGNORA<span class="slash">/</span><span class="light">AURA</span></span>
     </a>
     <nav class="site-nav" aria-label="主导航">
       <a href="index.html">首页</a>
@@ -51,10 +51,11 @@
 
     <div class="ribbon" style="margin-bottom:8px" data-reveal>
       <span>Java 21</span>
-      <span>Spring Boot 4.1.2</span>
-      <span>Spring Cloud 2025.1.4</span>
+      <span>Spring Boot 4.2.1</span>
+      <span>Spring Cloud 2026.0.1</span>
       <span>Spring Cloud Alibaba 2025.1.0.0</span>
-      <span>Next.js 16.4.3</span>
+      <span>Jackson 3</span>
+      <span>Next.js 16.5.1</span>
       <span>PostgreSQL 18</span>
       <span>Redis 8</span>
       <span>ClickHouse 26.10</span>
@@ -66,7 +67,7 @@
         <span class="roman">01</span>
         <div>
           <h2>运行时与框架</h2>
-          <p>26 个服务共享一套运行时与版本管理。统一的代价是升级要一起做，收益是排障时不用先问“这是哪个栈”。</p>
+          <p>28 个服务共享一套运行时与版本管理。统一的代价是升级要一起做，收益是排障时不用先问“这是哪个栈”。</p>
         </div>
       </div>
       <div class="stack-grid">
@@ -75,11 +76,11 @@
           <p>统一运行时；使用 record、模式匹配与标准并发库。热路径性能来自 Redis Lua 与异步编排，不依赖线程模型。</p>
         </article>
         <article class="stack-item" data-reveal>
-          <div class="name"><b>Spring Boot</b><span class="ver">4.1.2</span></div>
+          <div class="name"><b>Spring Boot</b><span class="ver">4.2.1</span></div>
           <p>统一 Web、Validation、Actuator 与自动配置；父 POM 管理全部版本，服务只声明自己需要的能力。</p>
         </article>
         <article class="stack-item" data-reveal>
-          <div class="name"><b>Spring Cloud</b><span class="ver">2025.1.4</span></div>
+          <div class="name"><b>Spring Cloud</b><span class="ver">2026.0.1</span></div>
           <p>网关、配置与发现的基础版本；服务通过 Nacos 注册，网关按服务名路由。</p>
         </article>
         <article class="stack-item" data-reveal>
@@ -87,12 +88,16 @@
           <p>Nacos 3.2.4 作为发现与配置中心；Seata 与 Sentinel 通过同一生态接入，减少自建控制面。</p>
         </article>
         <article class="stack-item" data-reveal>
-          <div class="name"><b>Apache Dubbo</b><span class="ver">3.3.6</span></div>
+          <div class="name"><b>Apache Dubbo</b><span class="ver">3.3.7</span></div>
           <p>内部同步调用走 RPC 契约，接口与 DTO 放在各模块的 <code>api/</code>；浏览器侧仍走 REST + 网关，不让前端感知 RPC。</p>
         </article>
         <article class="stack-item" data-reveal>
           <div class="name"><b>Jakarta Servlet</b><span class="ver">6.x</span></div>
           <p>只用 <code>jakarta.servlet</code>；maven-enforcer 禁止 <code>javax.servlet</code>，避免在 Boot 4 上出现隐式不兼容。</p>
+        </article>
+        <article class="stack-item" data-reveal>
+          <div class="name"><b>Jackson</b><span class="ver">3 only</span></div>
+          <p>JSON 统一使用 <code>tools.jackson.databind</code>（<code>@JsonSerialize</code> 等来自 <code>tools.jackson.databind.annotation</code>）；只有核心注解留在 <code>com.fasterxml.jackson.annotation</code>。混入 Jackson 2 databind 会让雪花 ID 字符串化与 <code>@Sensitive</code> 脱敏静默失效。</p>
         </article>
       </div>
     </section>
@@ -112,8 +117,12 @@
           <p>每个服务独立 <code>db_*</code>；<code>ord_order</code>、<code>inv_reservation</code>、<code>sup_purchase_order</code> 按月分区，默认保留 24 个月。不做跨库 JOIN。</p>
         </article>
         <article class="stack-item" data-reveal>
-          <div class="name"><b>MyBatis-Plus</b><span class="ver">3.5.17</span></div>
+          <div class="name"><b>MyBatis-Plus</b><span class="ver">3.5.19</span></div>
           <p>显式 SQL 便于审计与优化；租户谓词由拦截器统一追加。软删除是全局字段（<code>deleted</code>）。</p>
+        </article>
+        <article class="stack-item" data-reveal>
+          <div class="name"><b>Dynamic Datasource</b><span class="ver">4.6.0</span></div>
+          <p>Boot 4 starter；<code>platform-system</code> 以 <code>@DS</code> 在 <code>db_user</code>／<code>db_org</code>／<code>db_permission</code> 等库间路由，<code>strict: true</code> 让未知数据源直接失败。</p>
         </article>
         <article class="stack-item" data-reveal>
           <div class="name"><b>Redis</b><span class="ver">8</span></div>
@@ -124,24 +133,28 @@
           <p>分析层专用：ODS → DWD → DWS → ADS，按 <code>tenant_id</code> 排序、<code>toYYYYMM</code> 分区；不在交易路径上。</p>
         </article>
         <article class="stack-item" data-reveal>
-          <div class="name"><b>Elasticsearch</b><span class="ver">9.5.5</span></div>
+          <div class="name"><b>Elasticsearch</b><span class="ver">9.5.5 / client 9.6.0</span></div>
           <p>商品搜索、相似商品与推荐；支持单条／批量索引与全量重建。它不是账本，索引可以重建。</p>
         </article>
         <article class="stack-item" data-reveal>
-          <div class="name"><b>Kafka</b><span class="ver">cp-kafka 8.4.0</span></div>
-          <p>事件主干；至少一次投递，消费者用幂等处理重复。序列化使用 <code>JacksonJsonSerializer</code>，不用已移除的 JsonSerializer。</p>
+          <div class="name"><b>Debezium</b><span class="ver">3.0.0.Final</span></div>
+          <p>捕获 PostgreSQL WAL 变更并近实时同步到 Elasticsearch，让搜索索引跟随交易事实，而不是由写入路径双写维护。</p>
         </article>
         <article class="stack-item" data-reveal>
-          <div class="name"><b>RabbitMQ</b><span class="ver">5.37.0 client</span></div>
-          <p>可靠队列；<code>RabbitAdmin</code> 启动时声明队列。与 Kafka 分工：RabbitMQ 负责点对点可靠投递，Kafka 负责事件流。</p>
+          <div class="name"><b>Kafka</b><span class="ver">Kafka 4 / cp-kafka 8.4.0</span></div>
+          <p>事件主干；至少一次投递，消费者用幂等处理重复。序列化使用 <code>JacksonJsonSerializer</code>，不用 Kafka 4 已移除的 JsonSerializer。</p>
+        </article>
+        <article class="stack-item" data-reveal>
+          <div class="name"><b>RabbitMQ</b><span class="ver">4.4.0 / client 5.38.0</span></div>
+          <p>可靠队列；Boot 4.2 的 <code>starter-amqp</code> 不含经典 <code>spring-rabbit</code>，由 <code>platform/common/integration</code> 显式声明。<code>RabbitAdmin</code> 启动时声明队列。</p>
         </article>
         <article class="stack-item" data-reveal>
           <div class="name"><b>MinIO / S3</b><span class="ver">client</span></div>
           <p>文件对象存储，兼容 S3／OSS；下载走 30 分钟预签名地址，元数据留在 PostgreSQL。</p>
         </article>
         <article class="stack-item" data-reveal>
-          <div class="name"><b>Flyway</b><span class="ver">13.11.1</span></div>
-          <p>每服务独立版本线；<code>validate-on-migrate=true</code>、<code>out-of-order=false</code>。Spring Boot 4 把自动配置拆到 starter，见下方边界。</p>
+          <div class="name"><b>Flyway</b><span class="ver">13.15.0</span></div>
+          <p>每服务独立版本线；<code>validate-on-migrate=true</code>、<code>out-of-order=false</code>。Boot 4 把自动配置拆到 <code>spring-boot-starter-flyway</code>，CI 强制有迁移的模块同时声明 <code>flyway-database-postgresql</code>。</p>
         </article>
       </div>
     </section>
@@ -157,12 +170,12 @@
       </div>
       <div class="stack-grid">
         <article class="stack-item" data-reveal>
-          <div class="name"><b>Seata</b><span class="ver">2.0.0 client</span></div>
-          <p>AT 模式用于跨服务事务；每个库都要有 <code>undo_log</code>。订单与库存的预占另有 TCC 分支，显式 confirm／cancel。</p>
+          <div class="name"><b>Seata</b><span class="ver">2.5.0 client / 2.6.0 server</span></div>
+          <p>AT 模式用于跨服务事务；每个库都要有 <code>undo_log</code>。订单与库存的预占另有 TCC 分支，使用 <code>org.apache.seata.rm.tcc.*</code>，显式 confirm／cancel。</p>
         </article>
         <article class="stack-item" data-reveal>
           <div class="name"><b>Saga</b><span class="ver">in-house</span></div>
-          <p><code>scm-common/integration</code> 提供轻量 Saga 编排；用于长流程补偿，不引入独立编排引擎。</p>
+          <p><code>platform/common/integration</code> 提供轻量 Saga 编排；用于长流程补偿，不引入独立编排引擎。</p>
         </article>
         <article class="stack-item" data-reveal>
           <div class="name"><b>XXL-Job</b><span class="ver">3.5.0</span></div>
@@ -186,15 +199,15 @@
       </div>
       <div class="stack-grid">
         <article class="stack-item" data-reveal>
-          <div class="name"><b>Sentinel</b><span class="ver">2025.0.0.0</span></div>
-          <p>熔断与限流；规则可来自 Nacos。默认不是“可选插件”，而是网关与业务服务的稳定性边界。</p>
+          <div class="name"><b>Sentinel</b><span class="ver">1.8.9 / dashboard 1.8.10</span></div>
+          <p>熔断与限流；规则可来自 Nacos，Boot 4 适配使用 <code>sentinel-spring-webmvc-v6x-adapter</code>。它是网关与业务服务的稳定性边界。</p>
         </article>
         <article class="stack-item" data-reveal>
-          <div class="name"><b>SkyWalking</b><span class="ver">agent 9.3.0</span></div>
-          <p>链路追踪；OAP 与 UI 使用 10.4.0 镜像。跨服务调用在 trace 里能看到 Dubbo 与 HTTP 两段。</p>
+          <div class="name"><b>SkyWalking</b><span class="ver">OAP / UI 10.4.0</span></div>
+          <p>链路追踪；跨服务调用在 trace 里能看到 Dubbo 与 HTTP 两段。</p>
         </article>
         <article class="stack-item" data-reveal>
-          <div class="name"><b>Micrometer + Prometheus</b><span class="ver">1.17.2</span></div>
+          <div class="name"><b>Micrometer + Prometheus</b><span class="ver">Boot 4.2.1</span></div>
           <p>指标采集；每个服务暴露 Actuator 端点，Prometheus 抓取，Grafana 展示。</p>
         </article>
         <article class="stack-item" data-reveal>
@@ -209,14 +222,14 @@
       <div class="stack-head" data-reveal>
         <span class="roman">05</span>
         <div>
-          <h2>前端</h2>
-          <p>目标栈已经确定，迁移仍在进行。新页面只进 shadcn/ui，存量 Ant Design 页面按域替换。</p>
+          <h2>前端（独立仓库）</h2>
+          <p><code>cognora-aura-web</code> 是独立版本化的 Next.js 16 控制台，仅通过网关契约与后端耦合；组件栈已统一为 Tailwind v4 + shadcn/ui，不再依赖 Ant Design。</p>
         </div>
       </div>
       <div class="stack-grid">
         <article class="stack-item" data-reveal>
-          <div class="name"><b>Next.js</b><span class="ver">16.4.3</span></div>
-          <p>App Router；<code>proxy.ts</code> 负责 locale 前缀与未登录跳转。Next 16 把 middleware 约定改名为 proxy。</p>
+          <div class="name"><b>Next.js</b><span class="ver">16.5.1</span></div>
+          <p>App Router、Turbopack 与 <code>output: "standalone"</code>；<code>proxy.ts</code> 负责 locale 前缀与未登录跳转。Next 16 把 middleware 约定改名为 proxy。</p>
         </article>
         <article class="stack-item" data-reveal>
           <div class="name"><b>React</b><span class="ver">19.3.1</span></div>
@@ -227,19 +240,19 @@
           <p><code>typecheck</code> 走 TypeScript 7（<code>@typescript/native</code>）；ESLint 与 Next 构建仍走 TS 6，因为 typescript-eslint 尚未支持 TS 7 API。</p>
         </article>
         <article class="stack-item" data-reveal>
-          <div class="name"><b>Tailwind CSS</b><span class="ver">4.3.3</span></div>
-          <p>CSS-first 配置；<code>design-tokens.css</code> 是 Ant Design、Tailwind 与 Canvas 图表的唯一调色板来源。</p>
+          <div class="name"><b>Tailwind CSS</b><span class="ver">4.3.5</span></div>
+          <p>CSS-first 配置；统一设计令牌驱动控制台的配色与图表。</p>
         </article>
         <article class="stack-item" data-reveal>
           <div class="name"><b>shadcn/ui</b><span class="ver">vendored</span></div>
           <p>组件源码直接进 <code>src/components/ui</code>，可改；不引入第二套 CSS-in-JS。</p>
         </article>
         <article class="stack-item" data-reveal>
-          <div class="name"><b>Ant Design</b><span class="ver">6.6.7</span></div>
-          <p>只保留在存量页面；不新增 AntD 页面。迁移完成一个域，就删掉一个域的 AntD 依赖。</p>
+          <div class="name"><b>next-intl</b><span class="ver">4.14.9</span></div>
+          <p><code>zh-CN</code>／<code>en-US</code> 语言前缀与消息文件；登录、控制台与商城共用同一套导航与租户上下文。</p>
         </article>
         <article class="stack-item" data-reveal>
-          <div class="name"><b>TanStack Query</b><span class="ver">5.104.5</span></div>
+          <div class="name"><b>TanStack Query</b><span class="ver">5.108.4</span></div>
           <p>服务端状态；一个 <code>QueryClient</code>。查询数据不包 <code>'use cache'</code>，缓存策略在 Query 层显式配置。</p>
         </article>
         <article class="stack-item" data-reveal>
@@ -247,7 +260,7 @@
           <p>默认表格用 TanStack Table；AG Grid 只通过懒加载的 <code>DataGrid</code> 包装进入，避免把重表格打进首屏。</p>
         </article>
         <article class="stack-item" data-reveal>
-          <div class="name"><b>Zustand</b><span class="ver">5.0.16</span></div>
+          <div class="name"><b>Zustand</b><span class="ver">5.1.0</span></div>
           <p>只放 UI 状态（侧栏、主题、筛选上下文）；服务端数据不进 store。</p>
         </article>
         <article class="stack-item" data-reveal>
@@ -259,7 +272,7 @@
           <p>KPI 用 Recharts，复杂图形用 ECharts，拓扑用 G6；全部懒加载，ECharts 只从 <code>echarts/core</code> 引入。</p>
         </article>
         <article class="stack-item" data-reveal>
-          <div class="name"><b>Vitest + Playwright</b><span class="ver">5.0.5 / 1.64.1</span></div>
+          <div class="name"><b>Vitest + Playwright</b><span class="ver">5.1.2 / 1.64.1</span></div>
           <p>数据转换与纯逻辑走 Vitest；核心账本路径走 Playwright（Chromium / Firefox / WebKit）。</p>
         </article>
       </div>
@@ -277,15 +290,15 @@
       <div class="stack-grid">
         <article class="stack-item" data-reveal>
           <div class="name"><b>Maven 多模块</b><span class="ver">3.9.x</span></div>
-          <p>根目录没有 <code>pom.xml</code>；所有命令都要 <code>-f com.scm.parent/pom.xml</code>，模块通过 <code>../scm-*</code> 引用。</p>
+          <p>根目录没有 <code>pom.xml</code>；所有命令都要 <code>-f com.scm.parent/pom.xml</code>，聚合器位于 <code>../platform</code>、<code>../scm</code>、<code>../ecom</code>、<code>../lms</code>；首次克隆先安装 <code>bom/pom.xml</code>。</p>
         </article>
         <article class="stack-item" data-reveal>
           <div class="name"><b>GitHub Actions</b><span class="ver">CI</span></div>
-          <p>PR 跑后端 <code>test-compile test</code> 与前端 typecheck／lint／test／build；push 跑 <code>verify</code> 并上传 Codecov。</p>
+          <p>后端 PR 跑 <code>test-compile test</code> 与 OpenAPI／权限目录／端口冲突／ecom K8s 清单检查，push 跑 <code>verify</code> 与 14 库 <code>tenant_id</code> 校验；前端门禁在独立仓库运行。发版由 tag 驱动。</p>
         </article>
         <article class="stack-item" data-reveal>
-          <div class="name"><b>Docker Compose</b><span class="ver">infra</span></div>
-          <p>默认 profile 起 Nacos、PostgreSQL、Redis、Kafka、RabbitMQ、Elasticsearch、ClickHouse 等；核心服务以 JVM 进程运行。</p>
+          <div class="name"><b>Docker Compose</b><span class="ver">profiles</span></div>
+          <p>默认 profile 起 25 个基础设施容器；<code>core</code>（18）、<code>ecommerce</code>（9）、<code>agent</code>（3）与 <code>maintenance</code>（1）按需启动；另有 K8s 清单、Helm Chart 与 ArgoCD GitOps。</p>
         </article>
         <article class="stack-item" data-reveal>
           <div class="name"><b>SonarCloud</b><span class="ver">optional</span></div>
@@ -296,8 +309,8 @@
           <p><code>continue-on-error</code>：发现依赖漏洞会报，但不会替开发者决定是否阻塞发布。</p>
         </article>
         <article class="stack-item" data-reveal>
-          <div class="name"><b>JaCoCo</b><span class="ver">off by default</span></div>
-          <p>父 POM 设置 <code>jacoco.skip=true</code>；只有显式传 <code>-Djacoco.skip=false</code> 才执行覆盖率门禁。</p>
+          <div class="name"><b>JaCoCo</b><span class="ver">ratchet</span></div>
+          <p>父 POM 设置 <code>jacoco.skip=true</code>；<code>coverage-gate</code> 任务按 <code>coverage-baseline.tsv</code> 为各模块传入行／分支下限，基线只能上调。</p>
         </article>
       </div>
     </section>
@@ -314,31 +327,35 @@
       <div class="limits">
         <div class="limit" data-reveal>
           <div class="limit-key">读写分离</div>
-          <div class="limit-text"><code>@Master</code>／<code>@Slave</code> 注解与自动配置存在，但整套能力由 <code>spring.datasource.rw.enabled=true</code> 控制；当前没有服务启用，默认单库读写。</div>
+          <div class="limit-text"><code>@Master</code>／<code>@Slave</code> 由 <code>spring.datasource.rw.enabled=true</code> 控制，已在 7 个服务启用（product、order、inventory、warehouse、supplier、purchase、logistics）；未配置读副本时 URL 默认仍指向主库，<code>/actuator/readwrite</code> 暴露路由状态。</div>
+        </div>
+        <div class="limit" data-reveal>
+          <div class="limit-key">动态数据源冲突</div>
+          <div class="limit-text"><code>platform-system</code> 使用 <code>@DS</code> 动态数据源，与读写分离组共存会在启动时触发 <code>ReadWriteDatasourceConflictChecker</code>；不要在该服务或其它动态数据源服务上复制 RW 配置。</div>
         </div>
         <div class="limit" data-reveal>
           <div class="limit-key">可选子系统</div>
-          <div class="limit-text">OAuth2 授权服务器（<code>security.uaa.enabled</code>）仅在 scm-auth 开启；mTLS、PKCE、两级缓存、数据同步默认关闭，需要服务显式 opt-in。</div>
+          <div class="limit-text">OAuth2 授权服务器（<code>security.uaa.enabled</code>）仅在 platform-auth 开启；mTLS、PKCE、两级缓存、数据同步、租户配额检查默认关闭，需要服务显式 opt-in。</div>
         </div>
         <div class="limit" data-reveal>
           <div class="limit-key">Flyway 自动配置</div>
-          <div class="limit-text">Spring Boot 4 把 Flyway 自动配置拆到 <code>spring-boot-starter-flyway</code>；当前只有 scm-supplier 显式引入。只声明 <code>flyway-core</code> 的服务，迁移可能不会自动执行。</div>
+          <div class="limit-text">Boot 4 把 Flyway 自动配置拆到 <code>spring-boot-starter-flyway</code>；父 POM 的 maven-antrun-plugin 强制拥有 <code>db/migration/*.sql</code> 的模块同时声明该 starter 与 <code>flyway-database-postgresql</code>。</div>
         </div>
         <div class="limit" data-reveal>
           <div class="limit-key">集成测试</div>
-          <div class="limit-text"><code>@Tag("integration")</code> 的测试被 surefire 默认排除；CI 不启动 Spring 上下文，只跑 Mockito 单测与前端门禁。需要 Docker／Testcontainers 的验证要在本地显式启用。</div>
+          <div class="limit-text"><code>@Tag("integration")</code> 的测试被 surefire 默认排除；CI 不启动业务 Spring 上下文（platform-agent 的 H2 BFF 测试除外）。需要 Docker／Testcontainers 2.x 的验证要在本地显式启用。</div>
         </div>
         <div class="limit" data-reveal>
           <div class="limit-key">Canal / ShardingSphere</div>
-          <div class="limit-text">两者都不在运行路径里：Canal 客户端依赖在父 POM 中被注释，ShardingSphere 未引入。搜索同步由 scm-search 的索引接口负责，分库分表未启用。</div>
+          <div class="limit-text">两者都不在运行路径里：搜索同步由 Debezium 3.0 读取 PostgreSQL WAL 近实时投递到 Elasticsearch，分库分表未启用。</div>
         </div>
         <div class="limit" data-reveal>
-          <div class="limit-key">前端迁移</div>
-          <div class="limit-text">Ant Design 6 仍在部分存量页面；新页面只使用 shadcn/ui。迁移按域推进，不设“一次性重写”的里程碑。</div>
+          <div class="limit-key">Agent 运行时</div>
+          <div class="limit-text"><code>platform-agent</code> 是唯一公开 Java 入口；<code>enterprise-agent</code>（8762）与 <code>browser-agent</code>（4320）位于各自仓库且保持私有，仅通过 HMAC-SHA256-V3 调用。</div>
         </div>
         <div class="limit" data-reveal>
-          <div class="limit-key">电商层测试</div>
-          <div class="limit-text">payment、promotion 等模块有单测；member、mall、search 等模块的测试覆盖仍较薄，不能把“有接口”当成“已验证”。</div>
+          <div class="limit-key">K8s 电商清单</div>
+          <div class="limit-text">9 个 <code>ecom-*.yaml</code> 由 <code>scripts/gen_ecom_k8s_manifests.py</code> 生成且 CI 校验一致性；它们尚未在真实集群验证，只能作为起点。</div>
         </div>
       </div>
     </section>
@@ -365,9 +382,9 @@
               <path d="M12 7.2 16.8 12 12 16.8 7.2 12Z" fill="currentColor" fill-opacity=".35" stroke="none"/>
             </svg>
           </span>
-          <span class="brand-text">SCM<span class="slash">/</span><span class="light">PLATFORM</span></span>
+          <span class="brand-text">COGNORA<span class="slash">/</span><span class="light">AURA</span></span>
         </a>
-        <p>多租户供应链管理平台。把采购、库存、订单、履约、财务与治理放在同一套边界里。</p>
+        <p>多租户供应链与电商中台。把采购、库存、订单、履约、财务、电商、直播与治理放在同一套边界里。</p>
       </div>
       <div class="footer-col">
         <h4>浏览</h4>
@@ -380,16 +397,16 @@
       <div class="footer-col">
         <h4>版本</h4>
         <div class="colophon">
-          Spring Boot 4.1.2<br>
-          Spring Cloud 2025.1.4<br>
+          Spring Boot 4.2.1 · Spring Cloud 2026.0.1<br>
+          Jackson 3 · Dubbo 3.3.7 · Seata 2.5.0<br>
           PostgreSQL 18 · ClickHouse 26.10<br>
-          Next.js 16.4.3 · Apache 2.0
+          Next.js 16.5.1 · Apache 2.0
         </div>
       </div>
     </div>
     <div class="footer-bottom">
-      <span>SCM Platform · 2026</span>
-      <span>26 services · zh-CN / en-US</span>
+      <span>Cognora Aura Platform · 2026</span>
+      <span>28 services · zh-CN / en-US</span>
       <a href="../index.html">入口页</a>
     </div>
   </div>

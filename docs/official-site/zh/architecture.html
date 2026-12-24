@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>系统架构 — SCM Platform</title>
-<meta name="description" content="SCM Platform 的分层架构、租户请求链路、下单履约链路、审计写入链路，以及交易与分析两种数据速度。">
+<title>系统架构 — Cognora Aura Platform</title>
+<meta name="description" content="Cognora Aura Platform 的分层架构、租户请求链路、下单履约链路、审计与 Agent 调用链路，以及交易与分析两种数据速度。">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' fill='%2308090a'/%3E%3Cpath d='M12 3 21 12 12 21 3 12Z' fill='none' stroke='%23cf9366' stroke-width='1.4'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="../assets/site.css">
 <script>document.documentElement.classList.add('js');</script>
@@ -15,14 +15,14 @@
 
 <header class="site-header">
   <div class="header-inner">
-    <a class="brand" href="index.html" aria-label="SCM Platform 首页">
+    <a class="brand" href="index.html" aria-label="Cognora Aura Platform 首页">
       <span class="brand-mark" aria-hidden="true">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2">
           <path d="M12 2.2 21.8 12 12 21.8 2.2 12Z"/>
           <path d="M12 7.2 16.8 12 12 16.8 7.2 12Z" fill="currentColor" fill-opacity=".35" stroke="none"/>
         </svg>
       </span>
-      <span class="brand-text">SCM<span class="slash">/</span><span class="light">PLATFORM</span></span>
+      <span class="brand-text">COGNORA<span class="slash">/</span><span class="light">AURA</span></span>
     </a>
     <nav class="site-nav" aria-label="主导航">
       <a href="index.html">首页</a>
@@ -44,7 +44,7 @@
           <div class="eyebrow">architecture as it runs</div>
           <h1>边界、链路，<br>与数据的<br><em>两种速度</em>。</h1>
           <p class="lede">
-            26 个服务不是目的。目的是让一条请求在正确的租户里、经过正确的权限、落到正确的库，
+            28 个服务不是目的。目的是让一条请求在正确的租户里、经过正确的权限、落到正确的库，
             并留下可核对的痕迹。下面写的是运行时实际成立的约束，不是概念图。
           </p>
         </div>
@@ -55,7 +55,7 @@
           </div>
           <div>
             <div class="meta-label">runtime</div>
-            <div class="meta-value">Java 21<small>Spring Boot 4.1.2</small></div>
+            <div class="meta-value">Java 21<small>Spring Boot 4.2.1</small></div>
           </div>
           <div>
             <div class="meta-label">consistency</div>
@@ -77,7 +77,7 @@
         <div class="layer">
           <div class="layer-label">客户端 <small>Client</small></div>
           <div class="layer-nodes">
-            <div class="node"><b>Next.js 控制台</b><span>App Router · 50+ 路由</span></div>
+            <div class="node"><b>Next.js 16 控制台</b><span>独立仓库 · 100+ 页面</span></div>
             <div class="node"><b>zh-CN / en-US</b><span>next-intl 路由前缀</span></div>
             <div class="node"><b>TanStack Query</b><span>服务端状态</span></div>
             <div class="node"><b>Zustand</b><span>仅 UI 状态</span></div>
@@ -89,7 +89,8 @@
           <div class="layer-nodes">
             <div class="node"><b>API Gateway</b><span>:8761 · StripPrefix=1</span></div>
             <div class="node"><b>显式路由</b><span>auth / system / common</span></div>
-            <div class="node"><b>发现定位器</b><span>/scm-&lt;service&gt;/**</span></div>
+            <div class="node"><b>发现定位器</b><span>/&lt;project&gt;-&lt;domain&gt;/**</span></div>
+            <div class="node"><b>Agent 路由</b><span>/platform-agent/** → :8217</span></div>
             <div class="node"><b>租户头</b><span>X-Tenant-Id</span></div>
           </div>
         </div>
@@ -97,10 +98,10 @@
         <div class="layer">
           <div class="layer-label">认证与权限 <small>Identity</small></div>
           <div class="layer-nodes">
-            <div class="node"><b>scm-auth</b><span>JWT · OAuth2 · WebAuthn</span></div>
-            <div class="node"><b>scm-system</b><span>RBAC · 部门 · 字典</span></div>
-            <div class="node"><b>ApiAccessControlFilter</b><span>URL 级权限 · 失败即拒绝</span></div>
-            <div class="node"><b>StepUpFilter</b><span>敏感操作二次校验</span></div>
+            <div class="node"><b>platform-auth</b><span>JWT · OAuth2 · WebAuthn</span></div>
+            <div class="node"><b>platform-system</b><span>RBAC · @DS 多数据源</span></div>
+            <div class="node"><b>ApiAccessControlFilter</b><span>逐请求解析 · 失败 503</span></div>
+            <div class="node"><b>StartupSecretValidator</b><span>拒绝占位／短密钥</span></div>
           </div>
         </div>
 
@@ -119,7 +120,7 @@
         </div>
 
         <div class="layer">
-          <div class="layer-label">平台服务 <small>Platform</small></div>
+          <div class="layer-label">平台与 Agent <small>Platform &amp; AI</small></div>
           <div class="layer-nodes">
             <div class="node"><b>tenant</b><span>生命周期 · 套餐</span></div>
             <div class="node"><b>approval</b><span>Flowable BPMN</span></div>
@@ -128,6 +129,19 @@
             <div class="node"><b>message</b><span>事件发布 · outbox → Kafka</span></div>
             <div class="node"><b>document</b><span>模板 · 版本 · 轨迹</span></div>
             <div class="node"><b>file</b><span>对象存储 · 预签名</span></div>
+            <div class="node"><b>agent :8217</b><span>HMAC-V3 · 私有运行时 BFF</span></div>
+            <div class="node"><b>decision-*</b><span>公共库 · 加权决策与实验</span></div>
+          </div>
+        </div>
+
+        <div class="layer">
+          <div class="layer-label">电商与直播 <small>Commerce &amp; Live</small></div>
+          <div class="layer-nodes">
+            <div class="node"><b>mall · member</b><span>店铺 · 购物车 · 会员</span></div>
+            <div class="node"><b>promotion · payment</b><span>营销 · 支付与回调验签</span></div>
+            <div class="node"><b>order-center · fulfillment</b><span>订单编排 · 履约路由</span></div>
+            <div class="node"><b>search · analytics</b><span>Elasticsearch · ClickHouse</span></div>
+            <div class="node"><b>live :8309</b><span>直播间 · 礼物 · 打赏 · 评价</span></div>
           </div>
         </div>
 
@@ -137,11 +151,12 @@
             <div class="node"><b>PostgreSQL 18</b><span>每服务独立库 · 分区表</span></div>
             <div class="node"><b>Redis 8</b><span>Lua · 缓存 · 预占索引</span></div>
             <div class="node"><b>ClickHouse 26.10</b><span>ODS → ADS</span></div>
-            <div class="node"><b>Elasticsearch 9.5.5</b><span>商品索引</span></div>
-            <div class="node"><b>Kafka / RabbitMQ</b><span>事件与可靠队列</span></div>
+            <div class="node"><b>Elasticsearch 9.5.5</b><span>Debezium 3.0 WAL CDC</span></div>
+            <div class="node"><b>Kafka 4 / RabbitMQ 4.4</b><span>事件与可靠队列</span></div>
+            <div class="node"><b>Nacos 3.2.4</b><span>注册与配置中心</span></div>
             <div class="node"><b>MinIO</b><span>S3 兼容对象存储</span></div>
-            <div class="node"><b>Seata / XXL-Job</b><span>事务与调度</span></div>
-            <div class="node"><b>Sentinel / SkyWalking</b><span>熔断与链路</span></div>
+            <div class="node"><b>Seata 2.6 / XXL-Job</b><span>事务与调度</span></div>
+            <div class="node"><b>Sentinel 1.8 / SkyWalking</b><span>熔断与链路</span></div>
             <div class="node"><b>Prometheus / Grafana</b><span>指标与看板</span></div>
           </div>
         </div>
@@ -152,8 +167,8 @@
     <section class="section">
       <div class="section-head" data-reveal>
         <span class="idx">02</span>
-        <h2>三条关键链路</h2>
-        <span class="aside">请求 · 交易 · 证据</span>
+        <h2>四条关键链路</h2>
+        <span class="aside">请求 · 交易 · 证据 · Agent</span>
       </div>
 
       <div class="flows">
@@ -174,21 +189,21 @@
               <span class="n">02</span>
               <div>
                 <h4>进入上下文</h4>
-                <p><code>TenantFilter</code> 以 <code>HIGHEST_PRECEDENCE + 10</code> 运行，写入 <code>TenantContextHolder</code>；缺失且 <code>scm.tenant.required=true</code> 时抛出 <code>TenantParseException</code>。</p>
+                <p><code>TenantFilter</code> 以 <code>HIGHEST_PRECEDENCE + 10</code> 运行，写入 <code>TenantContextHolder</code>；缺失且 <code>cognora.tenant.required=true</code> 时抛出 <code>TenantParseException</code>。</p>
               </div>
             </div>
             <div class="flow-step">
               <span class="n">03</span>
               <div>
                 <h4>认证与授权</h4>
-                <p>JWT 校验通过后，<code>ApiAccessControlFilter</code> 按 URL 向 <code>scm-system</code> 查询权限；查询失败即拒绝，不放行。</p>
+                <p>JWT 不携带权限列表；<code>ApiAccessControlFilter</code> 逐请求向 <code>platform-system</code> 权威查询，服务不可用时返回 <code>503 PERMISSION_SERVICE_UNAVAILABLE</code>，不放行。</p>
               </div>
             </div>
             <div class="flow-step">
               <span class="n">04</span>
               <div>
                 <h4>SQL 重写</h4>
-                <p><code>TenantInterceptor</code> 给 SELECT、UPDATE、DELETE 追加带别名的 <code>tenant_id</code> 谓词；没有 FROM 的语句跳过，不强行失败。</p>
+                <p><code>TenantInterceptor</code> 给 SELECT、UPDATE、DELETE 追加带别名的 <code>tenant_id</code> 谓词；插件顺序保持最外层，否则分页计数 SQL 会丢失谓词。</p>
               </div>
             </div>
             <div class="flow-step">
@@ -225,7 +240,7 @@
               <span class="n">03</span>
               <div>
                 <h4>支付回调</h4>
-                <p>验签通过后支付单置为已支付；订单进入 <code>PAID</code>，预占确认转为实扣。重复回调按幂等处理。</p>
+                <p><code>PaymentCallbackVerifier</code> 验签并核对商户号、渠道与金额后，支付单置为已支付；<code>AFTER_COMMIT</code> 事件触发签名通知推进订单中心，订单进入 <code>PAID</code>，预占转为实扣。</p>
               </div>
             </div>
             <div class="flow-step">
@@ -283,7 +298,51 @@
               <span class="n">05</span>
               <div>
                 <h4>高风险镜像</h4>
-                <p>风险等级 ≥ 3 的操作镜像到 <code>sys_sensitive_operation_log</code>；没有 userId 时跳过镜像，但不丢主审计记录。</p>
+                <p>风险等级 ≥ 3 的操作镜像到 <code>sys_sensitive_operation_log</code>；连接级失败按同一 nonce 重试一次，投递失败计数进入 <code>security.audit.delivery.failed</code>。</p>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <article class="flow" data-reveal>
+          <div class="flow-head">
+            <h3>一次 Agent 调用</h3>
+            <span class="flow-tag">Delegated · HMAC-V3</span>
+          </div>
+          <div class="flow-steps">
+            <div class="flow-step">
+              <span class="n">01</span>
+              <div>
+                <h4>进入 BFF</h4>
+                <p>网关剥离 <code>/platform-agent</code> 前缀，转发至 <code>platform-agent</code>（8217）；该服务是 AI 运行时唯一的公开 Java 入口。</p>
+              </div>
+            </div>
+            <div class="flow-step">
+              <span class="n">02</span>
+              <div>
+                <h4>解析委托身份</h4>
+                <p>从 JWT 解析租户／用户／角色，执行端点权限目录与审计注解；SCM 工具使用委托身份，绝不回退到共享账号。</p>
+              </div>
+            </div>
+            <div class="flow-step">
+              <span class="n">03</span>
+              <div>
+                <h4>V3 签名调用</h4>
+                <p>以 HMAC-SHA256-V3 签名方法、路径、排序查询、请求体哈希、可信身份、平台令牌哈希、设备 ID 与幂等键，调用私有运行时。</p>
+              </div>
+            </div>
+            <div class="flow-step">
+              <span class="n">04</span>
+              <div>
+                <h4>任务投影</h4>
+                <p>企业 Agent（8762）与浏览器 Agent（4320）停留在私有网络；任务与审批历史投影到 <code>db_agent.platform_agent_task</code>。</p>
+              </div>
+            </div>
+            <div class="flow-step">
+              <span class="n">05</span>
+              <div>
+                <h4>可核对</h4>
+                <p>前端通过 <code>/{locale}/platform-agent</code> 查看任务与知识导入记录，权限码由 <code>035_agent_permissions.sql</code> 登记。</p>
               </div>
             </div>
           </div>
@@ -310,20 +369,21 @@
             <li><span>分区保留</span><b>24 个月</b></li>
             <li><span>Redis 8</span><b>Lua 扣减 · 回补 · 秒杀</b></li>
             <li><span>库存预占</span><b>900 秒超时</b></li>
-            <li><span>读写分离</span><b>默认关闭，需显式启用</b></li>
+            <li><span>读写分离</span><b>7 个服务启用 @Master / @Slave</b></li>
+            <li><span>动态数据源</span><b>platform-system 的 @DS 路由</b></li>
           </ul>
         </article>
 
         <article class="duo-card" data-reveal>
           <div class="duo-label">OLAP / Cold path</div>
           <h3>分析与冷路径</h3>
-          <p>报表不反压订单库。事件先进入 Kafka，再落到 ClickHouse 的分层模型里。</p>
+          <p>报表不反压订单库。事件先进入 Kafka，再落到 ClickHouse 的分层模型里；商品检索由 Debezium 从 WAL 近实时同步。</p>
           <ul class="facts">
-            <li><span>Kafka（cp-kafka 8.4.0）</span><b>事件主干</b></li>
+            <li><span>Kafka 4（cp-kafka 8.4.0）</span><b>JacksonJsonSerializer</b></li>
             <li><span>ClickHouse 26.10</span><b>ODS → DWD → DWS → ADS</b></li>
             <li><span>排序键</span><b>tenant_id 优先</b></li>
             <li><span>保留</span><b>ODS 1y · DWD 2y · DWS/ADS 3y</b></li>
-            <li><span>Elasticsearch 9.5.5</span><b>商品搜索与重建索引</b></li>
+            <li><span>Debezium 3.0 → ES 9.5.5</span><b>WAL CDC 商品检索</b></li>
             <li><span>MinIO</span><b>对象存储 · 30 分钟预签名</b></li>
           </ul>
         </article>
@@ -345,15 +405,19 @@
         </div>
         <div class="spec-row" data-reveal>
           <div class="spec-key">SQL 隔离</div>
-          <div class="spec-value"><b>SELECT / UPDATE / DELETE 自动追加谓词。</b>可按服务关闭（<code>scm.tenant.sql-isolation=false</code>）；INSERT 由审计字段填充租户。</div>
+          <div class="spec-value"><b>SELECT / UPDATE / DELETE 自动追加谓词。</b>可按服务关闭（<code>cognora.tenant.sql-isolation=false</code>）；INSERT 由审计字段填充租户。</div>
         </div>
         <div class="spec-row" data-reveal>
           <div class="spec-key">权限失败</div>
-          <div class="spec-value"><b>拒绝，而不是放行。</b>URL 权限查询失败会抛 <code>AccessDeniedException</code>，业务接口因此 fail-closed。</div>
+          <div class="spec-value"><b>拒绝，而不是放行。</b>令牌不携带权限列表；权限服务不可用时返回 <code>503 PERMISSION_SERVICE_UNAVAILABLE</code>，仅显式豁免路径放行。</div>
+        </div>
+        <div class="spec-row" data-reveal>
+          <div class="spec-key">启动密钥</div>
+          <div class="spec-value"><b>生产 profile 拒绝占位符。</b><code>StartupSecretValidator</code> 要求 <code>jwt.secret</code> ≥ 64 字节；内部签名共享 <code>API_SECRET_INTERNAL_SERVICE</code> ≥ 32 字符。</div>
         </div>
         <div class="spec-row" data-reveal>
           <div class="spec-key">审计写入</div>
-          <div class="spec-value"><b>HMAC-SHA256 + 5 分钟时间窗。</b>只接受内部服务签名；HTTP 层不提供删除，查询只读。</div>
+          <div class="spec-value"><b>HMAC-SHA256 + 5 分钟时间窗。</b>只接受内部服务签名；HTTP 层不提供删除，查询只读；Agent 运行时调用升级为 HMAC-SHA256-V3。</div>
         </div>
         <div class="spec-row" data-reveal>
           <div class="spec-key">支付回调</div>
@@ -373,7 +437,7 @@
         </div>
         <div class="spec-row" data-reveal>
           <div class="spec-key">集成测试</div>
-          <div class="spec-value"><b>默认跳过。</b>带 <code>@Tag("integration")</code> 的测试被 surefire 排除；CI 运行单元测试与前端门禁。</div>
+          <div class="spec-value"><b>默认跳过。</b>带 <code>@Tag("integration")</code> 的测试被 surefire 排除；CI 运行单元测试、按模块覆盖率棘轮、OpenAPI／权限目录漂移与端口冲突检查。</div>
         </div>
       </div>
     </section>
@@ -383,7 +447,7 @@
       <div class="section-head" data-reveal>
         <span class="idx">05</span>
         <h2>服务索引</h2>
-        <span class="aside">26 个可部署应用</span>
+        <span class="aside">28 个可部署应用</span>
       </div>
 
       <div class="service-table">
@@ -411,7 +475,7 @@
         </div>
 
         <div class="service-group" data-reveal>
-          <h3>平台 · 7</h3>
+          <h3>平台与 Agent · 8</h3>
           <ul>
             <li><b>tenant</b><span>租户、套餐、配额、费率</span></li>
             <li><b>approval</b><span>Flowable 审批流程</span></li>
@@ -420,11 +484,12 @@
             <li><b>message</b><span>事件发布 · outbox → Kafka</span></li>
             <li><b>document</b><span>模板、文档、版本、轨迹</span></li>
             <li><b>file</b><span>文件元数据与预签名</span></li>
+            <li><b>agent :8217</b><span>HMAC-V3 · 私有 AI 运行时 BFF</span></li>
           </ul>
         </div>
 
         <div class="service-group" data-reveal>
-          <h3>电商 · 8</h3>
+          <h3>电商与直播 · 9</h3>
           <ul>
             <li><b>member</b><span>会员、等级、积分、地址</span></li>
             <li><b>promotion</b><span>优惠券、拼团、秒杀</span></li>
@@ -432,11 +497,13 @@
             <li><b>mall</b><span>卖家、购物车、评价</span></li>
             <li><b>order-center</b><span>电商订单生命周期</span></li>
             <li><b>fulfillment</b><span>拣货、打包、发货、签收</span></li>
-            <li><b>search</b><span>商品搜索、推荐、索引</span></li>
+            <li><b>search</b><span>Elasticsearch 商品检索</span></li>
             <li><b>analytics</b><span>ClickHouse 分层与查询</span></li>
+            <li><b>live :8309</b><span>直播间、礼物、打赏、评价</span></li>
           </ul>
         </div>
       </div>
+      <p class="service-note" data-reveal>此外还有 <code>platform/common/*</code> 公共库（core、data、data-rw、cache、web、integration、decision-*、security）与独立仓库的 <code>cognora-aura-web</code> 控制台、企业／浏览器 Agent 运行时。</p>
     </section>
 
     <div class="closing">
@@ -461,9 +528,9 @@
               <path d="M12 7.2 16.8 12 12 16.8 7.2 12Z" fill="currentColor" fill-opacity=".35" stroke="none"/>
             </svg>
           </span>
-          <span class="brand-text">SCM<span class="slash">/</span><span class="light">PLATFORM</span></span>
+          <span class="brand-text">COGNORA<span class="slash">/</span><span class="light">AURA</span></span>
         </a>
-        <p>多租户供应链管理平台。把采购、库存、订单、履约、财务与治理放在同一套边界里。</p>
+        <p>多租户供应链与电商中台。把采购、库存、订单、履约、财务、电商、直播与治理放在同一套边界里。</p>
       </div>
       <div class="footer-col">
         <h4>浏览</h4>
@@ -476,16 +543,16 @@
       <div class="footer-col">
         <h4>版本</h4>
         <div class="colophon">
-          Spring Boot 4.1.2<br>
-          Spring Cloud 2025.1.4<br>
+          Spring Boot 4.2.1 · Spring Cloud 2026.0.1<br>
+          Jackson 3 · Dubbo 3.3.7 · Seata 2.5.0<br>
           PostgreSQL 18 · ClickHouse 26.10<br>
-          Next.js 16.4.3 · Apache 2.0
+          Next.js 16.5.1 · Apache 2.0
         </div>
       </div>
     </div>
     <div class="footer-bottom">
-      <span>SCM Platform · 2026</span>
-      <span>26 services · zh-CN / en-US</span>
+      <span>Cognora Aura Platform · 2026</span>
+      <span>28 services · zh-CN / en-US</span>
       <a href="../index.html">入口页</a>
     </div>
   </div>

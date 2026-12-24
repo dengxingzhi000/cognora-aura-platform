@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SCM Platform — Multi-tenant supply chain management</title>
-<meta name="description" content="SCM Platform is a multi-tenant supply chain platform: 26 independently deployable backend services and a Next.js control tower covering procurement, inventory, warehousing, orders, fulfillment, logistics, finance, supplier SRM, documents and analytics.">
+<title>Cognora Aura Platform — Multi-tenant supply chain management</title>
+<meta name="description" content="Cognora Aura Platform is a multi-tenant supply chain and commerce platform: 28 independently deployable backend services and a Next.js control tower covering procurement, inventory, warehousing, orders, fulfillment, logistics, finance, supplier SRM, live commerce, analytics and an Agent gateway.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' fill='%2308090a'/%3E%3Cpath d='M12 3 21 12 12 21 3 12Z' fill='none' stroke='%23cf9366' stroke-width='1.4'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="../assets/site.css">
 <script>document.documentElement.classList.add('js');</script>
@@ -15,14 +15,14 @@
 
 <header class="site-header">
   <div class="header-inner">
-    <a class="brand" href="index.html" aria-label="SCM Platform home">
+    <a class="brand" href="index.html" aria-label="Cognora Aura Platform home">
       <span class="brand-mark" aria-hidden="true">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2">
           <path d="M12 2.2 21.8 12 12 21.8 2.2 12Z"/>
           <path d="M12 7.2 16.8 12 12 16.8 7.2 12Z" fill="currentColor" fill-opacity=".35" stroke="none"/>
         </svg>
       </span>
-      <span class="brand-text">SCM<span class="slash">/</span><span class="light">PLATFORM</span></span>
+      <span class="brand-text">COGNORA<span class="slash">/</span><span class="light">AURA</span></span>
     </a>
     <nav class="site-nav" aria-label="Primary">
       <a href="index.html" class="is-active" aria-current="page">Home</a>
@@ -41,12 +41,13 @@
     <div class="page-hero">
       <div class="hero-grid">
         <div class="intro">
-          <div class="eyebrow">multi-tenant supply chain · 26 services</div>
+          <div class="eyebrow">multi-tenant supply chain &amp; commerce · 28 services</div>
           <h1>A supply chain<br>you can <em>audit</em>.</h1>
           <p class="lede">
-            SCM Platform is a multi-tenant supply chain platform: 26 independently deployable backend services
-            plus a Next.js control tower. Procurement, inventory, warehousing, orders, fulfillment, logistics,
-            finance, supplier SRM, documents and analytics run inside one tenant boundary.
+            Cognora Aura Platform is a cloud-native supply chain and commerce platform: 28 independently deployable
+            backend services plus a Next.js control tower in its own repository. Procurement, inventory, warehousing,
+            orders, fulfillment, logistics, finance, supplier SRM, live commerce, analytics and an Agent gateway all
+            run inside one tenant boundary.
           </p>
           <div class="cta-row">
             <a class="btn btn-primary" href="features.html">Capability map <span class="arrow">→</span></a>
@@ -57,7 +58,7 @@
         <aside class="hero-meta" aria-label="Platform facts">
           <div>
             <div class="meta-label">services</div>
-            <div class="meta-value">26<small>deployable backend services</small></div>
+            <div class="meta-value">28<small>deployable backend services</small></div>
           </div>
           <div>
             <div class="meta-label">isolation</div>
@@ -120,12 +121,12 @@
         <p>
           Payment callbacks are verified before a payment changes: RSA2 for Alipay; signature header and
           AES-GCM resource decryption for WeChat Pay v3; merchant id, channel and amount must match the
-          local payment. Audit writes only accept internal HMAC-SHA256 signed requests, and there is no
-          HTTP delete endpoint.
+          local payment. Audit writes only accept internal HMAC-SHA256 signed requests, Agent calls use
+          HMAC-SHA256-V3, permission failures are fail-closed and production profiles reject placeholder secrets.
         </p>
         <div class="evidence">
           <span>implementation</span>
-          <code>PaymentCallbackVerifier</code><code>AuditWriteRequestGuard</code><code>OrderStatus.canTransitionTo()</code>
+          <code>PaymentCallbackVerifier</code><code>AuditWriteRequestGuard</code><code>StartupSecretValidator</code><code>OrderStatus.canTransitionTo()</code>
         </div>
       </div>
     </article>
@@ -135,7 +136,7 @@
     <div class="section-head" data-reveal>
       <span class="idx">02</span>
       <h2>Capability map</h2>
-      <span class="aside">Nine entry points · ten domains in Features</span>
+      <span class="aside">Ten entry points · eleven domains in Features</span>
     </div>
 
     <div class="domains">
@@ -229,12 +230,23 @@
 
       <a class="domain-card" href="features.html#commerce" data-reveal>
         <div class="card-top"><span>09 / COMMERCE</span><span class="card-arrow">→</span></div>
-        <h3>Commerce &amp; Console</h3>
-        <p class="card-problem">Backend capability without a coherent path is capability nobody can use.</p>
+        <h3>Commerce &amp; Live</h3>
+        <p class="card-problem">Membership, promotions, payments and live commerce must share the supply-chain tenant and permission boundary.</p>
         <ul class="card-list">
           <li>Members, promotions, mall, order center</li>
-          <li>50+ console routes</li>
-          <li>Lazy charts and data grids</li>
+          <li>Live rooms, product mounting, gifts and tips</li>
+          <li>Near-real-time search via Debezium CDC</li>
+        </ul>
+      </a>
+
+      <a class="domain-card" href="features.html#agent" data-reveal>
+        <div class="card-top"><span>10 / AGENT</span><span class="card-arrow">→</span></div>
+        <h3>Agent &amp; Decision</h3>
+        <p class="card-problem">AI runtimes must not bypass tenant, permission and audit boundaries to reach business data.</p>
+        <ul class="card-list">
+          <li>Tenant-aware Agent BFF with HMAC-V3</li>
+          <li>Private enterprise/browser runtimes and task history</li>
+          <li>Weighted decision matrix and A/B experiments</li>
         </ul>
       </a>
     </div>
@@ -249,50 +261,50 @@
 
     <div class="ledger">
       <article class="ledger-item" data-reveal>
-        <span class="stamp">SRM</span>
+        <span class="stamp">BASELINE</span>
         <div>
-          <h3>Enterprise supplier profile</h3>
-          <p>Admission review, certificate validity, risk level, cooperation state, scorecard and change log converge on one profile; expiring certificates have their own query.</p>
+          <h3>Boot 4.2.1 and Jackson 3</h3>
+          <p>Moved to Spring Boot 4.2.1 / Spring Cloud 2026.0.1 with Jackson 3 (<code>tools.jackson.databind</code>) as the only JSON stack; production-like profiles refuse placeholder or short secrets at startup.</p>
         </div>
       </article>
 
       <article class="ledger-item" data-reveal>
-        <span class="stamp">DOCUMENT</span>
+        <span class="stamp">AGENT</span>
         <div>
-          <h3>Versions and trail</h3>
-          <p>Templates support version increments, publish-and-archive and variable schemas; documents expose version lists, sign/archive transitions and an audit trail for each action.</p>
+          <h3>Authenticated Agent BFF</h3>
+          <p><code>platform-agent</code> (8217) is the sole public Java entry point for AI runtimes: resolves tenant/user/role, calls private enterprise (8762) and browser (4320) runtimes with HMAC-SHA256-V3, and owns unified task and knowledge-import history in <code>db_agent</code>.</p>
         </div>
       </article>
 
       <article class="ledger-item" data-reveal>
-        <span class="stamp">PAYMENT</span>
+        <span class="stamp">LIVE</span>
         <div>
-          <h3>Callback verification</h3>
-          <p>Alipay RSA2 and WeChat Pay v3 signature/decryption; merchant, channel and amount are cross-checked; missing keys reject the callback, duplicates are idempotent.</p>
+          <h3>Live-commerce loop</h3>
+          <p><code>ecom-live</code> (8309) covers live rooms, product mounting, chat, virtual gifts, payment-callback tipping and review moderation; 18-digit snowflake PKs are always strings in the API contract.</p>
         </div>
       </article>
 
       <article class="ledger-item" data-reveal>
-        <span class="stamp">ORDER</span>
+        <span class="stamp">SECURITY</span>
         <div>
-          <h3>Pagination and state machine</h3>
-          <p>Order center and fulfillment gained pagination and <code>@Valid</code>; order status only moves along the enum's legal paths, and terminal states stay terminal.</p>
-        </div>
-      </article>
-
-      <article class="ledger-item" data-reveal>
-        <span class="stamp">FINANCE</span>
-        <div>
-          <h3>Service fees and reconciliation</h3>
-          <p>Platform service fee bills expose pending lists and payment registration; reconciliation records support reconcile, confirm and difference marking on the same row.</p>
+          <h3>Per-request permissions</h3>
+          <p>JWTs carry no permission list; each request resolves permissions authoritatively through <code>platform-system</code>, returning 503 when it is unavailable. CI checks permission-catalog and annotation drift.</p>
         </div>
       </article>
 
       <article class="ledger-item" data-reveal>
         <span class="stamp">INVENTORY</span>
         <div>
-          <h3>Alerts and snapshots</h3>
-          <p>Stock alerts support scanning, statistics and resolution; daily snapshots support trend queries, and a repeat run for the same day skips existing rows.</p>
+          <h3>Batch/FEFO and read-write split</h3>
+          <p>Added batch/expiry, FEFO, stocktaking, valuation reports and smart replenishment; <code>@Master</code>/<code>@Slave</code> routing is active in seven services and exposed via <code>/actuator/readwrite</code>.</p>
+        </div>
+      </article>
+
+      <article class="ledger-item" data-reveal>
+        <span class="stamp">PAYMENT</span>
+        <div>
+          <h3>Paid-payment closure</h3>
+          <p>A verified payment emits an <code>AFTER_COMMIT</code> signed notifier to advance the order center; Alipay RSA2 and WeChat Pay v3 callbacks verify signature and cross-check merchant, channel and amount, rejecting missing keys.</p>
         </div>
       </article>
     </div>
@@ -306,15 +318,17 @@
     </div>
     <div class="ribbon" data-reveal>
       <span>Java 21</span>
-      <span>Spring Boot 4.1.2</span>
-      <span>Spring Cloud 2025.1.4</span>
+      <span>Spring Boot 4.2.1</span>
+      <span>Spring Cloud 2026.0.1</span>
       <span>Spring Cloud Alibaba 2025.1.0.0</span>
-      <span>Dubbo 3.3.6</span>
-      <span>Seata 2.0.0</span>
+      <span>Dubbo 3.3.7</span>
+      <span>Seata 2.5.0</span>
+      <span>Jackson 3</span>
+      <span>MyBatis-Plus 3.5.19</span>
       <span>PostgreSQL 18</span>
       <span>Redis 8</span>
       <span>ClickHouse 26.10</span>
-      <span>Next.js 16.4.3</span>
+      <span>Next.js 16.5.1</span>
       <span>React 19.3.1</span>
       <a class="btn" href="tech-stack.html" style="padding:6px 12px">Full stack →</a>
     </div>
@@ -327,7 +341,7 @@
         <a href="features.html">Start with the capability map</a>
         <a href="architecture.html">See how it runs</a>
         <span>·</span>
-        <span>26 services / 10 domains / zh · en</span>
+        <span>28 services / 11 domains / zh · en</span>
       </div>
     </div>
   </section>
@@ -345,9 +359,9 @@
               <path d="M12 7.2 16.8 12 12 16.8 7.2 12Z" fill="currentColor" fill-opacity=".35" stroke="none"/>
             </svg>
           </span>
-          <span class="brand-text">SCM<span class="slash">/</span><span class="light">PLATFORM</span></span>
+          <span class="brand-text">COGNORA<span class="slash">/</span><span class="light">AURA</span></span>
         </a>
-        <p>A multi-tenant supply chain platform. Procurement, inventory, orders, fulfillment, finance and governance inside one boundary.</p>
+        <p>A multi-tenant supply chain and commerce platform. Procurement, inventory, orders, fulfillment, finance, commerce, live and governance inside one boundary.</p>
       </div>
       <div class="footer-col">
         <h4>Browse</h4>
@@ -360,16 +374,16 @@
       <div class="footer-col">
         <h4>Version</h4>
         <div class="colophon">
-          Spring Boot 4.1.2<br>
-          Spring Cloud 2025.1.4<br>
+          Spring Boot 4.2.1 · Spring Cloud 2026.0.1<br>
+          Jackson 3 · Dubbo 3.3.7 · Seata 2.5.0<br>
           PostgreSQL 18 · ClickHouse 26.10<br>
-          Next.js 16.4.3 · Apache 2.0
+          Next.js 16.5.1 · Apache 2.0
         </div>
       </div>
     </div>
     <div class="footer-bottom">
-      <span>SCM Platform · 2026</span>
-      <span>26 services · zh-CN / en-US</span>
+      <span>Cognora Aura Platform · 2026</span>
+      <span>28 services · zh-CN / en-US</span>
       <a href="../index.html">Portal</a>
     </div>
   </div>

@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Technology Stack — SCM Platform</title>
-<meta name="description" content="The layered technology choices behind SCM Platform: Java 21, Spring Boot 4.1.2, Spring Cloud 2025.1.4, PostgreSQL 18, Redis 8, ClickHouse, Next.js 16.4.3, and the capabilities deliberately left off.">
+<title>Technology Stack — Cognora Aura Platform</title>
+<meta name="description" content="The layered technology choices behind Cognora Aura Platform: Java 21, Spring Boot 4.2.1, Spring Cloud 2026.0.1, Jackson 3, PostgreSQL 18, Redis 8, ClickHouse 26.10, Next.js 16.5.1, and explicit boundaries.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' fill='%2308090a'/%3E%3Cpath d='M12 3 21 12 12 21 3 12Z' fill='none' stroke='%23cf9366' stroke-width='1.4'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="../assets/site.css">
 <script>document.documentElement.classList.add('js');</script>
@@ -15,14 +15,14 @@
 
 <header class="site-header">
   <div class="header-inner">
-    <a class="brand" href="index.html" aria-label="SCM Platform home">
+    <a class="brand" href="index.html" aria-label="Cognora Aura Platform home">
       <span class="brand-mark" aria-hidden="true">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2">
           <path d="M12 2.2 21.8 12 12 21.8 2.2 12Z"/>
           <path d="M12 7.2 16.8 12 12 16.8 7.2 12Z" fill="currentColor" fill-opacity=".35" stroke="none"/>
         </svg>
       </span>
-      <span class="brand-text">SCM<span class="slash">/</span><span class="light">PLATFORM</span></span>
+      <span class="brand-text">COGNORA<span class="slash">/</span><span class="light">AURA</span></span>
     </a>
     <nav class="site-nav" aria-label="Primary">
       <a href="index.html">Home</a>
@@ -52,10 +52,11 @@
 
     <div class="ribbon" style="margin-bottom:8px" data-reveal>
       <span>Java 21</span>
-      <span>Spring Boot 4.1.2</span>
-      <span>Spring Cloud 2025.1.4</span>
+      <span>Spring Boot 4.2.1</span>
+      <span>Spring Cloud 2026.0.1</span>
       <span>Spring Cloud Alibaba 2025.1.0.0</span>
-      <span>Next.js 16.4.3</span>
+      <span>Jackson 3</span>
+      <span>Next.js 16.5.1</span>
       <span>PostgreSQL 18</span>
       <span>Redis 8</span>
       <span>ClickHouse 26.10</span>
@@ -66,7 +67,7 @@
         <span class="roman">01</span>
         <div>
           <h2>Runtime &amp; framework</h2>
-          <p>Twenty-six services share one runtime and one version policy. Upgrades happen together; debugging does not start with “which stack is this?”.</p>
+          <p>Twenty-eight services share one runtime and one version policy. Upgrades happen together; debugging does not start with “which stack is this?”.</p>
         </div>
       </div>
       <div class="stack-grid">
@@ -75,11 +76,11 @@
           <p>One runtime; records, pattern matching and the standard concurrency library. Hot-path performance comes from Redis Lua and async orchestration, not from a thread model.</p>
         </article>
         <article class="stack-item" data-reveal>
-          <div class="name"><b>Spring Boot</b><span class="ver">4.1.2</span></div>
+          <div class="name"><b>Spring Boot</b><span class="ver">4.2.1</span></div>
           <p>Web, validation, Actuator and auto-configuration in one baseline. The parent POM owns versions; services declare only what they use.</p>
         </article>
         <article class="stack-item" data-reveal>
-          <div class="name"><b>Spring Cloud</b><span class="ver">2025.1.4</span></div>
+          <div class="name"><b>Spring Cloud</b><span class="ver">2026.0.1</span></div>
           <p>Foundation for gateway, configuration and discovery. Services register with Nacos; the gateway routes by service name.</p>
         </article>
         <article class="stack-item" data-reveal>
@@ -87,12 +88,16 @@
           <p>Nacos 3.2.4 as discovery and configuration; Seata and Sentinel join through the same ecosystem instead of a self-built control plane.</p>
         </article>
         <article class="stack-item" data-reveal>
-          <div class="name"><b>Apache Dubbo</b><span class="ver">3.3.6</span></div>
+          <div class="name"><b>Apache Dubbo</b><span class="ver">3.3.7</span></div>
           <p>Internal synchronous calls use RPC contracts; interfaces and DTOs live in each module's <code>api/</code>. Browsers still use REST through the gateway, never RPC.</p>
         </article>
         <article class="stack-item" data-reveal>
           <div class="name"><b>Jakarta Servlet</b><span class="ver">6.x</span></div>
           <p>Only <code>jakarta.servlet</code>; maven-enforcer rejects <code>javax.servlet</code> so Boot 4 cannot inherit a silent incompatibility.</p>
+        </article>
+        <article class="stack-item" data-reveal>
+          <div class="name"><b>Jackson</b><span class="ver">3 only</span></div>
+          <p>JSON uses <code>tools.jackson.databind</code> exclusively (<code>@JsonSerialize</code> etc. from <code>tools.jackson.databind.annotation</code>); only core annotations stay in <code>com.fasterxml.jackson.annotation</code>. Mixing Jackson 2 databind silently breaks snowflake-ID stringification and <code>@Sensitive</code> masking.</p>
         </article>
       </div>
     </section>
@@ -111,8 +116,12 @@
           <p>One <code>db_*</code> per service. <code>ord_order</code>, <code>inv_reservation</code> and <code>sup_purchase_order</code> are partitioned monthly and kept 24 months. No cross-database JOIN.</p>
         </article>
         <article class="stack-item" data-reveal>
-          <div class="name"><b>MyBatis-Plus</b><span class="ver">3.5.17</span></div>
+          <div class="name"><b>MyBatis-Plus</b><span class="ver">3.5.19</span></div>
           <p>Explicit SQL is easier to audit and tune. The tenant predicate is injected by an interceptor; soft delete is a global <code>deleted</code> field.</p>
+        </article>
+        <article class="stack-item" data-reveal>
+          <div class="name"><b>Dynamic Datasource</b><span class="ver">4.6.0</span></div>
+          <p>Boot 4 starter; <code>platform-system</code> routes <code>@DS</code> across <code>db_user</code>, <code>db_org</code>, <code>db_permission</code> and more, with <code>strict: true</code> failing fast on unknown keys.</p>
         </article>
         <article class="stack-item" data-reveal>
           <div class="name"><b>Redis</b><span class="ver">8</span></div>
@@ -123,24 +132,28 @@
           <p>Analysis only: ODS → DWD → DWS → ADS, ordered by <code>tenant_id</code> and partitioned by <code>toYYYYMM</code>. It never sits on the transaction path.</p>
         </article>
         <article class="stack-item" data-reveal>
-          <div class="name"><b>Elasticsearch</b><span class="ver">9.5.5</span></div>
+          <div class="name"><b>Elasticsearch</b><span class="ver">9.5.5 / client 9.6.0</span></div>
           <p>Product search, similar products and recommendations; single/batch indexing and full rebuild. It is not a ledger; the index can be rebuilt.</p>
         </article>
         <article class="stack-item" data-reveal>
-          <div class="name"><b>Kafka</b><span class="ver">cp-kafka 8.4.0</span></div>
-          <p>Event backbone with at-least-once delivery and idempotent consumers. Serialization uses <code>JacksonJsonSerializer</code>, never the removed JsonSerializer.</p>
+          <div class="name"><b>Debezium</b><span class="ver">3.0.0.Final</span></div>
+          <p>Captures PostgreSQL WAL changes for near-real-time Elasticsearch indexing, so search follows transactional facts instead of dual writes.</p>
         </article>
         <article class="stack-item" data-reveal>
-          <div class="name"><b>RabbitMQ</b><span class="ver">5.37.0 client</span></div>
-          <p>Reliable queues; <code>RabbitAdmin</code> declares queues at startup. Kafka carries event streams, RabbitMQ carries point-to-point delivery.</p>
+          <div class="name"><b>Kafka</b><span class="ver">Kafka 4 / cp-kafka 8.4.0</span></div>
+          <p>Event backbone with at-least-once delivery and idempotent consumers. Serialization uses <code>JacksonJsonSerializer</code>, never the JsonSerializer removed in Kafka 4.</p>
+        </article>
+        <article class="stack-item" data-reveal>
+          <div class="name"><b>RabbitMQ</b><span class="ver">4.4.0 / client 5.38.0</span></div>
+          <p>Reliable queues; Boot 4.2's <code>starter-amqp</code> lacks classic <code>spring-rabbit</code>, so <code>platform/common/integration</code> declares it.<code>RabbitAdmin</code> declares queues at startup.</p>
         </article>
         <article class="stack-item" data-reveal>
           <div class="name"><b>MinIO / S3</b><span class="ver">client</span></div>
           <p>Object storage compatible with S3/OSS. Downloads use 30-minute presigned URLs; metadata stays in PostgreSQL.</p>
         </article>
         <article class="stack-item" data-reveal>
-          <div class="name"><b>Flyway</b><span class="ver">13.11.1</span></div>
-          <p>One version line per service; <code>validate-on-migrate=true</code>, <code>out-of-order=false</code>. Boot 4 moved auto-configuration into a starter — see the limits below.</p>
+          <div class="name"><b>Flyway</b><span class="ver">13.15.0</span></div>
+          <p>One version line per service; <code>validate-on-migrate=true</code>, <code>out-of-order=false</code>. Boot 4 moved auto-configuration into <code>spring-boot-starter-flyway</code>; CI enforces <code>flyway-database-postgresql</code> alongside it.</p>
         </article>
       </div>
     </section>
@@ -155,12 +168,12 @@
       </div>
       <div class="stack-grid">
         <article class="stack-item" data-reveal>
-          <div class="name"><b>Seata</b><span class="ver">2.0.0 client</span></div>
-          <p>AT mode for cross-service transactions; every database needs <code>undo_log</code>. Order and inventory reservations also have explicit TCC confirm/cancel branches.</p>
+          <div class="name"><b>Seata</b><span class="ver">2.5.0 client / 2.6.0 server</span></div>
+          <p>AT mode for cross-service transactions; every database needs <code>undo_log</code>. Order and inventory reservations also have explicit TCC confirm/cancel branches using <code>org.apache.seata.rm.tcc.*</code>.</p>
         </article>
         <article class="stack-item" data-reveal>
           <div class="name"><b>Saga</b><span class="ver">in-house</span></div>
-          <p>A lightweight Saga orchestrator in <code>scm-common/integration</code> for long-running compensation; no separate orchestration engine.</p>
+          <p>A lightweight Saga orchestrator in <code>platform/common/integration</code> for long-running compensation; no separate orchestration engine.</p>
         </article>
         <article class="stack-item" data-reveal>
           <div class="name"><b>XXL-Job</b><span class="ver">3.5.0</span></div>
@@ -183,15 +196,15 @@
       </div>
       <div class="stack-grid">
         <article class="stack-item" data-reveal>
-          <div class="name"><b>Sentinel</b><span class="ver">2025.0.0.0</span></div>
-          <p>Circuit breaking and rate limiting; rules can come from Nacos. It is a stability boundary, not an optional plugin.</p>
+          <div class="name"><b>Sentinel</b><span class="ver">1.8.9 / dashboard 1.8.10</span></div>
+          <p>Circuit breaking and rate limiting; rules can come from Nacos, with <code>sentinel-spring-webmvc-v6x-adapter</code> for Boot 4. It is a stability boundary, not an optional plugin.</p>
         </article>
         <article class="stack-item" data-reveal>
-          <div class="name"><b>SkyWalking</b><span class="ver">agent 9.3.0</span></div>
-          <p>Distributed tracing; OAP and UI use the 10.4.0 image. A cross-service call shows both the Dubbo and HTTP segments.</p>
+          <div class="name"><b>SkyWalking</b><span class="ver">OAP / UI 10.4.0</span></div>
+          <p>Distributed tracing; a cross-service call shows both the Dubbo and HTTP segments.</p>
         </article>
         <article class="stack-item" data-reveal>
-          <div class="name"><b>Micrometer + Prometheus</b><span class="ver">1.17.2</span></div>
+          <div class="name"><b>Micrometer + Prometheus</b><span class="ver">Boot 4.2.1</span></div>
           <p>Metric collection. Each service exposes Actuator endpoints; Prometheus scrapes and Grafana displays.</p>
         </article>
         <article class="stack-item" data-reveal>
@@ -205,14 +218,14 @@
       <div class="stack-head" data-reveal>
         <span class="roman">05</span>
         <div>
-          <h2>Frontend</h2>
-          <p>The target stack is decided; the migration is still running. New pages enter shadcn/ui only; legacy Ant Design pages are replaced domain by domain.</p>
+          <h2>Frontend (separate repository)</h2>
+          <p><code>cognora-aura-web</code> is a versioned Next.js 16 console coupled to the backend only through gateway contracts. Its component stack is Tailwind v4 + shadcn/ui, with no Ant Design dependency.</p>
         </div>
       </div>
       <div class="stack-grid">
         <article class="stack-item" data-reveal>
-          <div class="name"><b>Next.js</b><span class="ver">16.4.3</span></div>
-          <p>App Router. <code>proxy.ts</code> handles locale prefixes and redirects unauthenticated users. Next 16 renamed the middleware convention to proxy.</p>
+          <div class="name"><b>Next.js</b><span class="ver">16.5.1</span></div>
+          <p>App Router, Turbopack and <code>output: "standalone"</code>. <code>proxy.ts</code> handles locale prefixes and redirects unauthenticated users. Next 16 renamed the middleware convention to proxy.</p>
         </article>
         <article class="stack-item" data-reveal>
           <div class="name"><b>React</b><span class="ver">19.3.1</span></div>
@@ -223,19 +236,19 @@
           <p><code>typecheck</code> runs TypeScript 7 via <code>@typescript/native</code>; ESLint and the Next build still use TS 6 because typescript-eslint does not yet support the TS 7 API.</p>
         </article>
         <article class="stack-item" data-reveal>
-          <div class="name"><b>Tailwind CSS</b><span class="ver">4.3.3</span></div>
-          <p>CSS-first configuration. <code>design-tokens.css</code> is the single palette source for Ant Design, Tailwind and canvas charts.</p>
+          <div class="name"><b>Tailwind CSS</b><span class="ver">4.3.5</span></div>
+          <p>CSS-first configuration with unified design tokens driving colors and charts.</p>
         </article>
         <article class="stack-item" data-reveal>
           <div class="name"><b>shadcn/ui</b><span class="ver">vendored</span></div>
           <p>Component source lives in <code>src/components/ui</code> and is editable. No second CSS-in-JS layer.</p>
         </article>
         <article class="stack-item" data-reveal>
-          <div class="name"><b>Ant Design</b><span class="ver">6.6.7</span></div>
-          <p>Legacy pages only. No new AntD pages: when a domain migrates, its AntD dependency goes with it.</p>
+          <div class="name"><b>next-intl</b><span class="ver">4.14.9</span></div>
+          <p><code>zh-CN</code>/<code>en-US</code> locale prefixes and message catalogs; login, console and shop share one navigation and tenant context.</p>
         </article>
         <article class="stack-item" data-reveal>
-          <div class="name"><b>TanStack Query</b><span class="ver">5.104.5</span></div>
+          <div class="name"><b>TanStack Query</b><span class="ver">5.108.4</span></div>
           <p>Server state with a single <code>QueryClient</code>. Query data is never wrapped in <code>'use cache'</code>; caching policy is explicit at the Query layer.</p>
         </article>
         <article class="stack-item" data-reveal>
@@ -243,7 +256,7 @@
           <p>TanStack Table is the default. AG Grid enters only through the lazy <code>DataGrid</code> wrapper, keeping heavy grids out of the first paint.</p>
         </article>
         <article class="stack-item" data-reveal>
-          <div class="name"><b>Zustand</b><span class="ver">5.0.16</span></div>
+          <div class="name"><b>Zustand</b><span class="ver">5.1.0</span></div>
           <p>UI state only (sidebar, theme, filter context). Server data never enters the store.</p>
         </article>
         <article class="stack-item" data-reveal>
@@ -255,7 +268,7 @@
           <p>Recharts for KPIs, ECharts for complex figures, G6 for topology. All lazy-loaded; ECharts imports only <code>echarts/core</code>.</p>
         </article>
         <article class="stack-item" data-reveal>
-          <div class="name"><b>Vitest + Playwright</b><span class="ver">5.0.5 / 1.64.1</span></div>
+          <div class="name"><b>Vitest + Playwright</b><span class="ver">5.1.2 / 1.64.1</span></div>
           <p>Vitest for data transforms and pure logic; Playwright for core ledger paths across Chromium, Firefox and WebKit.</p>
         </article>
       </div>
@@ -272,15 +285,15 @@
       <div class="stack-grid">
         <article class="stack-item" data-reveal>
           <div class="name"><b>Maven multi-module</b><span class="ver">3.9.x</span></div>
-          <p>There is no root <code>pom.xml</code>. Every command needs <code>-f com.scm.parent/pom.xml</code>; modules reference <code>../scm-*</code>.</p>
+          <p>There is no root <code>pom.xml</code>. Every command needs <code>-f com.scm.parent/pom.xml</code>; aggregators live under <code>../platform</code>, <code>../scm</code>, <code>../ecom</code> and <code>../lms</code>. Install <code>bom/pom.xml</code> once per clone.</p>
         </article>
         <article class="stack-item" data-reveal>
           <div class="name"><b>GitHub Actions</b><span class="ver">CI</span></div>
-          <p>PRs run backend <code>test-compile test</code> and frontend typecheck/lint/test/build; pushes run <code>verify</code> and upload to Codecov.</p>
+          <p>Backend PRs run <code>test-compile test</code> plus OpenAPI, permission-catalog, port-conflict and ecom K8s manifest checks; pushes add <code>verify</code> and <code>tenant_id</code> validation across 14 databases. Frontend gates live in the web repo; releases are tag-driven.</p>
         </article>
         <article class="stack-item" data-reveal>
-          <div class="name"><b>Docker Compose</b><span class="ver">infra</span></div>
-          <p>The default profile starts Nacos, PostgreSQL, Redis, Kafka, RabbitMQ, Elasticsearch and ClickHouse; core services run as JVM processes.</p>
+          <div class="name"><b>Docker Compose</b><span class="ver">profiles</span></div>
+          <p>The default profile starts 25 infrastructure containers; <code>core</code> (18), <code>ecommerce</code> (9), <code>agent</code> (3) and <code>maintenance</code> (1) are opt-in. K8s manifests, Helm chart and ArgoCD GitOps are also provided.</p>
         </article>
         <article class="stack-item" data-reveal>
           <div class="name"><b>SonarCloud</b><span class="ver">optional</span></div>
@@ -291,8 +304,8 @@
           <p><code>continue-on-error</code>: dependency findings are reported, but they do not decide for the team whether a release is blocked.</p>
         </article>
         <article class="stack-item" data-reveal>
-          <div class="name"><b>JaCoCo</b><span class="ver">off by default</span></div>
-          <p>The parent POM sets <code>jacoco.skip=true</code>; coverage gates run only with <code>-Djacoco.skip=false</code>.</p>
+          <div class="name"><b>JaCoCo</b><span class="ver">ratchet</span></div>
+          <p>The parent POM sets <code>jacoco.skip=true</code>; the <code>coverage-gate</code> job passes per-module line/branch minimums from <code>coverage-baseline.tsv</code>, which may only go up.</p>
         </article>
       </div>
     </section>
@@ -308,31 +321,35 @@
       <div class="limits">
         <div class="limit" data-reveal>
           <div class="limit-key">Read-write split</div>
-          <div class="limit-text"><code>@Master</code>/<code>@Slave</code> annotations and auto-configuration exist, but the whole capability is gated on <code>spring.datasource.rw.enabled=true</code>. No service enables it today; single-database reads and writes are the default.</div>
+          <div class="limit-text"><code>@Master</code>/<code>@Slave</code> is gated on <code>spring.datasource.rw.enabled=true</code> and enabled in seven services (product, order, inventory, warehouse, supplier, purchase, logistics). Without a replica the slave URL still defaults to primary; <code>/actuator/readwrite</code> exposes the routing state.</div>
+        </div>
+        <div class="limit" data-reveal>
+          <div class="limit-key">Dynamic datasource conflict</div>
+          <div class="limit-text"><code>platform-system</code> uses <code>@DS</code> dynamic datasources; coexisting RW groups triggers <code>ReadWriteDatasourceConflictChecker</code> at startup. Do not copy RW config there or to any dynamic-datasource service.</div>
         </div>
         <div class="limit" data-reveal>
           <div class="limit-key">Optional subsystems</div>
-          <div class="limit-text">The OAuth2 authorization server (<code>security.uaa.enabled</code>) is enabled only in scm-auth; mTLS, PKCE, two-level cache and data sync are off by default and require an explicit opt-in.</div>
+          <div class="limit-text">The OAuth2 authorization server (<code>security.uaa.enabled</code>) is enabled only in platform-auth; mTLS, PKCE, two-level cache, data sync and tenant quota checks are off by default and require an explicit opt-in.</div>
         </div>
         <div class="limit" data-reveal>
           <div class="limit-key">Flyway auto-config</div>
-          <div class="limit-text">Boot 4 moved Flyway auto-configuration into <code>spring-boot-starter-flyway</code>; only scm-supplier declares it today. Services with just <code>flyway-core</code> may not run migrations automatically.</div>
+          <div class="limit-text">Boot 4 moved Flyway auto-configuration into <code>spring-boot-starter-flyway</code>; the parent POM's maven-antrun-plugin enforces it plus <code>flyway-database-postgresql</code> for every module owning <code>db/migration/*.sql</code>.</div>
         </div>
         <div class="limit" data-reveal>
           <div class="limit-key">Integration tests</div>
-          <div class="limit-text">Tests tagged <code>@Tag("integration")</code> are excluded by surefire; CI never boots a Spring context and runs Mockito units plus frontend gates. Docker/Testcontainers verification must be enabled locally.</div>
+          <div class="limit-text">Tests tagged <code>@Tag("integration")</code> are excluded by surefire; CI does not boot business Spring contexts (except platform-agent's H2 BFF test). Docker/Testcontainers 2.x verification must be enabled locally.</div>
         </div>
         <div class="limit" data-reveal>
           <div class="limit-key">Canal / ShardingSphere</div>
-          <div class="limit-text">Neither is in the running path: the Canal client dependency is commented out in the parent POM, and ShardingSphere is not a dependency. Search sync is handled by scm-search's index endpoints; database sharding is not enabled.</div>
+          <div class="limit-text">Neither is in the running path: Debezium 3.0 reads PostgreSQL WAL for near-real-time Elasticsearch sync, and database sharding is not enabled.</div>
         </div>
         <div class="limit" data-reveal>
-          <div class="limit-key">Frontend migration</div>
-          <div class="limit-text">Ant Design 6 still appears on legacy pages; new pages use shadcn/ui only. Migration is per domain, without a one-time-rewrite milestone.</div>
+          <div class="limit-key">Agent runtimes</div>
+          <div class="limit-text"><code>platform-agent</code> is the only public Java entry point; <code>enterprise-agent</code> (8762) and <code>browser-agent</code> (4320) live in separate repositories, stay private and are called via HMAC-SHA256-V3.</div>
         </div>
         <div class="limit" data-reveal>
-          <div class="limit-key">Commerce tests</div>
-          <div class="limit-text">payment and promotion have unit tests; member, mall and search have thinner coverage. “It has endpoints” is not the same as “it has been verified”.</div>
+          <div class="limit-key">E-commerce K8s manifests</div>
+          <div class="limit-text">The nine <code>ecom-*.yaml</code> manifests are generated by <code>scripts/gen_ecom_k8s_manifests.py</code> and checked in CI; they have not been deployed to a real cluster and are a starting point only.</div>
         </div>
       </div>
     </section>
@@ -359,9 +376,9 @@
               <path d="M12 7.2 16.8 12 12 16.8 7.2 12Z" fill="currentColor" fill-opacity=".35" stroke="none"/>
             </svg>
           </span>
-          <span class="brand-text">SCM<span class="slash">/</span><span class="light">PLATFORM</span></span>
+          <span class="brand-text">COGNORA<span class="slash">/</span><span class="light">AURA</span></span>
         </a>
-        <p>A multi-tenant supply chain platform. Procurement, inventory, orders, fulfillment, finance and governance inside one boundary.</p>
+        <p>A multi-tenant supply chain and commerce platform. Procurement, inventory, orders, fulfillment, finance, commerce, live and governance inside one boundary.</p>
       </div>
       <div class="footer-col">
         <h4>Browse</h4>
@@ -374,16 +391,16 @@
       <div class="footer-col">
         <h4>Version</h4>
         <div class="colophon">
-          Spring Boot 4.1.2<br>
-          Spring Cloud 2025.1.4<br>
+          Spring Boot 4.2.1 · Spring Cloud 2026.0.1<br>
+          Jackson 3 · Dubbo 3.3.7 · Seata 2.5.0<br>
           PostgreSQL 18 · ClickHouse 26.10<br>
-          Next.js 16.4.3 · Apache 2.0
+          Next.js 16.5.1 · Apache 2.0
         </div>
       </div>
     </div>
     <div class="footer-bottom">
-      <span>SCM Platform · 2026</span>
-      <span>26 services · zh-CN / en-US</span>
+      <span>Cognora Aura Platform · 2026</span>
+      <span>28 services · zh-CN / en-US</span>
       <a href="../index.html">Portal</a>
     </div>
   </div>
