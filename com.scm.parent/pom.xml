@@ -79,7 +79,7 @@
     <mapstruct.version>1.6.3</mapstruct.version>
 
     <!-- Messaging (Boot 4.2.1 manages 5.37.1) -->
-    <rabbitmq.version>5.38.0</rabbitmq.version>
+    <rabbitmq.version>5.39.0</rabbitmq.version>
     <logstash-logback-encoder.version>9.0</logstash-logback-encoder.version>
 
     <!-- Document / Storage / Office integrations -->
