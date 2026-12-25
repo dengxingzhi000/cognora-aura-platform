@@ -23,7 +23,7 @@ import java.time.Instant;
 import java.util.*;
 
 /**
- * Jwt 宸ュ叿锟?
+ * JWT 工具类
  *
  * @author Deng
  * createData 2025/10/11 11:08
@@ -104,7 +104,7 @@ public class JwtUtils {
     }
 
     /**
-     * 鐢熸垚璁块棶浠ょ墝锛堝彲鎸囧畾 AMR锛屽苟缁戝畾绉熸埛锟?
+     * 生成访问令牌（可指定 AMR，并绑定租户）
      *
      * @param tenantId   Token 所属租户，必填；缺失时拒绝签发（不做无租户降级）
      * @param tenantCode 租户编码，用于展示/排障，可为空
@@ -142,14 +142,14 @@ public class JwtUtils {
 
         String token = createToken(claims, userId.toString(), jwtProperties.getExpiration());
 
-        // 瀛樺偍 Token鍏冩暟锟?
+        // 存储 Token 元数据
         storeTokenMetadata(userId, deviceId, token, jti, ipAddress, jwtProperties.getExpiration());
 
         return token;
     }
 
     /**
-     * 鐢熸垚鍒锋柊浠ょ墝
+     * 生成刷新令牌
      */
     public String generateRefreshToken(UUID userId, String username, String deviceId,
                                        UUID tenantId, String tenantCode) {
@@ -186,39 +186,39 @@ public class JwtUtils {
     }
 
     /**
-     * 楠岃瘉Token - 鎷嗗垎涓哄涓皬鏂规硶
+     * 校验 Token - 拆分为多个小方法
      */
     public boolean validateToken(String token, String currentIp, String currentDeviceId) {
-        // 1. 瑙f瀽Token
+        // 1. 解析 Token
         Claims claims = parseToken(token);
         if (claims == null) {
             log.debug("Failed to parse token");
             return false;
         }
 
-        // 2. 鍩虹楠岃瘉
+        // 2. 基础校验
         if (!validateBasicClaims(claims)) {
             return false;
         }
 
-        // 3. 榛戝悕鍗曟锟?
+        // 3. 黑名单检查
         if (isTokenBlacklisted(getJti(claims))) {
             log.warn("Token is blacklisted");
             return false;
         }
 
-        // 4. 璁惧楠岃瘉
+        // 4. 设备校验
         if (!validateDevice(claims, currentDeviceId)) {
             return false;
         }
 
-        // 5. IP楠岃瘉锛堝彲閰嶇疆锟?
+        // 5. IP 校验（可配置）
         if (jwtProperties.isStrictIpCheck() &&
                 !validateIpAddress(claims, currentIp)) {
             return false;
         }
 
-        // 6. 鎸囩汗楠岃瘉
+        // 6. 指纹校验
         try {
             UUID userId = UUID.fromString(claims.getSubject());
             String deviceId = (String) claims.get("deviceId");
@@ -232,10 +232,10 @@ public class JwtUtils {
     }
 
     /**
-     * 妫€鏌ュ埛鏂颁护鐗屾槸鍚︽棤锟?
+     * 检查刷新令牌是否无效
      *
-     * @param token 鍒锋柊浠ょ墝
-     * @return true 濡傛灉浠ょ墝鏃犳晥锛宖alse 濡傛灉浠ょ墝鏈夋晥
+     * @param token 刷新令牌
+     * @return true 如果令牌无效，false 如果令牌有效
      */
     public boolean isRefreshTokenInvalid(String token) {
         Claims claims = parseToken(token);
@@ -263,7 +263,7 @@ public class JwtUtils {
     }
 
     /**
-     * 鍒锋柊Token - 娣诲姞骞跺彂鎺у埗
+     * 刷新 Token - 添加并发控制
      */
     private void withTokenLock(UUID userId, Runnable action) {
         String lockKey = REFRESH_LOCK_PREFIX + userId;
@@ -327,7 +327,7 @@ public class JwtUtils {
     }
 
     /**
-     * 鎾ら攢 Token
+     * 撤销 Token
      * @throws UnauthorizedException if token is invalid or revocation fails
      */
     public void revokeToken(String token, String reason) {
@@ -594,7 +594,7 @@ public class JwtUtils {
     }
 
     /**
-     * 锟絋oken涓彁鍙栬锟?
+     * 从 Token 中提取角色
      */
     @SuppressWarnings("unchecked")
     public Set<String> getRolesFromToken(String token) {
@@ -721,7 +721,7 @@ public class JwtUtils {
     }
 
     /**
-     * 浠嶵oken涓彁锟紸MR锛堣璇佹柟娉曞紩鐢級
+     * 从 Token 中提取 AMR（认证方法引用）
      */
     @SuppressWarnings("unchecked")
     public Set<String> getAmrFromToken(String token) {
@@ -732,17 +732,36 @@ public class JwtUtils {
         return amr != null ? new HashSet<>(amr) : Collections.emptySet();
     }
 
-    // ==================== 绉佹湁鏂规硶 ====================
+    // ==================== 私有方法 ====================
 
     /**
-     * 娓呯悊ThreadLocal缂撳瓨锛堝簲鍦ㄨ姹傜粨鏉熸椂璋冪敤锟?
+     * 清理 ThreadLocal 缓存（应在请求结束时调用）
      */
     public static void clearTokenCache() {
         TOKEN_CACHE.remove();
     }
 
     /**
-     * 瑙f瀽Token锛堜笉鎶涘嚭寮傚父锛屽甫缂撳瓨锟?
+     * Builds the JJWT parser used for every token verification path.
+     *
+     * <p>JJWT through 0.13.0 decompresses JWE payloads with no output-size limit (CVE-2026-142242)
+     * before {@code parseSignedClaims} rejects the JWE, so a small compressed JWE can exhaust heap
+     * memory. There is no upstream fixed release; this service only issues and verifies HS512 JWS
+     * tokens, so JWE decryption and all payload decompression are disabled up front. Any token
+     * carrying a {@code zip}, {@code enc}, or JWE {@code alg} header is rejected with
+     * {@link UnsupportedJwtException} before decryption or decompression takes place.
+     */
+    JwtParser createParser() {
+        return Jwts.parser()
+                .zip().clear().and()
+                .key().clear().and()
+                .enc().clear().and()
+                .verifyWith(signingKey)
+                .build();
+    }
+
+    /**
+     * 解析 Token（不抛出异常，带缓存）
      * @return Claims or null if parsing fails
      */
     private Claims parseToken(String token) {
@@ -759,9 +778,7 @@ public class JwtUtils {
 
         // Parse and cache
         try {
-            Claims claims = Jwts.parser()
-                    .verifyWith(signingKey)
-                    .build()
+            Claims claims = createParser()
                     .parseSignedClaims(token)
                     .getPayload();
 
@@ -774,7 +791,7 @@ public class JwtUtils {
     }
 
     /**
-     * 瑙f瀽Token锛堟姏鍑哄紓甯革級
+     * 解析 Token（抛出异常）
      * @throws UnauthorizedException if parsing fails
      */
     private Claims parseTokenOrThrow(String token) {
@@ -782,9 +799,7 @@ public class JwtUtils {
             throw new UnauthorizedException("Token is empty");
         }
         try {
-            return Jwts.parser()
-                    .verifyWith(signingKey)
-                    .build()
+            return createParser()
                     .parseSignedClaims(token)
                     .getPayload();
         } catch (ExpiredJwtException e) {
@@ -1021,8 +1036,8 @@ public class JwtUtils {
     }
 
     /**
-     * 鍒锋柊Token骞惰疆鎹㈠埛鏂颁护鐗岋紙鎺ㄨ崘浣跨敤锟?
-     * 瀹炵幇鍒锋柊浠ょ墝杞崲鏈哄埗锛屾瘡娆″埛鏂版椂鐢熸垚鏂扮殑璁块棶浠ょ墝鍜屽埛鏂颁护锟?
+     * 刷新 Token 并轮换刷新令牌（推荐使用）
+     * 实现刷新令牌轮换机制，每次刷新时生成新的访问令牌和刷新令牌
      *
      * @return TokenPair containing new access token and new refresh token
      */
