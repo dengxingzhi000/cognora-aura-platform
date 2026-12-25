@@ -19,7 +19,7 @@ There are many ways to contribute:
 | Tool | Version | Notes |
 |------|---------|-------|
 | JDK | 21+ | Virtual threads required |
-| Maven | 3.8+ | |
+| Maven | 3.10.3+ | |
 | Node.js | 20+ | For the separate frontend repo (`cognora-aura-web`) |
 | Docker | Latest | For infrastructure services |
 | Docker Compose | Latest | Included with Docker Desktop |
