@@ -84,7 +84,7 @@ with no cloud account and no paid dependency.
 ### Prerequisites
 
 - **JDK 21** — virtual threads are used on the hot paths
-- **Maven 3.8+**
+- **Maven 3.10.3+**
 - **Node.js 22+** for the separate `cognora-aura-web` frontend repository
 - **Docker & Docker Compose**
 

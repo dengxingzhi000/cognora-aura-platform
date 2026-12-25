@@ -21,8 +21,9 @@ mvn verify -Djacoco.skip=false -f com.scm.parent/pom.xml # CI passes TSV thresho
 - `-pl` is relative to `com.scm.parent/` (`-pl ../scm/order/service`; `-pl scm/order/service` fails). Fresh clone: install `bom/pom.xml` first; `cognora-bom`
   and `platform/common/*` aren't in `~/.m2` — use `-am` or full `install`. CI also runs `mvn install -N -DskipTests -f com.scm.parent/pom.xml` before `-pl`
   because Maven fetches parent POMs from the repo, not the reactor.
-- Toolchain: `java` is GraalVM JDK 21; `mvn` is **not on PATH**. `build.bat`/`mvnw.bat` hard-code the original dev-box JDK and Maven 3.9.16 under
-  `~/.m2/wrapper/dists/...`; call that `mvn.cmd` directly or put Maven 3.9.x on `PATH`.
+- Toolchain: `java` is GraalVM JDK 21; `mvn` is **not on PATH**. `build.bat`/`mvnw.bat` hard-code the original dev-box JDK and Maven 3.10.3 under
+  `~/.m2/wrapper/dists/apache-maven-3.10.3-bin/apache-maven-3.10.3`; call that `mvn.cmd` directly or put Maven 3.10.x on `PATH`. Maven 3.10.x raises
+  POM validation to errors (duplicate plugins/dependencies, malformed coordinates) — fix the POM instead of passing `-Dmaven.resolver.validation=off`.
 - **Baseline:** Java 21, Spring Boot **4.2.1**, Spring Cloud **2026.0.1**, Spring Cloud Alibaba **2025.1.0.0** (SCA is the Boot 4.2 ceiling — check SCA before
   bumping). JSON is **Jackson 3 only**: `tools.jackson.databind.*`; `@JsonSerialize`/`@JsonDeserialize` from `tools.jackson.databind.annotation`; only core
   annotations stay in `com.fasterxml.jackson.annotation` (plus JJWT's Jackson 2 runtime). Never add `com.fasterxml.jackson.databind`: Boot 4's Jackson 3
