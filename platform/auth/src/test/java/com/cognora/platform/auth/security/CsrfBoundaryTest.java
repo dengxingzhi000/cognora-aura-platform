@@ -154,6 +154,19 @@ class CsrfBoundaryTest {
     }
 
     @Test
+    void appleFormPostReachesSocialControllerWithoutPlatformSessionOrCsrfToken() throws Exception {
+        startContext(true);
+
+        mvc.perform(post("/api/auth/oauth2/apple/callback")
+                        .header(HttpHeaders.ORIGIN, "https://appleid.apple.com")
+                        .contentType("application/x-www-form-urlencoded")
+                        .param("state", "provider-state"))
+                .andExpect(status().isOk())
+                .andExpect(content().string("social-callback"));
+        verifyNoInteractions(jwtUtils);
+    }
+
+    @Test
     void oauthPostLogoutRejectsMissingAndInvalidCsrf() throws Exception {
         startContext(true);
         MockHttpSession session = authenticatedSession();
@@ -273,6 +286,11 @@ class CsrfBoundaryTest {
 
     @RestController
     static class ProbeController {
+        @RequestMapping("/api/auth/oauth2/apple/callback")
+        String socialCallback() {
+            return "social-callback";
+        }
+
         @RequestMapping({API, "/logout"})
         String principal(Principal principal) {
             return principal.getName();

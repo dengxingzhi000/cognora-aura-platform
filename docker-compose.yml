@@ -842,6 +842,16 @@ services:
       <<: *core-service-env
       # 网关路由写的是 lb://platform-auth，注册名必须一致
       SPRING_APPLICATION_NAME: platform-auth
+      SOCIAL_AUTH_ENABLED: ${SOCIAL_AUTH_ENABLED:-false}
+      SOCIAL_AUTH_TENANT_ID: ${SOCIAL_AUTH_TENANT_ID:-}
+      SOCIAL_AUTH_FRONTEND_BASE_URL: ${SOCIAL_AUTH_FRONTEND_BASE_URL:-}
+      SOCIAL_AUTH_AUTO_PROVISION: ${SOCIAL_AUTH_AUTO_PROVISION:-false}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI:-}
+      APPLE_SERVICE_ID: ${APPLE_SERVICE_ID:-}
+      APPLE_CLIENT_SECRET: ${APPLE_CLIENT_SECRET:-}
+      APPLE_REDIRECT_URI: ${APPLE_REDIRECT_URI:-}
       # classpath 上 application.yaml / .yml 同时存在时端口会被盖成 8080，OS 环境变量优先级最高
       SERVER_PORT: 8106
       # auth 的 application.yaml 默认开启 HTTPS 并引用 classpath:certs/auth-keystore.p12，
