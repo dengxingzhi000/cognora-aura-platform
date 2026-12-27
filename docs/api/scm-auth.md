@@ -34,6 +34,30 @@
 - 参数: `credentialId`(path,必填: string)
 - 响应: `ApiResponseVoid`
 
+## Google / Apple 社交登录
+
+前端通过同源 HTTPS 路径 `/auth/api/auth/oauth2` 调用认证服务。
+
+| 请求 | 行为 |
+| --- | --- |
+| `GET /api/auth/oauth2/providers` | 返回凭据和回调地址配置完整的服务商。关闭功能时返回空数组。 |
+| `GET /api/auth/oauth2/{provider}/authorize?locale=zh-CN` | 将浏览器导向 Google 或 Apple，并设置校验回调所用的 HttpOnly cookie。 |
+| `GET /api/auth/oauth2/{provider}/callback` | 校验回调并发放有效期 60 秒的一次性票据。 |
+| `POST /api/auth/oauth2/apple/callback` | 接收 Apple 的 `application/x-www-form-urlencoded` 回调。 |
+| `POST /api/auth/oauth2/exchange` | 用同一浏览器的 cookie 和 JSON `{"ticket":"…"}` 原子兑换票据。使用请求设备 ID 签发与密码登录同结构的平台 `LoginResponse`。 |
+
+在 `platform-auth` 配置 `SOCIAL_AUTH_ENABLED=true`、`SOCIAL_AUTH_TENANT_ID` 和
+`SOCIAL_AUTH_FRONTEND_BASE_URL`。租户 ID 须与控制台的租户配置一致。两个服务商可以独立启用。
+Google 使用 `GOOGLE_CLIENT_ID`、`GOOGLE_CLIENT_SECRET`、`GOOGLE_REDIRECT_URI`。Apple 使用
+`APPLE_SERVICE_ID`、`APPLE_CLIENT_SECRET`、`APPLE_REDIRECT_URI`。在各自控制台登记与环境变量完全相同的回调地址，
+例如 `https://console.example.com/auth/api/auth/oauth2/apple/callback`。将授权入口、回调及兑换放在同一个
+HTTPS 控制台域名下，让三次请求共享浏览器 cookie。
+
+首次绑定要求可验证的邮箱，邮箱匹配多条本地记录时拒绝。Google 首次绑定接受 Gmail 或带 Workspace `hd` 声明的已验证邮箱。
+Apple 使用邮件中继时，首次绑定以中继邮箱匹配本地账号。已有绑定按服务商及其主体标识查找。
+`SOCIAL_AUTH_AUTO_PROVISION` 默认关闭，开启后自动创建的账号没有默认角色。访问令牌的 `amr` 为
+`["google"]` 或 `["apple"]`。
+
 ## OAuth2Logout
 
 ### POST /oauth2/logout
