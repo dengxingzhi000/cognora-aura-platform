@@ -2,6 +2,7 @@ package com.cognora.platform.system.service.command;
 
 import com.cognora.platform.common.exception.BusinessException;
 import com.cognora.platform.common.exception.ErrorCode;
+import com.cognora.platform.common.log.util.LogUtils;
 import com.cognora.platform.common.response.ResultCode;
 import com.cognora.platform.common.web.util.SecurityUtils;
 import com.cognora.platform.system.cache.UserAuthorizationCacheEvictor;
@@ -63,7 +64,7 @@ public class UserRoleCommandServiceImpl implements IUserRoleCommandService {
         cacheEvictor.evictUserAuthorization(userId, user.getUsername());
 
         log.info("Temporary roles granted to user: {}, roles: {}, expireTime: {}, by: {}",
-                (user.getUsername() + "").replace("\r", "_").replace("\n", "_"), (roleIds + "").replace("\r", "_").replace("\n", "_"), (expireTime + "").replace("\r", "_").replace("\n", "_"), (SecurityUtils.getCurrentUsername() + "").replace("\r", "_").replace("\n", "_"));
+                LogUtils.sanitizeForLog(user.getUsername()), LogUtils.sanitizeForLog(roleIds), LogUtils.sanitizeForLog(expireTime), LogUtils.sanitizeForLog(SecurityUtils.getCurrentUsername()));
     }
 
     @Override

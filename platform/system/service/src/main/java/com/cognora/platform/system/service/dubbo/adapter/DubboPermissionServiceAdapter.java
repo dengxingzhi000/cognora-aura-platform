@@ -1,5 +1,6 @@
 package com.cognora.platform.system.service.dubbo.adapter;
 
+import com.cognora.platform.common.log.util.LogUtils;
 import com.cognora.platform.common.security.PermissionService;
 import com.cognora.platform.system.api.PermissionDubboService;
 import io.micrometer.core.instrument.MeterRegistry;
@@ -14,21 +15,22 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * 鍩轰簬 Dubbo 锟絇ermissionService 鎺ュ彛瀹炵幇锟?
+ * 基于 Dubbo 的 {@link PermissionService} 接口实现。
  *
- * <p>閲嶆瀯锛氬凡锟絚ommon/web 妯″潡杩佺Щ锟絪ystem/service 妯″潡锟?
- * 杩欑鍚堟纭殑鏋舵瀯鍒嗗眰鈥斺€斾笟鍔℃ā鍧楁彁渚涘疄鐜帮紝
- * 鍩虹璁炬柦妯″潡 (common/web) 渚濊禆浜庢帴鍙o拷
+ * <p>重构说明：已从 {@code common/web} 模块迁移至 {@code system/service} 模块，
+ * 符合正确的架构分层——业务模块提供实现，基础设施模块（{@code common/web}）仅依赖接口。</p>
  *
- * <p>瀹夊叏鎬э細瀹炵幇浜嗘晠闅滃叧闂ā寮忊€斺€斿湪鏈嶅姟澶辫触鏃舵姏鍑哄紓甯革紝
- * 浠ラ槻姝㈢敱浜庢潈闄愭鏌ュけ璐ヨ€屽鑷存湭缁忔巿鏉冪殑璁块棶锟?
+ * <p>安全性：实现故障关闭（fail-closed）模式——权限服务调用失败时抛出异常，
+ * 防止因权限检查失败导致未经授权的访问。</p>
  *
- * <p>鏋舵瀯浼樺娍锟?
- * - 閫氱敤妯″潡涓嶅啀渚濊禆浜庝笟鍔℃ā锟?
- * - 閬靛惊渚濊禆鍊掔疆鍘熷垯 (DIP)
- * - 鍏佽姣忎釜椤圭洰浣跨敤涓嶅悓锟絇ermissionService 瀹炵幇
+ * <p>架构优势：</p>
+ * <ul>
+ *   <li>通用模块不再依赖业务模块；</li>
+ *   <li>遵循依赖倒置原则（DIP）；</li>
+ *   <li>允许每个项目使用不同的 {@code PermissionService} 实现。</li>
+ * </ul>
  *
- * @author 閲嶆瀯锟紻ubboPermissionAccess
+ * @author 重构自 DubboPermissionAccess
  * @version 2.0
  * @since 2025-12-12
  */
@@ -61,13 +63,13 @@ public class DubboPermissionServiceAdapter implements PermissionService {
             List<String> permissions = permissionDubboService.findPermissionsByUrl(url, method);
             meterRegistry.counter("security.permissions.dubbo.lookup.success").increment();
             log.debug("Permission lookup success via Dubbo: url={}, method={}, permissions={}",
-                     (url + "").replace("\r", "_").replace("\n", "_"), (method + "").replace("\r", "_").replace("\n", "_"), (permissions + "").replace("\r", "_").replace("\n", "_"));
+                     LogUtils.sanitizeForLog(url), LogUtils.sanitizeForLog(method), LogUtils.sanitizeForLog(permissions));
             return permissions != null ? permissions : List.of();
 
         } catch (Exception ex) {
             meterRegistry.counter("security.permissions.dubbo.lookup.fail").increment();
             log.error("SECURITY: Permission lookup failed via Dubbo - DENYING ACCESS. " +
-                     "url={}, method={}", (url + "").replace("\r", "_").replace("\n", "_"), (method + "").replace("\r", "_").replace("\n", "_"), ex);
+                     "url={}, method={}", LogUtils.sanitizeForLog(url), LogUtils.sanitizeForLog(method), ex);
 
             // FAIL-CLOSED: Throw exception to deny access when permission check fails
             throw new PermissionServiceException(

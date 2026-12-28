@@ -2,6 +2,7 @@ package com.cognora.platform.system.service.Impl;
 
 import com.cognora.platform.common.constant.DataScopeConstants;
 import com.cognora.platform.common.entity.SysDataPermissionRule;
+import com.cognora.platform.common.log.util.LogUtils;
 import com.cognora.platform.common.security.PermissionQueryService;
 import com.cognora.platform.system.domain.entity.SysDept;
 import com.cognora.platform.system.mapper.*;
@@ -162,7 +163,7 @@ public class PermissionQueryServiceImpl implements PermissionQueryService {
         }
         log.warn("getCustomDataPermissionRules not fully implemented for userId: {}, resourceType: {}",
                 userId,
-                resourceType == null ? null : resourceType.replace("\r", "_").replace("\n", "_"));
+                resourceType == null ? null : LogUtils.sanitizeForLog(resourceType));
         return Collections.emptyList();
     }
 }

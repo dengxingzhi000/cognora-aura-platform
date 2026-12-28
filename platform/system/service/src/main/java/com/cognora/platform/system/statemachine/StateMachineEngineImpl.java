@@ -1,5 +1,6 @@
 package com.cognora.platform.system.statemachine;
 
+import com.cognora.platform.common.log.util.LogUtils;
 import com.cognora.platform.system.domain.entity.SysStatusTransition;
 import com.cognora.platform.system.service.ISysStatusDictService;
 import lombok.RequiredArgsConstructor;
@@ -84,7 +85,11 @@ public class StateMachineEngineImpl implements StateMachineEngine {
                     "No enabled transition with action '" + actionCode + "' from status " + fromStatus);
         }
 
-        log.info("State transition: {} {} -> {} (action={})", (bizType + "").replace("\r", "_").replace("\n", "_"), (fromStatus + "").replace("\r", "_").replace("\n", "_"), (matched.getToStatus() + "").replace("\r", "_").replace("\n", "_"), (actionCode + "").replace("\r", "_").replace("\n", "_"));
+        log.info("State transition: {} {} -> {} (action={})",
+                LogUtils.sanitizeForLog(bizType),
+                LogUtils.sanitizeForLog(fromStatus),
+                LogUtils.sanitizeForLog(matched.getToStatus()),
+                LogUtils.sanitizeForLog(actionCode));
         return TransitionResult.success(matched);
     }
 

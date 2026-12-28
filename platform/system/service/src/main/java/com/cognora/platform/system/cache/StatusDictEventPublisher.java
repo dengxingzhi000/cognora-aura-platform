@@ -1,5 +1,6 @@
 package com.cognora.platform.system.cache;
 
+import com.cognora.platform.common.log.util.LogUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.kafka.core.KafkaTemplate;
@@ -24,7 +25,7 @@ public class StatusDictEventPublisher {
     public void publishChange(String tenantId, String bizType) {
         String payload = tenantId + ":" + bizType;
         kafkaTemplate.send(TOPIC, bizType, payload);
-        log.info("Published status dict change: {}", (payload + "").replace("\r", "_").replace("\n", "_"));
+        log.info("Published status dict change: {}", LogUtils.sanitizeForLog(payload));
     }
 
     /**

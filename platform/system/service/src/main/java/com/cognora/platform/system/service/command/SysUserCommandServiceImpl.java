@@ -7,6 +7,7 @@ import com.cognora.platform.common.dto.user.UpdateProfileRequest;
 import com.cognora.platform.common.dto.user.UpdateUserRequest;
 import com.cognora.platform.common.dto.user.UserDTO;
 import com.cognora.platform.common.dto.user.UserSessionDTO;
+import com.cognora.platform.common.log.util.LogUtils;
 import com.cognora.platform.common.exception.BusinessException;
 import com.cognora.platform.common.response.ApiResponse;
 import com.cognora.platform.common.response.ResultCode;
@@ -556,7 +557,7 @@ public class SysUserCommandServiceImpl implements ISysUserCommandService {
         TenantValidationUtil.logTenantOperation("GRANT_ROLES", "USER", userId);
 
         log.info("角色授予操作完成: user={}, roleIds={}, operator={}",
-                (user.getUsername() + "").replace("\r", "_").replace("\n", "_"), (roleIds + "").replace("\r", "_").replace("\n", "_"), (SecurityUtils.getCurrentUsername() + "").replace("\r", "_").replace("\n", "_"));
+                LogUtils.sanitizeForLog(user.getUsername()), LogUtils.sanitizeForLog(roleIds), LogUtils.sanitizeForLog(SecurityUtils.getCurrentUsername()));
     }
 
     @Override
