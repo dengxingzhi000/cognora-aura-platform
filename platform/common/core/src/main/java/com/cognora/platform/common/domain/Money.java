@@ -24,7 +24,8 @@ public final class Money implements Comparable<Money>, Serializable {
     private final BigDecimal amount;
 
     private Money(BigDecimal amount) {
-        this.amount = amount == null ? BigDecimal.ZERO : amount.setScale(2, RoundingMode.HALF_UP);
+        // null 也统一按 scale=2 归一化，保证与 Money.ZERO 的精度一致。
+        this.amount = (amount == null ? BigDecimal.ZERO : amount).setScale(2, RoundingMode.HALF_UP);
     }
 
     public static Money of(BigDecimal amount) {
