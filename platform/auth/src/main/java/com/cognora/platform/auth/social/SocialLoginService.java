@@ -155,8 +155,8 @@ class SocialLoginService {
             var name = json.readTree(user).path("name");
             var firstNameNode = name.path("firstName");
             var lastNameNode = name.path("lastName");
-            String firstName = (firstNameNode.isMissingNode() || firstNameNode.isNull()) ? "" : firstNameNode.asText();
-            String lastName = (lastNameNode.isMissingNode() || lastNameNode.isNull()) ? "" : lastNameNode.asText();
+            String firstName = (firstNameNode.isMissingNode() || firstNameNode.isNull()) ? "" : (firstNameNode.textValue() == null ? "" : firstNameNode.textValue());
+            String lastName = (lastNameNode.isMissingNode() || lastNameNode.isNull()) ? "" : (lastNameNode.textValue() == null ? "" : lastNameNode.textValue());
             String fullName = (firstName + " " + lastName).strip();
             return fullName.isEmpty() ? null : fullName;
         } catch (RuntimeException ex) {
