@@ -9,6 +9,7 @@ import com.cognora.platform.common.exception.BusinessException;
 import com.cognora.platform.common.response.ResultCode;
 import com.cognora.platform.common.security.PermissionChecker;
 import com.cognora.platform.common.tenant.TenantValidationUtil;
+import com.cognora.platform.common.util.CsvUtils;
 import com.cognora.platform.common.web.enums.SensitiveType;
 import com.cognora.platform.common.web.util.SecurityUtils;
 import com.cognora.platform.system.mapper.SysUserMapper;
@@ -77,11 +78,15 @@ public class UserImportExportService {
         } catch (IOException ex) {
             throw new BusinessException(ResultCode.VALIDATION_FAILED.getCode(), "读取导入文件失败");
         }
-        if (content.startsWith("\uFEFF")) {
-            content = content.substring(1);
-        }
 
-        List<List<String>> rows = CsvUtils.parse(content);
+        // 严格解析引号合法性；导入场景允许省略行尾空列，但多余列仍视为格式错误。BOM 由 CsvUtils 剥离。
+        List<List<String>> rows;
+        try {
+            rows = CsvUtils.parseStrict(content, CsvUtils.ColumnPolicy.ALLOW_TRAILING_OMISSION);
+        } catch (IllegalArgumentException ex) {
+            throw new BusinessException(ResultCode.VALIDATION_FAILED.getCode(),
+                    "CSV 格式错误: " + ex.getMessage());
+        }
         if (rows.isEmpty()) {
             throw new BusinessException(ResultCode.VALIDATION_FAILED.getCode(), "导入文件没有内容");
         }

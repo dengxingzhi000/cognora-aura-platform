@@ -5,6 +5,7 @@ import com.cognora.platform.common.dto.user.CreateUserRequest;
 import com.cognora.platform.common.dto.user.UserImportResult;
 import com.cognora.platform.common.dto.user.UserQueryRequest;
 import com.cognora.platform.common.dto.user.UserSummaryDTO;
+import com.cognora.platform.common.exception.BusinessException;
 import com.cognora.platform.common.security.PermissionChecker;
 import com.cognora.platform.common.tenant.TenantContextHolder;
 import com.cognora.platform.system.mapper.SysUserMapper;
@@ -20,6 +21,7 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -79,6 +81,52 @@ class UserImportExportServiceTest {
         assertEquals(0, result.getCreated());
         assertEquals(1, result.getFailed());
         assertEquals(1006, result.getErrors().get(0).getCode());
+    }
+
+    @Test
+    void rejectsMalformedCsvWithValidationError() {
+        MockMultipartFile file = csv("username,password,realName\nzhangsan,\"Abcd1234!,张三\n");
+
+        BusinessException ex = assertThrows(BusinessException.class,
+                () -> service.importUsers(file, true));
+
+        assertEquals(422, ex.getCode());
+        assertTrue(ex.getMessage().contains("CSV 格式错误"), ex.getMessage());
+        verify(commandService, never()).addUser(any(CreateUserRequest.class));
+    }
+
+    @Test
+    void allowsOmittedTrailingColumnsInImportCsv() {
+        when(userMapper.existsByUsername(any(), anyString())).thenReturn(false);
+        MockMultipartFile file = csv("username,password,realName,email,phone,deptId,remark\n"
+                + "zhangsan,Abcd1234!,张三\n");
+
+        UserImportResult result = service.importUsers(file, true);
+
+        assertEquals(1, result.getTotal());
+        assertEquals(1, result.getCreated());
+        assertEquals(0, result.getFailed());
+    }
+
+    @Test
+    void rejectsRowsWithExtraColumns() {
+        MockMultipartFile file = csv("username,password,realName\nzhangsan,Abcd1234!,张三,extra\n");
+
+        BusinessException ex = assertThrows(BusinessException.class,
+                () -> service.importUsers(file, true));
+
+        assertEquals(422, ex.getCode());
+        assertTrue(ex.getMessage().contains("CSV 格式错误"), ex.getMessage());
+    }
+
+    @Test
+    void acceptsBomPrefixedCsv() {
+        when(userMapper.existsByUsername(any(), anyString())).thenReturn(false);
+        MockMultipartFile file = csv("\uFEFFusername,password,realName\nzhangsan,Abcd1234!,张三\n");
+
+        UserImportResult result = service.importUsers(file, true);
+
+        assertEquals(1, result.getCreated());
     }
 
     @Test
