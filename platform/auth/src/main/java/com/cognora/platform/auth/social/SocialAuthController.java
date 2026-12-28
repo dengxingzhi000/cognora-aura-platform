@@ -52,7 +52,6 @@ public class SocialAuthController {
     @GetMapping("/{provider}/callback")
     public ResponseEntity<Void> callback(
             @CookieValue(name = COOKIE, required = false) String browser,
-            @RequestParam(required = false) String state,
             @RequestParam(required = false) String code,
             @RequestParam(required = false) String error,
             HttpServletRequest request) {
