@@ -70,7 +70,7 @@ public class LiveRateLimiterServiceImpl implements ILiveRateLimiterService {
             return ChatDecision.ALLOWED;
         } catch (DataAccessException ex) {
             metrics.rateLimitDegraded();
-            log.warn("Chat rate limit degraded (redis unavailable): roomId={}, userId={}", roomId, userId, ex);
+            log.warn("Chat rate limit degraded (redis unavailable): roomId={}, userId={}", roomId, sanitizeForLog(userId), ex);
             return ChatDecision.ALLOWED;
         }
     }
@@ -95,8 +95,19 @@ public class LiveRateLimiterServiceImpl implements ILiveRateLimiterService {
             return true;
         } catch (DataAccessException ex) {
             metrics.rateLimitDegraded();
-            log.warn("Like rate limit degraded (redis unavailable): roomId={}, userId={}", roomId, userId, ex);
+            log.warn("Like rate limit degraded (redis unavailable): roomId={}, userId={}", roomId, sanitizeForLog(userId), ex);
             return true;
         }
+    }
+
+    private String sanitizeForLog(String value) {
+        if (value == null) {
+            return null;
+        }
+        return value
+                .replace('\n', '_')
+                .replace('\r', '_')
+                .replace('\t', '_')
+                .replaceAll("\\p{Cntrl}", "");
     }
 }
