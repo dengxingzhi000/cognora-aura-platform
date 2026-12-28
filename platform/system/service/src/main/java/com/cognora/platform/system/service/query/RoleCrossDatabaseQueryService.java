@@ -2,27 +2,52 @@ package com.cognora.platform.system.service.query;
 
 import com.cognora.platform.common.data.rw.annotation.Slave;
 import com.cognora.platform.system.domain.entity.SysUser;
-import com.cognora.platform.system.mapper.*;
+import com.cognora.platform.system.mapper.SysDeptMapper;
+import com.cognora.platform.system.mapper.SysRoleDeptMapper;
+import com.cognora.platform.system.mapper.SysRoleMapper;
+import com.cognora.platform.system.mapper.SysUserMapper;
+import com.cognora.platform.system.mapper.SysUserRoleMapper;
 import io.micrometer.core.annotation.Timed;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
-import java.util.*;
-import java.util.stream.Collectors;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.UUID;
 
 /**
- * 瑙掕壊璺ㄥ簱鏌ヨ鏈嶅姟
- * <p>
- * 澶勭悊涓庤鑹茬浉鍏崇殑璺ㄥ簱鏌ヨ鎿嶄綔锛坉b_permission 锟絛b_user 锟絛b_org锟?
+ * 角色跨库查询服务。
+ *
+ * <p>负责角色相关的跨库聚合查询，涉及以下数据源：</p>
+ * <ul>
+ *   <li>{@code db_permission}：角色等级、归属租户、角色用户/部门关联、角色过期信息
+ *       （{@link SysRoleMapper}、{@link SysUserRoleMapper}、{@link SysRoleDeptMapper}）</li>
+ *   <li>{@code db_user}：用户基本信息（{@link SysUserMapper}）</li>
+ *   <li>{@code db_org}：部门层级递归（{@link SysDeptMapper}）</li>
+ * </ul>
+ *
+ * <p>所有方法均为只读查询，通过 {@link Slave} 路由至从库；入参为空或查询结果缺失时返回
+ * 空集合或 {@code null}。</p>
  *
  * @author Deng
  * @since 2025-01-16
  */
-@Slf4j
 @Service
 @RequiredArgsConstructor
 public class RoleCrossDatabaseQueryService {
+
+    private static final String TIMED_METRIC = "cross_db_query";
+    private static final String TIMED_TAG_METHOD = "method";
+    private static final int STATUS_ACTIVE = 1;
+
     private final SysRoleMapper roleMapper;
     private final SysUserRoleMapper userRoleMapper;
     private final SysRoleDeptMapper roleDeptMapper;
@@ -30,16 +55,15 @@ public class RoleCrossDatabaseQueryService {
     private final SysDeptMapper deptMapper;
 
     /**
-     * 鑾峰彇瑙掕壊鐨勭瓑锟?
-     * <p>
-     * 鐢ㄤ簬瑙掕壊鎺堟潈鏃剁殑鏉冮檺妫€锟?
-     * 璺ㄥ簱鏌ヨ锛歞b_permission
+     * 获取角色等级。
      *
-     * @param roleId 瑙掕壊 ID
-     * @return 瑙掕壊绛夌骇锛坮ole_level锟?
+     * <p>用于角色授权时的权限检查；跨库查询：{@code db_permission}。</p>
+     *
+     * @param roleId 角色 ID
+     * @return 角色等级（{@code role_level}）；参数为空或角色不存在时返回 {@code null}
      */
     @Slave
-    @Timed(value = "cross_db_query", extraTags = {"method", "getRoleLevel"})
+    @Timed(value = TIMED_METRIC, extraTags = {TIMED_TAG_METHOD, "getRoleLevel"})
     public Integer getRoleLevel(UUID roleId) {
         if (roleId == null) {
             return null;
@@ -48,16 +72,16 @@ public class RoleCrossDatabaseQueryService {
     }
 
     /**
-     * 鑾峰彇瑙掕壊鎵€灞炵殑绉熸埛 ID
-     * <p>
-     * 鐢ㄤ簬瑙掕壊鎺堟潈鏃堕獙璇佽鑹插綊灞烇紙鍙兘鍒嗛厤鏈鎴锋垨骞冲彴瑙掕壊锟?
-     * 璺ㄥ簱鏌ヨ锛歞b_permission
+     * 获取角色所属的租户 ID。
      *
-     * @param roleId 瑙掕壊 ID
-     * @return 绉熸埛 ID锛圢ULL 琛ㄧず骞冲彴瑙掕壊锟?
+     * <p>用于角色授权时验证角色归属（只能分配本租户或平台角色）；
+     * 跨库查询：{@code db_permission}。</p>
+     *
+     * @param roleId 角色 ID
+     * @return 租户 ID；{@code null} 表示平台角色
      */
     @Slave
-    @Timed(value = "cross_db_query", extraTags = {"method", "getRoleTenantId"})
+    @Timed(value = TIMED_METRIC, extraTags = {TIMED_TAG_METHOD, "getRoleTenantId"})
     public UUID getRoleTenantId(UUID roleId) {
         if (roleId == null) {
             return null;
@@ -66,85 +90,90 @@ public class RoleCrossDatabaseQueryService {
     }
 
     /**
-     * 鏍规嵁瑙掕壊缂栫爜鏌ヨ绗竴涓湁鏁堢敤鎴风殑ID
+     * 根据角色编码查询最早创建的有效用户 ID。
      *
-     * @param roleCode 瑙掕壊缂栫爜
-     * @return 绗竴涓湁鏁堢敤鎴风殑 ID锛屽鏋滄病鏈夊垯杩斿洖 null
+     * <p>依次查询 {@code db_permission} 获取角色 ID 与关联用户 ID，再到 {@code db_user}
+     * 批量筛选状态为启用（{@code status = 1}）的用户，取创建时间最早的一个；
+     * 创建时间缺失的用户排在最后，避免排序时抛异常。</p>
+     *
+     * @param roleCode 角色编码
+     * @return 最早创建的有效用户 ID；无匹配角色或有效用户时返回 {@code null}
      */
     @Slave
-    @Timed(value = "cross_db_query", extraTags = {"method", "findFirstUserIdByRoleCode"})
+    @Timed(value = TIMED_METRIC, extraTags = {TIMED_TAG_METHOD, "findFirstUserIdByRoleCode"})
     public UUID findFirstUserIdByRoleCode(String roleCode) {
-        if (roleCode == null || roleCode.trim().isEmpty()) {
+        if (!StringUtils.hasText(roleCode)) {
             return null;
         }
 
-        // 1. 锟絧ermission 搴撴煡璇㈣锟絀D
-        UUID roleId = roleMapper.findIdByRoleCode(roleCode);
+        UUID roleId = roleMapper.findIdByRoleCode(roleCode.trim());
         if (roleId == null) {
             return null;
         }
 
-        // 2. 锟絧ermission 搴撴煡璇㈣瑙掕壊鐨勭敤锟絀D 鍒楄〃
         List<UUID> userIds = userRoleMapper.findUserIdsByRoleId(roleId);
-        if (userIds == null || userIds.isEmpty()) {
+        List<UUID> distinctUserIds = QuerySupport.normalizeIds(userIds);
+        if (distinctUserIds.isEmpty()) {
             return null;
         }
 
-        // 3. 锟絬ser 搴撴煡璇㈡湁鏁堢敤鎴凤紝鍙栫涓€锟?
-        List<SysUser> users = userMapper.selectBasicInfoByIds(userIds);
+        List<SysUser> users = userMapper.selectBasicInfoByIds(distinctUserIds);
+        if (users == null || users.isEmpty()) {
+            return null;
+        }
         return users.stream()
-                .filter(u -> u.getStatus() != null && u.getStatus() == 1)
-                .min(Comparator.comparing(SysUser::getCreateTime))
+                .filter(Objects::nonNull)
+                .filter(u -> Integer.valueOf(STATUS_ACTIVE).equals(u.getStatus()))
+                .min(Comparator.comparing(SysUser::getCreateTime,
+                        Comparator.nullsLast(Comparator.naturalOrder())))
                 .map(SysUser::getId)
                 .orElse(null);
     }
 
     /**
-     * 鑾峰彇瑙掕壊鍙闂殑閮ㄩ棬 ID 鍒楄〃锛堥€掑綊鍖呭惈瀛愰儴闂級
-     * <p>
-     * 鏇夸唬锟絊ysRoleDeptMapper.findAccessibleDeptIds
+     * 获取角色可访问的部门 ID 列表（递归包含子部门）。
      *
-     * @param roleId 瑙掕壊 ID
-     * @return 鍙闂殑閮ㄩ棬 ID 鍒楄〃
+     * <p>替代 {@code SysRoleDeptMapper.findAccessibleDeptIds}，合并两类关联：</p>
+     * <ol>
+     *   <li>{@code db_permission} 中不需要递归的直接部门；</li>
+     *   <li>需要递归的部门，经 {@code db_org} 递归查询其自身与所有子部门。</li>
+     * </ol>
+     *
+     * @param roleId 角色 ID
+     * @return 可访问的部门 ID 列表（去重，先直接部门后递归部门）；无数据时返回空列表
      */
     @Slave
-    @Timed(value = "cross_db_query", extraTags = {"method", "findAccessibleDeptIds"})
+    @Timed(value = TIMED_METRIC, extraTags = {TIMED_TAG_METHOD, "findAccessibleDeptIds"})
     public List<UUID> findAccessibleDeptIds(UUID roleId) {
         if (roleId == null) {
             return Collections.emptyList();
         }
 
-        Set<UUID> result = new HashSet<>();
+        Set<UUID> result = new LinkedHashSet<>();
 
-        // 1. 鑾峰彇涓嶉渶瑕侀€掑綊鐨勯儴锟絀D
         List<UUID> directDeptIds = roleDeptMapper.findDeptIdsWithoutChildren(roleId);
-        if (directDeptIds != null) {
-            result.addAll(directDeptIds);
-        }
+        addIfPresent(result, directDeptIds);
 
-        // 2. 鑾峰彇闇€瑕侀€掑綊瀛愰儴闂ㄧ殑閮ㄩ棬 ID
-        List<UUID> deptIdsWithChildren = roleDeptMapper.findDeptIdsWithChildren(roleId);
-        if (deptIdsWithChildren != null && !deptIdsWithChildren.isEmpty()) {
-            // 3. 锟給rg 搴撻€掑綊鏌ヨ瀛愰儴锟?
+        List<UUID> deptIdsWithChildren = QuerySupport.normalizeIds(roleDeptMapper.findDeptIdsWithChildren(roleId));
+        if (!deptIdsWithChildren.isEmpty()) {
             List<UUID> allChildDepts = deptMapper.selectDeptsAndChildren(deptIdsWithChildren);
-            if (allChildDepts != null) {
-                result.addAll(allChildDepts);
-            }
+            addIfPresent(result, allChildDepts);
         }
 
         return new ArrayList<>(result);
     }
 
     /**
-     * 鏌ヨ鍗冲皢杩囨湡鐨勮鑹诧紙鍖呭惈鐢ㄦ埛淇℃伅锟?
-     * <p>
-     * 鏇夸唬锟絊ysUserMapper.findExpiringRoles
+     * 查询即将过期的角色（包含用户信息）。
      *
-     * @param days 澶╂暟
-     * @return 鍗冲皢杩囨湡鐨勮鑹蹭俊鎭垪锟?
+     * <p>替代 {@code SysUserMapper.findExpiringRoles}；跨库查询 {@code db_permission}
+     * 与 {@code db_user}，补充 {@code username} 与 {@code email} 字段。</p>
+     *
+     * @param days 提前统计的天数，必须大于 0
+     * @return 即将过期的角色信息列表；参数无效或无数据时返回空列表
      */
     @Slave
-    @Timed(value = "cross_db_query", extraTags = {"method", "findExpiringRolesWithUserInfo"})
+    @Timed(value = TIMED_METRIC, extraTags = {TIMED_TAG_METHOD, "findExpiringRolesWithUserInfo"})
     public List<Map<String, Object>> findExpiringRolesWithUserInfo(Integer days) {
         if (days == null || days <= 0) {
             return Collections.emptyList();
@@ -154,60 +183,78 @@ public class RoleCrossDatabaseQueryService {
     }
 
     /**
-     * 鏌ヨ宸茶繃鏈熺殑瑙掕壊锛堝寘鍚敤鎴蜂俊鎭級
-     * <p>
-     * 鏇夸唬锟絊ysUserMapper.findExpiredRoles
+     * 查询已过期的角色（包含用户信息）。
      *
-     * @return 宸茶繃鏈熺殑瑙掕壊淇℃伅鍒楄〃
+     * <p>替代 {@code SysUserMapper.findExpiredRoles}；跨库查询 {@code db_permission}
+     * 与 {@code db_user}，仅补充 {@code username} 字段（不含邮箱）。</p>
+     *
+     * @return 已过期的角色信息列表；无数据时返回空列表
      */
     @Slave
-    @Timed(value = "cross_db_query", extraTags = {"method", "findExpiredRolesWithUserInfo"})
+    @Timed(value = TIMED_METRIC, extraTags = {TIMED_TAG_METHOD, "findExpiredRolesWithUserInfo"})
     public List<Map<String, Object>> findExpiredRolesWithUserInfo() {
         List<Map<String, Object>> expiredRoles = userRoleMapper.findExpiredRolesForCleanup();
         return enrichRolesWithUserInfo(expiredRoles, false);
     }
 
-    /**
-     * 涓鸿鑹插垪琛ㄨˉ鍏呯敤鎴蜂俊锟?
-     *
-     * @param roles        瑙掕壊鍒楄〃
-     * @param includeEmail 鏄惁鍖呭惈閭瀛楁
-     * @return 鍖呭惈鐢ㄦ埛淇℃伅鐨勮鑹插垪锟?
-     */
-    private List<Map<String, Object>> enrichRolesWithUserInfo(List<Map<String, Object>> roles, boolean includeEmail) {
+    /** 为角色列表批量补充用户信息，不修改传入的行对象。 */
+    private List<Map<String, Object>> enrichRolesWithUserInfo(List<Map<String, Object>> roles,
+                                                              boolean includeEmail) {
         if (roles == null || roles.isEmpty()) {
             return Collections.emptyList();
         }
 
-        // 1. 鏀堕泦鐢ㄦ埛 ID
-        Set<UUID> userIds = roles.stream()
-                .map(m -> (UUID) m.get("user_id"))
-                .filter(Objects::nonNull)
-                .collect(Collectors.toSet());
-
-        // 2. 锟絬ser 搴撴壒閲忔煡璇㈢敤鎴蜂俊锟?
-        Map<UUID, SysUser> userMap = Collections.emptyMap();
-        if (!userIds.isEmpty()) {
-            List<SysUser> users = userMapper.selectBasicInfoByIds(new ArrayList<>(userIds));
-            userMap = users.stream()
-                    .collect(Collectors.toMap(SysUser::getId, u -> u, (a, b) -> a));
+        Set<UUID> userIds = new LinkedHashSet<>();
+        for (Map<String, Object> role : roles) {
+            if (role != null) {
+                UUID userId = QuerySupport.toUuid(role.get("user_id"));
+                if (userId != null) {
+                    userIds.add(userId);
+                }
+            }
         }
 
-        // 3. 缁勮缁撴灉
-        Map<UUID, SysUser> finalUserMap = userMap;
-        return roles.stream()
-                .map(m -> {
-                    Map<String, Object> result = new HashMap<>(m);
-                    UUID userId = (UUID) m.get("user_id");
-                    SysUser user = finalUserMap.get(userId);
-                    if (user != null) {
-                        result.put("username", user.getUsername());
-                        if (includeEmail) {
-                            result.put("email", user.getEmail());
-                        }
-                    }
-                    return result;
-                })
-                .collect(Collectors.toList());
+        Map<UUID, SysUser> userMap = loadUsers(userIds);
+        List<Map<String, Object>> result = new ArrayList<>(roles.size());
+        for (Map<String, Object> role : roles) {
+            Map<String, Object> enriched = role != null ? new HashMap<>(role) : new HashMap<>();
+            SysUser user = userMap.get(QuerySupport.toUuid(role == null ? null : role.get("user_id")));
+            if (user != null) {
+                enriched.put("username", user.getUsername());
+                if (includeEmail) {
+                    enriched.put("email", user.getEmail());
+                }
+            }
+            result.add(enriched);
+        }
+        return result;
     }
+
+    private Map<UUID, SysUser> loadUsers(Set<UUID> userIds) {
+        if (userIds.isEmpty()) {
+            return Collections.emptyMap();
+        }
+        List<SysUser> users = userMapper.selectBasicInfoByIds(new ArrayList<>(userIds));
+        if (users == null || users.isEmpty()) {
+            return Collections.emptyMap();
+        }
+        Map<UUID, SysUser> result = new HashMap<>();
+        for (SysUser user : users) {
+            if (user != null && user.getId() != null) {
+                result.putIfAbsent(user.getId(), user);
+            }
+        }
+        return result;
+    }
+
+    private static void addIfPresent(Set<UUID> target, List<UUID> ids) {
+        if (ids != null) {
+            for (UUID id : ids) {
+                if (id != null) {
+                    target.add(id);
+                }
+            }
+        }
+    }
+
 }

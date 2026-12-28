@@ -243,6 +243,47 @@ class RoleCrossDatabaseQueryServiceTest {
         verify(userMapper).selectBasicInfoByIds(userIds);
     }
 
+    @Test
+    void findFirstUserIdByRoleCode_TrimsRoleCodeBeforeQuery() {
+        when(roleMapper.findIdByRoleCode(testRoleCode)).thenReturn(null);
+
+        assertNull(service.findFirstUserIdByRoleCode("  " + testRoleCode + "  "));
+        verify(roleMapper).findIdByRoleCode(testRoleCode);
+    }
+
+    @Test
+    void findFirstUserIdByRoleCode_MapperReturnsNull_ReturnsNull() {
+        List<UUID> userIds = Collections.singletonList(testUserId);
+        when(roleMapper.findIdByRoleCode(testRoleCode)).thenReturn(testRoleId);
+        when(userRoleMapper.findUserIdsByRoleId(testRoleId)).thenReturn(userIds);
+        when(userMapper.selectBasicInfoByIds(userIds)).thenReturn(null);
+
+        assertNull(service.findFirstUserIdByRoleCode(testRoleCode));
+    }
+
+    @Test
+    void findFirstUserIdByRoleCode_UserWithNullCreateTime_DoesNotThrow() {
+        UUID userId2 = UUID.randomUUID();
+        List<UUID> userIds = Arrays.asList(testUserId, userId2, null, testUserId);
+        List<UUID> expectedQueryIds = List.of(testUserId, userId2);
+
+        SysUser userWithoutTime = new SysUser();
+        userWithoutTime.setId(testUserId);
+        userWithoutTime.setStatus(1);
+        SysUser userWithTime = new SysUser();
+        userWithTime.setId(userId2);
+        userWithTime.setStatus(1);
+        userWithTime.setCreateTime(LocalDateTime.now());
+
+        when(roleMapper.findIdByRoleCode(testRoleCode)).thenReturn(testRoleId);
+        when(userRoleMapper.findUserIdsByRoleId(testRoleId)).thenReturn(userIds);
+        when(userMapper.selectBasicInfoByIds(expectedQueryIds))
+                .thenReturn(Arrays.asList(userWithoutTime, userWithTime));
+
+        assertEquals(userId2, service.findFirstUserIdByRoleCode(testRoleCode));
+        verify(userMapper).selectBasicInfoByIds(expectedQueryIds);
+    }
+
     // ========================================
     // 角色-部门关系查询测试
     // ========================================
@@ -335,6 +376,26 @@ class RoleCrossDatabaseQueryServiceTest {
         // Assert
         assertNotNull(result);
         assertTrue(result.isEmpty());
+    }
+
+    @Test
+    void findAccessibleDeptIds_DeduplicatesAndIgnoresNullDeptIds() {
+        UUID childDeptId = UUID.randomUUID();
+        List<UUID> directDepts = Arrays.asList(testDeptId, null, testDeptId, childDeptId);
+        List<UUID> deptsWithChildren = Arrays.asList(testDeptId, null, testDeptId);
+        List<UUID> expectedRecursiveIds = List.of(testDeptId);
+        List<UUID> allChildDepts = Arrays.asList(testDeptId, childDeptId, null);
+
+        when(roleDeptMapper.findDeptIdsWithoutChildren(testRoleId)).thenReturn(directDepts);
+        when(roleDeptMapper.findDeptIdsWithChildren(testRoleId)).thenReturn(deptsWithChildren);
+        when(deptMapper.selectDeptsAndChildren(expectedRecursiveIds)).thenReturn(allChildDepts);
+
+        List<UUID> result = service.findAccessibleDeptIds(testRoleId);
+
+        assertEquals(2, result.size());
+        assertEquals(testDeptId, result.get(0)); // 直接部门在前，保持顺序
+        assertTrue(result.contains(childDeptId));
+        verify(deptMapper).selectDeptsAndChildren(expectedRecursiveIds);
     }
 
     // ========================================
@@ -526,5 +587,64 @@ class RoleCrossDatabaseQueryServiceTest {
         assertEquals(2, result.size());
         assertEquals("user1", result.get(0).get("username"));
         assertEquals("user2", result.get(1).get("username"));
+    }
+
+    @Test
+    void findExpiringRolesWithUserInfo_MapperReturnsNull_ReturnsEmptyList() {
+        when(userRoleMapper.findExpiringRolesForNotification(7)).thenReturn(null);
+
+        assertTrue(service.findExpiringRolesWithUserInfo(7).isEmpty());
+        verify(userMapper, never()).selectBasicInfoByIds(anyList());
+    }
+
+    @Test
+    void findExpiredRolesWithUserInfo_MapperReturnsNull_ReturnsEmptyList() {
+        when(userRoleMapper.findExpiredRolesForCleanup()).thenReturn(null);
+
+        assertTrue(service.findExpiredRolesWithUserInfo().isEmpty());
+        verify(userMapper, never()).selectBasicInfoByIds(anyList());
+    }
+
+    @Test
+    void findExpiredRolesWithUserInfo_StringUserIdAndNullRow_HandledSafely() {
+        Map<String, Object> role = new HashMap<>();
+        role.put("user_id", testUserId.toString());
+        role.put("role_name", "Admin");
+        Map<String, Object> invalidRole = new HashMap<>();
+        invalidRole.put("user_id", "not-a-uuid");
+        List<Map<String, Object>> expiredRoles = Arrays.asList(role, invalidRole, null);
+
+        SysUser user = new SysUser();
+        user.setId(testUserId);
+        user.setUsername("testuser");
+
+        when(userRoleMapper.findExpiredRolesForCleanup()).thenReturn(expiredRoles);
+        when(userMapper.selectBasicInfoByIds(List.of(testUserId))).thenReturn(List.of(user));
+
+        List<Map<String, Object>> result = service.findExpiredRolesWithUserInfo();
+
+        assertEquals(3, result.size());
+        assertEquals("testuser", result.get(0).get("username"));
+        assertNull(result.get(0).get("email"));
+        assertNull(result.get(1).get("username"));
+        assertTrue(result.get(2).isEmpty());
+        verify(userMapper).selectBasicInfoByIds(List.of(testUserId));
+    }
+
+    @Test
+    void findExpiringRolesWithUserInfo_UserMapperReturnsNull_ReturnsCopiedRows() {
+        Map<String, Object> role = new HashMap<>();
+        role.put("user_id", testUserId);
+        role.put("role_name", "Admin");
+        when(userRoleMapper.findExpiringRolesForNotification(7))
+                .thenReturn(Collections.singletonList(role));
+        when(userMapper.selectBasicInfoByIds(List.of(testUserId))).thenReturn(null);
+
+        List<Map<String, Object>> result = service.findExpiringRolesWithUserInfo(7);
+
+        assertEquals(1, result.size());
+        assertEquals("Admin", result.get(0).get("role_name"));
+        assertNull(result.get(0).get("username"));
+        assertNotSame(role, result.get(0));
     }
 }
