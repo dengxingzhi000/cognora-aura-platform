@@ -21,7 +21,7 @@ import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.*;
 
 /**
- * DeptCrossDatabaseQueryService 鍗曞厓娴嬭瘯
+ * DeptCrossDatabaseQueryService 单元测试。
  *
  * @author Deng
  * @since 2025-01-16
@@ -71,7 +71,7 @@ class DeptCrossDatabaseQueryServiceTest {
     }
 
     // ========================================
-    // 閮ㄩ棬鏍戞煡璇㈡祴锟?
+    // 部门列表查询测试
     // ========================================
 
     @Test
@@ -198,8 +198,31 @@ class DeptCrossDatabaseQueryServiceTest {
         assertEquals("Leader 2", result.get(1).getLeaderName());
     }
 
+    @Test
+    void selectDeptTree_LeaderQueryReturnsNull_ReturnsDeptsWithoutLeaderNames() {
+        when(deptMapper.selectDeptList()).thenReturn(Collections.singletonList(testDept));
+        when(userMapper.selectBasicInfoByIds(anyList())).thenReturn(null);
+
+        List<DeptDTO> result = service.selectDeptTree();
+
+        assertEquals(1, result.size());
+        assertNull(result.get(0).getLeaderName());
+    }
+
+    @Test
+    void selectDeptTree_LeaderWithNullRealName_ReturnsDeptsWithoutLeaderNames() {
+        testLeader.setRealName(null);
+        when(deptMapper.selectDeptList()).thenReturn(Collections.singletonList(testDept));
+        when(userMapper.selectBasicInfoByIds(anyList())).thenReturn(Collections.singletonList(testLeader));
+
+        List<DeptDTO> result = service.selectDeptTree();
+
+        assertEquals(1, result.size());
+        assertNull(result.get(0).getLeaderName());
+    }
+
     // ========================================
-    // 閮ㄩ棬鍩烘湰淇℃伅鏌ヨ娴嬭瘯
+    // 部门基本信息查询测试
     // ========================================
 
     @Test
@@ -240,7 +263,7 @@ class DeptCrossDatabaseQueryServiceTest {
     }
 
     // ========================================
-    // 閮ㄩ棬灞傜骇鍏崇郴鏌ヨ娴嬭瘯
+    // 部门层级关系与数据权限查询测试
     // ========================================
 
     @Test
@@ -291,9 +314,20 @@ class DeptCrossDatabaseQueryServiceTest {
     }
 
     @Test
+    void findUserDeptAndChildren_MapperReturnsNull_ReturnsEmptyList() {
+        when(userMapper.getUserDeptId(testUserId)).thenReturn(testDeptId);
+        when(deptMapper.selectDeptAndChildren(testDeptId)).thenReturn(null);
+
+        List<UUID> result = service.findUserDeptAndChildren(testUserId);
+
+        assertNotNull(result);
+        assertTrue(result.isEmpty());
+    }
+
+    @Test
     void hasAccessToDept_WithDataScopeAll_ReturnsTrue() {
         // Arrange
-        when(userRoleMapper.getUserDataScope(testUserId)).thenReturn(1); // 鍏ㄩ儴鏁版嵁
+        when(userRoleMapper.getUserDataScope(testUserId)).thenReturn(1); // 全部数据
 
         // Act
         boolean result = service.hasAccessToDept(testUserId, testDeptId);
@@ -307,7 +341,7 @@ class DeptCrossDatabaseQueryServiceTest {
     @Test
     void hasAccessToDept_WithDataScopeSameDept_AndSameDept_ReturnsTrue() {
         // Arrange
-        when(userRoleMapper.getUserDataScope(testUserId)).thenReturn(3); // 鏈儴锟?
+        when(userRoleMapper.getUserDataScope(testUserId)).thenReturn(3); // 本部门
         when(userMapper.getUserDeptId(testUserId)).thenReturn(testDeptId);
 
         // Act
@@ -323,7 +357,7 @@ class DeptCrossDatabaseQueryServiceTest {
     void hasAccessToDept_WithDataScopeSameDept_AndDifferentDept_ReturnsFalse() {
         // Arrange
         UUID otherDeptId = UUID.randomUUID();
-        when(userRoleMapper.getUserDataScope(testUserId)).thenReturn(3); // 鏈儴锟?
+        when(userRoleMapper.getUserDataScope(testUserId)).thenReturn(3); // 本部门
         when(userMapper.getUserDeptId(testUserId)).thenReturn(testDeptId);
 
         // Act
@@ -340,7 +374,7 @@ class DeptCrossDatabaseQueryServiceTest {
         UUID childDeptId = UUID.randomUUID();
         List<UUID> accessibleDepts = Arrays.asList(testDeptId, childDeptId);
 
-        when(userRoleMapper.getUserDataScope(testUserId)).thenReturn(4); // 鏈儴闂ㄥ強瀛愰儴锟?
+        when(userRoleMapper.getUserDataScope(testUserId)).thenReturn(4); // 本部门及子部门
         when(userMapper.getUserDeptId(testUserId)).thenReturn(testDeptId);
         when(deptMapper.selectDeptAndChildren(testDeptId)).thenReturn(accessibleDepts);
 
@@ -358,7 +392,7 @@ class DeptCrossDatabaseQueryServiceTest {
         UUID otherDeptId = UUID.randomUUID();
         List<UUID> accessibleDepts = Collections.singletonList(testDeptId);
 
-        when(userRoleMapper.getUserDataScope(testUserId)).thenReturn(4); // 鏈儴闂ㄥ強瀛愰儴锟?
+        when(userRoleMapper.getUserDataScope(testUserId)).thenReturn(4); // 本部门及子部门
         when(userMapper.getUserDeptId(testUserId)).thenReturn(testDeptId);
         when(deptMapper.selectDeptAndChildren(testDeptId)).thenReturn(accessibleDepts);
 
@@ -373,7 +407,7 @@ class DeptCrossDatabaseQueryServiceTest {
     @Test
     void hasAccessToDept_WithDataScopeSelfOnly_ReturnsFalse() {
         // Arrange
-        when(userRoleMapper.getUserDataScope(testUserId)).thenReturn(5); // 浠呮湰锟?
+        when(userRoleMapper.getUserDataScope(testUserId)).thenReturn(5); // 仅本人
 
         // Act
         boolean result = service.hasAccessToDept(testUserId, testDeptId);
@@ -381,6 +415,24 @@ class DeptCrossDatabaseQueryServiceTest {
         // Assert
         assertFalse(result);
         verify(userRoleMapper).getUserDataScope(testUserId);
+        verify(userMapper, never()).getUserDeptId(any());
+    }
+
+    @Test
+    void hasAccessToDept_WithDataScopeCustom_ReturnsFalse() {
+        when(userRoleMapper.getUserDataScope(testUserId)).thenReturn(2); // 自定义数据权限
+
+        assertFalse(service.hasAccessToDept(testUserId, testDeptId));
+        verify(userMapper, never()).getUserDeptId(any());
+    }
+
+    @Test
+    void hasAccessToDept_WithDataScopeDeptAndChildren_MapperReturnsNull_ReturnsFalse() {
+        when(userRoleMapper.getUserDataScope(testUserId)).thenReturn(4);
+        when(userMapper.getUserDeptId(testUserId)).thenReturn(testDeptId);
+        when(deptMapper.selectDeptAndChildren(testDeptId)).thenReturn(null);
+
+        assertFalse(service.hasAccessToDept(testUserId, testDeptId));
     }
 
     @Test
@@ -431,7 +483,7 @@ class DeptCrossDatabaseQueryServiceTest {
     }
 
     // ========================================
-    // 閮ㄩ棬鐢ㄦ埛缁熻娴嬭瘯
+    // 部门用户统计测试
     // ========================================
 
     @Test
@@ -561,5 +613,59 @@ class DeptCrossDatabaseQueryServiceTest {
         // Assert
         assertNotNull(result);
         assertEquals(100, result.get(testDeptId));
+    }
+
+    @Test
+    void countUsersByDeptIds_WithNullRow_ReturnsZero() {
+        List<UUID> deptIds = Collections.singletonList(testDeptId);
+        Map<UUID, Map<String, Object>> mapperResult = new HashMap<>();
+        mapperResult.put(testDeptId, null);
+        when(userMapper.countUsersByDeptIds(deptIds)).thenReturn(mapperResult);
+
+        Map<UUID, Integer> result = service.countUsersByDeptIds(deptIds);
+
+        assertEquals(1, result.size());
+        assertEquals(0, result.get(testDeptId));
+    }
+
+    @Test
+    void countUsersByDeptIds_WithNonNumericCount_ReturnsZero() {
+        List<UUID> deptIds = Collections.singletonList(testDeptId);
+        Map<UUID, Map<String, Object>> mapperResult = new HashMap<>();
+        mapperResult.put(testDeptId, Map.of("user_count", "invalid"));
+        when(userMapper.countUsersByDeptIds(deptIds)).thenReturn(mapperResult);
+
+        Map<UUID, Integer> result = service.countUsersByDeptIds(deptIds);
+
+        assertEquals(1, result.size());
+        assertEquals(0, result.get(testDeptId));
+    }
+
+    @Test
+    void countUsersByDeptIds_DeduplicatesAndIgnoresNullDeptIds() {
+        UUID deptId2 = UUID.randomUUID();
+        List<UUID> input = Arrays.asList(testDeptId, null, testDeptId, deptId2);
+        List<UUID> expectedQueryIds = List.of(testDeptId, deptId2);
+        Map<UUID, Map<String, Object>> mapperResult = new HashMap<>();
+        mapperResult.put(testDeptId, Map.of("user_count", 5));
+        mapperResult.put(deptId2, Map.of("user_count", 3));
+        when(userMapper.countUsersByDeptIds(expectedQueryIds)).thenReturn(mapperResult);
+
+        Map<UUID, Integer> result = service.countUsersByDeptIds(input);
+
+        assertEquals(2, result.size());
+        assertEquals(5, result.get(testDeptId));
+        assertEquals(3, result.get(deptId2));
+        verify(userMapper).countUsersByDeptIds(expectedQueryIds);
+    }
+
+    @Test
+    void countUsersByDeptIds_WithOnlyNullDeptIds_ReturnsEmptyMap() {
+        List<UUID> input = Collections.singletonList(null);
+
+        Map<UUID, Integer> result = service.countUsersByDeptIds(input);
+
+        assertTrue(result.isEmpty());
+        verify(userMapper, never()).countUsersByDeptIds(anyList());
     }
 }
