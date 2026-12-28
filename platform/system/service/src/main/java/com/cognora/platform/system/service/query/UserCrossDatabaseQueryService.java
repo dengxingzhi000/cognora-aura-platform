@@ -7,40 +7,57 @@ import com.cognora.platform.system.mapper.SysUserMapper;
 import com.cognora.platform.system.mapper.SysUserRoleMapper;
 import io.micrometer.core.annotation.Timed;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
-import java.util.*;
-import java.util.stream.Collectors;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.function.Function;
 
 /**
- * 鐢ㄦ埛璺ㄥ簱鏌ヨ鏈嶅姟
- * <p>
- * 澶勭悊涓庣敤鎴风浉鍏崇殑璺ㄥ簱鏌ヨ鎿嶄綔锛坉b_user 锟絛b_permission 锟絛b_org锟?
+ * 用户跨库查询服务。
+ *
+ * <p>负责用户相关的跨库聚合查询，涉及以下数据源：</p>
+ * <ul>
+ *   <li>{@code db_user}：用户基本信息与部门用户数统计（{@link SysUserMapper}）</li>
+ *   <li>{@code db_permission}：用户角色、权限、数据范围与审批额度（{@link SysUserRoleMapper}）</li>
+ * </ul>
+ *
+ * <p>所有方法均为只读查询，通过 {@link Slave} 路由至从库；入参为空或查询结果缺失时返回空集合、
+ * {@code 0}、{@code false} 或 {@link BigDecimal#ZERO}。带缓存的方法复用统一的缓存键约定，
+ * 键格式与 {@code UserAuthorizationCacheEvictor} 保持一致，不可随意变更。</p>
  *
  * @author Deng
  * @since 2025-01-16
  */
-@Slf4j
 @Service
 @RequiredArgsConstructor
 public class UserCrossDatabaseQueryService {
+
+    private static final String TIMED_METRIC = "cross_db_query";
+    private static final String TIMED_TAG_METHOD = "method";
+    private static final String USER_COUNT_KEY = "user_count";
+
     private final SysUserMapper userMapper;
     private final SysUserRoleMapper userRoleMapper;
 
     /**
-     * 鑾峰彇鐢ㄦ埛鍩烘湰淇℃伅
-     * <p>
-     * 鏇夸唬 SysUserMapper.selectById
-     * 璺ㄥ簱鏌ヨ锛歞b_user
+     * 获取用户基本信息。
      *
-     * @param userId 鐢ㄦ埛 ID
-     * @return 鐢ㄦ埛瀹炰綋
+     * <p>替代 {@code SysUserMapper.selectById}；跨库查询：{@code db_user.sys_user}。</p>
+     *
+     * @param userId 用户 ID
+     * @return 用户实体；参数为空或用户不存在时返回 {@code null}
      */
     @Slave
-    @Timed(value = "cross_db_query", extraTags = {"method", "getUserBasicInfo"})
+    @Timed(value = TIMED_METRIC, extraTags = {TIMED_TAG_METHOD, "getUserBasicInfo"})
     public SysUser getUserBasicInfo(UUID userId) {
         if (userId == null) {
             return null;
@@ -49,47 +66,53 @@ public class UserCrossDatabaseQueryService {
     }
 
     /**
-     * 鎵归噺鑾峰彇鐢ㄦ埛鍩烘湰淇℃伅
-     * <p>
-     * 鏇夸唬 SysUserMapper.selectBasicInfoByIds
-     * 璺ㄥ簱鏌ヨ锛歞b_user
+     * 批量获取用户基本信息。
      *
-     * @param userIds 鐢ㄦ埛 ID 鍒楄〃
-     * @return 鐢ㄦ埛瀹炰綋鍒楄〃
+     * <p>替代 {@code SysUserMapper.selectBasicInfoByIds}，单次查询避免 N+1；
+     * 跨库查询：{@code db_user.sys_user}。</p>
+     *
+     * @param userIds 用户 ID 列表（自动忽略 {@code null} 并去重）
+     * @return 用户实体列表；无有效数据时返回空列表
      */
     @Slave
-    @Timed(value = "cross_db_query", extraTags = {"method", "getUserBasicInfoBatch"})
+    @Timed(value = TIMED_METRIC, extraTags = {TIMED_TAG_METHOD, "getUserBasicInfoBatch"})
     public List<SysUser> getUserBasicInfoBatch(List<UUID> userIds) {
-        if (userIds == null || userIds.isEmpty()) {
+        List<UUID> distinctIds = QuerySupport.normalizeIds(userIds);
+        if (distinctIds.isEmpty()) {
             return Collections.emptyList();
         }
-        return userMapper.selectBasicInfoByIds(userIds);
+        List<SysUser> users = userMapper.selectBasicInfoByIds(distinctIds);
+        return users == null ? Collections.emptyList() : users;
     }
 
     /**
-     * 鎵归噺鑾峰彇鐢ㄦ埛鍩烘湰淇℃伅锛圡ap 褰㈠紡锟?
+     * 批量获取用户基本信息，并以用户 ID 建索引。
      *
-     * @param userIds 鐢ㄦ埛 ID 鍒楄〃
-     * @return 鐢ㄦ埛 ID 锟界敤鎴峰疄浣?鏄犲皠
+     * @param userIds 用户 ID 列表
+     * @return 用户 ID 到用户实体的映射；重复 ID 保留首次出现的用户
      */
     @Slave
     public Map<UUID, SysUser> getUserBasicInfoMap(List<UUID> userIds) {
         List<SysUser> users = getUserBasicInfoBatch(userIds);
-        return users.stream()
-                .collect(Collectors.toMap(SysUser::getId, u -> u, (a, b) -> a));
+        Map<UUID, SysUser> result = new HashMap<>();
+        for (SysUser user : users) {
+            if (user != null && user.getId() != null) {
+                result.putIfAbsent(user.getId(), user);
+            }
+        }
+        return result;
     }
 
     /**
-     * 鏌ヨ鐢ㄦ埛瑙掕壊锛堝甫瑙掕壊鍚嶇О锟?
-     * <p>
-     * 鏇夸唬 SysUserRoleMapper.findUserRolesWithNames
-     * 璺ㄥ簱鏌ヨ锛歞b_permission
+     * 查询用户角色（含角色名称）。
      *
-     * @param userId 鐢ㄦ埛 ID
-     * @return 瑙掕壊鍒楄〃锛堝寘锟絠d, name 瀛楁锟?
+     * <p>替代 {@code SysUserRoleMapper.findUserRolesWithNames}；跨库查询：{@code db_permission}。</p>
+     *
+     * @param userId 用户 ID
+     * @return 角色列表（包含 {@code id}、{@code code}、{@code name} 字段）
      */
     @Slave
-    @Timed(value = "cross_db_query", extraTags = {"method", "findUserRolesWithNames"})
+    @Timed(value = TIMED_METRIC, extraTags = {TIMED_TAG_METHOD, "findUserRolesWithNames"})
     // 不能与 getUserRoles 共用 "userRoles" 缓存：后者缓存的是 Set<String>，
     // 同一 key 命中后转换成 List<Map> 会抛 ClassCastException。
     @Cacheable(value = "userRolesWithNames", key = "#userId", unless = "#result.isEmpty()")
@@ -97,52 +120,75 @@ public class UserCrossDatabaseQueryService {
         if (userId == null) {
             return Collections.emptyList();
         }
-        return userRoleMapper.findUserRolesWithNames(userId);
+        List<Map<String, Object>> roles = userRoleMapper.findUserRolesWithNames(userId);
+        return roles == null ? Collections.emptyList() : Collections.unmodifiableList(new ArrayList<>(roles));
     }
 
     /**
-     * 批量查询用户角色（id / code / name），用户列表一次查询即可，避免 N+1。
+     * 批量查询用户角色（含角色 ID、编码、名称）。
+     *
+     * <p>用户列表一次查询即可，避免逐用户查询角色造成的 N+1 问题；
+     * 跨库查询：{@code db_permission}。</p>
+     *
+     * @param userIds 用户 ID 列表（自动忽略 {@code null} 并去重）
+     * @return 用户 ID 到角色行列表的映射；无角色数据时返回空 Map
      */
     @Slave
-    @Timed(value = "cross_db_query", extraTags = {"method", "findUserRolesWithNamesByUserIds"})
+    @Timed(value = TIMED_METRIC, extraTags = {TIMED_TAG_METHOD, "findUserRolesWithNamesByUserIds"})
     public Map<UUID, List<Map<String, Object>>> findUserRolesWithNamesByUserIds(List<UUID> userIds) {
-        if (userIds == null || userIds.isEmpty()) {
+        List<UUID> distinctIds = QuerySupport.normalizeIds(userIds);
+        if (distinctIds.isEmpty()) {
             return Collections.emptyMap();
         }
-        List<Map<String, Object>> rows = userRoleMapper.findUserRolesWithNamesByUserIds(userIds);
+
+        List<Map<String, Object>> rows = userRoleMapper.findUserRolesWithNamesByUserIds(distinctIds);
+        if (rows == null || rows.isEmpty()) {
+            return Collections.emptyMap();
+        }
+
         Map<UUID, List<Map<String, Object>>> result = new HashMap<>();
         for (Map<String, Object> row : rows) {
-            Object userId = row.get("user_id");
-            if (userId == null) {
+            if (row == null) {
                 continue;
             }
-            UUID id = userId instanceof UUID uuid ? uuid : UUID.fromString(userId.toString());
-            result.computeIfAbsent(id, k -> new ArrayList<>()).add(row);
+            UUID id = QuerySupport.toUuid(row.get("user_id"));
+            if (id != null) {
+                result.computeIfAbsent(id, key -> new ArrayList<>()).add(row);
+            }
         }
         return result;
     }
 
+    /**
+     * 查询用户的有效角色编码集合。
+     *
+     * <p>替代 {@code SysUserRoleMapper.findRoleCodesByUserId}；跨库查询：{@code db_permission}。</p>
+     *
+     * @param userId 用户 ID
+     * @return 角色编码集合；无数据时返回空集合
+     */
     @Slave
-    @Timed(value = "cross_db_query", extraTags = {"method", "findRoleCodesByUserId"})
+    @Timed(value = TIMED_METRIC, extraTags = {TIMED_TAG_METHOD, "findRoleCodesByUserId"})
     @Cacheable(value = "userRoleCodes", key = "#userId", unless = "#result.isEmpty()")
     public Set<String> findRoleCodesByUserId(UUID userId) {
         if (userId == null) {
             return Collections.emptySet();
         }
-        return userRoleMapper.findRoleCodesByUserId(userId);
+        Set<String> roleCodes = userRoleMapper.findRoleCodesByUserId(userId);
+        return roleCodes == null ? Collections.emptySet() : Collections.unmodifiableSet(new HashSet<>(roleCodes));
     }
 
     /**
-     * 鑾峰彇鐢ㄦ埛鐨勬渶澶ц鑹茬瓑锟?
-     * <p>
-     * 鐢ㄤ簬瑙掕壊鎺堟潈鏃剁殑鏉冮檺妫€鏌ワ紙鍙兘鍒嗛厤涓嶉珮浜庤嚜宸辩殑瑙掕壊锟?
-     * 璺ㄥ簱鏌ヨ锛歞b_permission
+     * 获取用户最大角色等级。
      *
-     * @param userId 鐢ㄦ埛 ID
-     * @return 鏈€澶ц鑹茬瓑绾э紙role_level 鏈€灏忓€硷紝鍥犱负绛夌骇瓒婂皬鏉冮檺瓒婇珮锛夛紝濡傛灉鐢ㄦ埛娌℃湁瑙掕壊鍒欒繑锟絥ull
+     * <p>用于角色授权时的权限检查（只能分配不高于自己的角色）；
+     * 跨库查询：{@code db_permission}。</p>
+     *
+     * @param userId 用户 ID
+     * @return 最大角色等级（{@code role_level} 最小值，值越小权限越高）；用户无角色时返回 {@code null}
      */
     @Slave
-    @Timed(value = "cross_db_query", extraTags = {"method", "getUserMaxRoleLevel"})
+    @Timed(value = TIMED_METRIC, extraTags = {TIMED_TAG_METHOD, "getUserMaxRoleLevel"})
     public Integer getUserMaxRoleLevel(UUID userId) {
         if (userId == null) {
             return null;
@@ -151,13 +197,12 @@ public class UserCrossDatabaseQueryService {
     }
 
     /**
-     * 缁熻鐢ㄦ埛鏈夋晥瑙掕壊锟?
-     * <p>
-     * 鏇夸唬 SysUserRoleMapper.countUserRoles
-     * 璺ㄥ簱鏌ヨ锛歞b_permission
+     * 统计用户有效角色数。
      *
-     * @param userId 鐢ㄦ埛 ID
-     * @return 鏈夋晥瑙掕壊锟?
+     * <p>替代 {@code SysUserRoleMapper.countUserRoles}；跨库查询：{@code db_permission}。</p>
+     *
+     * @param userId 用户 ID
+     * @return 有效角色数；参数为空或结果为 {@code null} 时返回 {@code 0}
      */
     @Slave
     public Integer countUserRoles(UUID userId) {
@@ -165,73 +210,74 @@ public class UserCrossDatabaseQueryService {
     }
 
     /**
-     * 鏌ヨ鐢ㄦ埛鏉冮檺缂栫爜闆嗗悎
-     * <p>
-     * 鏇夸唬 SysUserRoleMapper.findPermissionCodesByUserId
-     * 璺ㄥ簱鏌ヨ锛歞b_permission
+     * 查询用户权限编码集合。
      *
-     * @param userId 鐢ㄦ埛 ID
-     * @return 鏉冮檺缂栫爜闆嗗悎
+     * <p>替代 {@code SysUserRoleMapper.findPermissionCodesByUserId}；跨库查询：{@code db_permission}。</p>
+     *
+     * @param userId 用户 ID
+     * @return 权限编码集合；无数据时返回空集合
      */
     @Slave
-    @Timed(value = "cross_db_query", extraTags = {"method", "findPermissionCodesByUserId"})
+    @Timed(value = TIMED_METRIC, extraTags = {TIMED_TAG_METHOD, "findPermissionCodesByUserId"})
     @Cacheable(value = "userPermissionCodes", key = "#userId", unless = "#result.isEmpty()")
     public Set<String> findPermissionCodesByUserId(UUID userId) {
         if (userId == null) {
             return Collections.emptySet();
         }
-        return userRoleMapper.findPermissionCodesByUserId(userId);
+        Set<String> permissionCodes = userRoleMapper.findPermissionCodesByUserId(userId);
+        return permissionCodes == null ? Collections.emptySet()
+                : Collections.unmodifiableSet(new HashSet<>(permissionCodes));
     }
 
     /**
-     * 鑾峰彇鐢ㄦ埛鏁版嵁鏉冮檺鑼冨洿
-     * <p>
-     * 鏇夸唬 SysUserRoleMapper.getUserDataScope
-     * 璺ㄥ簱鏌ヨ锛歞b_permission
+     * 获取用户数据权限范围（数值码）。
      *
-     * @param userId 鐢ㄦ埛 ID
-     * @return 鏁版嵁鏉冮檺鑼冨洿锟?鍏ㄩ儴, 2-鑷畾锟?3-鏈儴锟?4-鏈儴闂ㄥ強瀛愰儴锟?5-浠呮湰浜猴級
+     * <p>替代 {@code SysUserRoleMapper.getUserDataScope}；跨库查询：{@code db_permission}。
+     * 取用户所有角色中权限范围最大的（最小数值码），缺失时按最严格的
+     * {@link DataScopeConstants#SCOPE_DEFAULT}（仅本人）处理。</p>
+     *
+     * @param userId 用户 ID
+     * @return 数据权限数值码（1-全部、2-自定义、3-本部门、4-本部门及子部门、5-仅本人）
      */
     @Slave
-    @Timed(value = "cross_db_query", extraTags = {"method", "getUserDataScope"})
+    @Timed(value = TIMED_METRIC, extraTags = {TIMED_TAG_METHOD, "getUserDataScope"})
     // 数值码值（1-5）与 PermissionQueryServiceImpl 的 String 枚举共用 "userDataScope" 缓存区。
     // 这里刻意使用 "scope:<userId>" 而非裸 userId：后者由 String 枚举占用，同键不同型会触发
     // ClassCastException。该键由本方法唯一负责写入。
     @Cacheable(value = "userDataScope", key = "'scope:' + #userId")
     public Integer getUserDataScope(UUID userId) {
         if (userId == null) {
-            return DataScopeConstants.SCOPE_DEFAULT; // 榛樿浠呮湰锟?
+            return DataScopeConstants.SCOPE_DEFAULT;
         }
         Integer dataScope = userRoleMapper.getUserDataScope(userId);
         return dataScope != null ? dataScope : DataScopeConstants.SCOPE_DEFAULT;
     }
 
     /**
-     * 鑾峰彇鐢ㄦ埛鏈€澶у鎵归噾锟?
-     * <p>
-     * 鏇夸唬 SysUserRoleMapper.getMaxApprovalAmount
-     * 璺ㄥ簱鏌ヨ锛歞b_permission
+     * 获取用户最大审批额度。
      *
-     * @param userId 鐢ㄦ埛 ID
-     * @return 鏈€澶у鎵归噾锟?
+     * <p>替代 {@code SysUserRoleMapper.getMaxApprovalAmount}；跨库查询：{@code db_permission}。</p>
+     *
+     * @param userId 用户 ID
+     * @return 最大审批额度；参数为空或用户无有效角色时返回 {@link BigDecimal#ZERO}
      */
     @Slave
     public BigDecimal getMaxApprovalAmount(UUID userId) {
         if (userId == null) {
             return BigDecimal.ZERO;
         }
-        return userRoleMapper.getMaxApprovalAmount(userId);
+        BigDecimal amount = userRoleMapper.getMaxApprovalAmount(userId);
+        return amount != null ? amount : BigDecimal.ZERO;
     }
 
     /**
-     * 妫€鏌ョ敤鎴锋槸鍚︽嫢鏈夋寚瀹氱殑涓存椂瑙掕壊
-     * <p>
-     * 鏇夸唬 SysUserRoleMapper.hasTemporaryRole
-     * 璺ㄥ簱鏌ヨ锛歞b_permission
+     * 检查用户是否拥有指定的临时角色。
      *
-     * @param userId 鐢ㄦ埛 ID
-     * @param roleId 瑙掕壊 ID
-     * @return 鏄惁鎷ユ湁璇ヤ复鏃惰锟?
+     * <p>替代 {@code SysUserRoleMapper.hasTemporaryRole}；跨库查询：{@code db_permission}。</p>
+     *
+     * @param userId 用户 ID
+     * @param roleId 角色 ID
+     * @return 是否拥有该临时角色
      */
     @Slave
     public boolean hasTemporaryRole(UUID userId, UUID roleId) {
@@ -242,13 +288,12 @@ public class UserCrossDatabaseQueryService {
     }
 
     /**
-     * 鏌ヨ鐢ㄦ埛鐨勪复鏃惰鑹插垪锟?
-     * <p>
-     * 鏇夸唬 SysUserRoleMapper.findTemporaryRolesByUserId
-     * 璺ㄥ簱鏌ヨ锛歞b_permission
+     * 查询用户的临时角色列表。
      *
-     * @param userId 鐢ㄦ埛 ID
-     * @return 涓存椂瑙掕壊鍒楄〃
+     * <p>替代 {@code SysUserRoleMapper.findTemporaryRolesByUserId}；跨库查询：{@code db_permission}。</p>
+     *
+     * @param userId 用户 ID
+     * @return 临时角色列表；无数据时返回空列表
      */
     @Slave
     @Cacheable(value = "userTemporaryRoles", key = "#userId", unless = "#result.isEmpty()")
@@ -256,17 +301,17 @@ public class UserCrossDatabaseQueryService {
         if (userId == null) {
             return Collections.emptyList();
         }
-        return userRoleMapper.findTemporaryRolesByUserId(userId);
+        List<Map<String, Object>> roles = userRoleMapper.findTemporaryRolesByUserId(userId);
+        return roles == null ? Collections.emptyList() : Collections.unmodifiableList(new ArrayList<>(roles));
     }
 
     /**
-     * 缁熻鐢ㄦ埛涓存椂瑙掕壊锟?
-     * <p>
-     * 鏇夸唬 SysUserRoleMapper.countTemporaryRoles
-     * 璺ㄥ簱鏌ヨ锛歞b_permission
+     * 统计用户临时角色数。
      *
-     * @param userId 鐢ㄦ埛 ID
-     * @return 涓存椂瑙掕壊锟?
+     * <p>替代 {@code SysUserRoleMapper.countTemporaryRoles}；跨库查询：{@code db_permission}。</p>
+     *
+     * @param userId 用户 ID
+     * @return 临时角色数；参数为空或结果为 {@code null} 时返回 {@code 0}
      */
     @Slave
     public Integer countTemporaryRoles(UUID userId) {
@@ -274,25 +319,29 @@ public class UserCrossDatabaseQueryService {
     }
 
     /**
-     * 缁熻鐢ㄦ埛鍗冲皢杩囨湡鐨勮鑹叉暟
-     * <p>
-     * 鏇夸唬 SysUserRoleMapper.countExpiringRoles
-     * 璺ㄥ簱鏌ヨ锛歞b_permission
+     * 统计用户即将过期的角色数。
      *
-     * @param userId 鐢ㄦ埛 ID
-     * @param days   澶╂暟
-     * @return 鍗冲皢杩囨湡鐨勮鑹叉暟
+     * <p>替代 {@code SysUserRoleMapper.countExpiringRoles}；跨库查询：{@code db_permission}。</p>
+     *
+     * @param userId 用户 ID
+     * @param days   提前统计的天数
+     * @return 即将过期的角色数；参数无效或结果为 {@code null} 时返回 {@code 0}
      */
     @Slave
     public Integer countExpiringRoles(UUID userId, Integer days) {
+        if (days == null || days < 0) {
+            return 0;
+        }
         return getCountOrDefault(userId, uid -> userRoleMapper.countExpiringRoles(uid, days));
     }
 
     /**
-     * 缁熻鎸囧畾閮ㄩ棬鐨勭敤鎴锋暟
+     * 统计指定部门的用户数。
      *
-     * @param deptId 閮ㄩ棬 ID
-     * @return 鐢ㄦ埛鏁?
+     * <p>跨库查询：{@code db_user.sys_user}。</p>
+     *
+     * @param deptId 部门 ID
+     * @return 用户数；参数为空时返回 {@code 0}
      */
     @Slave
     public int countUsersByDeptId(UUID deptId) {
@@ -303,38 +352,38 @@ public class UserCrossDatabaseQueryService {
     }
 
     /**
-     * 鎵归噺缁熻鎸囧畾閮ㄩ棬鐨勭敤鎴锋暟
+     * 批量统计指定部门的用户数。
      *
-     * @param deptIds 閮ㄩ棬 ID 鍒楄〃
-     * @return 閮ㄩ棬 ID -> 鐢ㄦ埛鏁?鏄犲皠
+     * <p>单次 SQL 聚合避免 N+1 查询；跨库查询：{@code db_user.sys_user}。</p>
+     *
+     * @param deptIds 部门 ID 列表（自动忽略 {@code null} 并去重）
+     * @return 部门 ID 到用户数的映射；无有效数据时返回空 Map，未命中部门不计入结果
      */
     @Slave
     public Map<UUID, Integer> countUsersByDeptIds(List<UUID> deptIds) {
-        if (deptIds == null || deptIds.isEmpty()) {
+        List<UUID> distinctIds = QuerySupport.normalizeIds(deptIds);
+        if (distinctIds.isEmpty()) {
             return Collections.emptyMap();
         }
-        Map<UUID, Map<String, Object>> raw = userMapper.countUsersByDeptIds(deptIds);
-        if (raw == null) {
+
+        Map<UUID, Map<String, Object>> raw = userMapper.countUsersByDeptIds(distinctIds);
+        if (raw == null || raw.isEmpty()) {
             return Collections.emptyMap();
         }
+
         Map<UUID, Integer> result = new HashMap<>();
-        for (Map.Entry<UUID, Map<String, Object>> entry : raw.entrySet()) {
-            Object count = entry.getValue().get("user_count");
-            result.put(entry.getKey(), count instanceof Number ? ((Number) count).intValue() : 0);
-        }
+        raw.forEach((deptId, row) -> {
+            if (deptId != null) {
+                result.put(deptId, row == null ? 0 : QuerySupport.toInt(row.get(USER_COUNT_KEY)));
+            }
+        });
         return result;
     }
 
-    // ==================== 绉佹湁杈呭姪鏂规硶 ====================
+    // ==================== 私有辅助方法 ====================
 
-    /**
-     * 閫氱敤鐨勮鏁版煡璇㈡柟娉曪紝澶勭悊null妫€鏌ュ拰榛樿锟?
-     *
-     * @param userId 鐢ㄦ埛ID
-     * @param countFunction 璁℃暟鍑芥暟
-     * @return 璁℃暟缁撴灉锛宯ull鏃惰繑锟?
-     */
-    private Integer getCountOrDefault(UUID userId, java.util.function.Function<UUID, Integer> countFunction) {
+    /** 通用计数查询，统一处理空入参和 {@code null} 返回值。 */
+    private Integer getCountOrDefault(UUID userId, Function<UUID, Integer> countFunction) {
         if (userId == null) {
             return 0;
         }

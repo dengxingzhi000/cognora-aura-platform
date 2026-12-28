@@ -24,7 +24,7 @@ import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.*;
 
 /**
- * UserCrossDatabaseQueryService 鍗曞厓娴嬭瘯
+ * UserCrossDatabaseQueryService 单元测试。
  *
  * @author Deng
  * @since 2025-01-16
@@ -62,7 +62,7 @@ class UserCrossDatabaseQueryServiceTest {
     }
 
     // ========================================
-    // 鐢ㄦ埛鍩烘湰淇℃伅鏌ヨ娴嬭瘯
+    // 用户基本信息查询测试
     // ========================================
 
     @Test
@@ -176,10 +176,14 @@ class UserCrossDatabaseQueryServiceTest {
 
     @Test
     void getUserBasicInfoMap_WithDuplicateIds_KeepsFirstUser() {
-        // Arrange
+        // Arrange：入参去重后只查询一次，返回的多条同 ID 记录保留第一条
         List<UUID> userIds = Arrays.asList(testUserId, testUserId);
-        List<SysUser> users = Arrays.asList(testUser, testUser);
-        when(userMapper.selectBasicInfoByIds(userIds)).thenReturn(users);
+        List<UUID> expectedQueryIds = Collections.singletonList(testUserId);
+        SysUser duplicateUser = new SysUser();
+        duplicateUser.setId(testUserId);
+        duplicateUser.setUsername("duplicate");
+        when(userMapper.selectBasicInfoByIds(expectedQueryIds))
+                .thenReturn(Arrays.asList(testUser, duplicateUser));
 
         // Act
         Map<UUID, SysUser> result = service.getUserBasicInfoMap(userIds);
@@ -187,11 +191,43 @@ class UserCrossDatabaseQueryServiceTest {
         // Assert
         assertNotNull(result);
         assertEquals(1, result.size());
-        assertTrue(result.containsKey(testUserId));
+        assertEquals("testuser", result.get(testUserId).getUsername());
+        verify(userMapper).selectBasicInfoByIds(expectedQueryIds);
+    }
+
+    @Test
+    void getUserBasicInfoBatch_MapperReturnsNull_ReturnsEmptyList() {
+        List<UUID> userIds = Collections.singletonList(testUserId);
+        when(userMapper.selectBasicInfoByIds(userIds)).thenReturn(null);
+
+        assertTrue(service.getUserBasicInfoBatch(userIds).isEmpty());
+    }
+
+    @Test
+    void getUserBasicInfoBatch_DeduplicatesAndIgnoresNullIds() {
+        UUID userId2 = UUID.randomUUID();
+        List<UUID> input = Arrays.asList(testUserId, null, testUserId, userId2);
+        List<UUID> expectedQueryIds = List.of(testUserId, userId2);
+        SysUser user2 = new SysUser();
+        user2.setId(userId2);
+        when(userMapper.selectBasicInfoByIds(expectedQueryIds)).thenReturn(List.of(testUser, user2));
+
+        List<SysUser> result = service.getUserBasicInfoBatch(input);
+
+        assertEquals(2, result.size());
+        verify(userMapper).selectBasicInfoByIds(expectedQueryIds);
+    }
+
+    @Test
+    void getUserBasicInfoMap_MapperReturnsNull_ReturnsEmptyMap() {
+        List<UUID> userIds = Collections.singletonList(testUserId);
+        when(userMapper.selectBasicInfoByIds(userIds)).thenReturn(null);
+
+        assertTrue(service.getUserBasicInfoMap(userIds).isEmpty());
     }
 
     // ========================================
-    // 鐢ㄦ埛瑙掕壊鏌ヨ娴嬭瘯
+    // 用户角色查询测试
     // ========================================
 
     @Test
@@ -251,6 +287,52 @@ class UserCrossDatabaseQueryServiceTest {
         assertNotNull(result);
         assertTrue(result.isEmpty());
         verify(userRoleMapper, never()).findRoleCodesByUserId(any());
+    }
+
+    @Test
+    void findUserRolesWithNames_MapperReturnsNull_ReturnsEmptyList() {
+        when(userRoleMapper.findUserRolesWithNames(testUserId)).thenReturn(null);
+
+        assertTrue(service.findUserRolesWithNames(testUserId).isEmpty());
+    }
+
+    @Test
+    void findUserRolesWithNamesByUserIds_GroupsRowsByUserId() {
+        UUID userId2 = UUID.randomUUID();
+        List<UUID> input = Arrays.asList(testUserId, null, testUserId, userId2);
+        List<UUID> expectedQueryIds = List.of(testUserId, userId2);
+        Map<String, Object> row1 = new HashMap<>();
+        row1.put("user_id", testUserId.toString());
+        row1.put("name", "Admin");
+        Map<String, Object> row2 = new HashMap<>();
+        row2.put("user_id", userId2);
+        row2.put("name", "User");
+        Map<String, Object> invalidRow = new HashMap<>();
+        invalidRow.put("user_id", "not-a-uuid");
+        when(userRoleMapper.findUserRolesWithNamesByUserIds(expectedQueryIds))
+                .thenReturn(Arrays.asList(row1, row2, invalidRow, null));
+
+        Map<UUID, List<Map<String, Object>>> result = service.findUserRolesWithNamesByUserIds(input);
+
+        assertEquals(2, result.size());
+        assertEquals("Admin", result.get(testUserId).get(0).get("name"));
+        assertEquals("User", result.get(userId2).get(0).get("name"));
+        verify(userRoleMapper).findUserRolesWithNamesByUserIds(expectedQueryIds);
+    }
+
+    @Test
+    void findUserRolesWithNamesByUserIds_MapperReturnsNull_ReturnsEmptyMap() {
+        List<UUID> userIds = Collections.singletonList(testUserId);
+        when(userRoleMapper.findUserRolesWithNamesByUserIds(userIds)).thenReturn(null);
+
+        assertTrue(service.findUserRolesWithNamesByUserIds(userIds).isEmpty());
+    }
+
+    @Test
+    void findRoleCodesByUserId_MapperReturnsNull_ReturnsEmptySet() {
+        when(userRoleMapper.findRoleCodesByUserId(testUserId)).thenReturn(null);
+
+        assertTrue(service.findRoleCodesByUserId(testUserId).isEmpty());
     }
 
     @Test
@@ -327,7 +409,7 @@ class UserCrossDatabaseQueryServiceTest {
     }
 
     // ========================================
-    // 鐢ㄦ埛鏉冮檺鏌ヨ娴嬭瘯
+    // 用户权限与额度查询测试
     // ========================================
 
     @Test
@@ -359,6 +441,13 @@ class UserCrossDatabaseQueryServiceTest {
     }
 
     @Test
+    void findPermissionCodesByUserId_MapperReturnsNull_ReturnsEmptySet() {
+        when(userRoleMapper.findPermissionCodesByUserId(testUserId)).thenReturn(null);
+
+        assertTrue(service.findPermissionCodesByUserId(testUserId).isEmpty());
+    }
+
+    @Test
     void getUserDataScope_WithValidId_ReturnsDataScope() {
         // Arrange
         when(userRoleMapper.getUserDataScope(testUserId)).thenReturn(3);
@@ -377,7 +466,7 @@ class UserCrossDatabaseQueryServiceTest {
         Integer result = service.getUserDataScope(null);
 
         // Assert
-        assertEquals(5, result); // Default: 浠呮湰锟?
+        assertEquals(5, result); // 默认：仅本人
         verify(userRoleMapper, never()).getUserDataScope(any());
     }
 
@@ -390,7 +479,7 @@ class UserCrossDatabaseQueryServiceTest {
         Integer result = service.getUserDataScope(testUserId);
 
         // Assert
-        assertEquals(5, result); // Default: 浠呮湰锟?
+        assertEquals(5, result); // 默认：仅本人
         verify(userRoleMapper).getUserDataScope(testUserId);
     }
 
@@ -436,8 +525,15 @@ class UserCrossDatabaseQueryServiceTest {
         verify(userRoleMapper, never()).getMaxApprovalAmount(any());
     }
 
+    @Test
+    void getMaxApprovalAmount_MapperReturnsNull_ReturnsZero() {
+        when(userRoleMapper.getMaxApprovalAmount(testUserId)).thenReturn(null);
+
+        assertEquals(BigDecimal.ZERO, service.getMaxApprovalAmount(testUserId));
+    }
+
     // ========================================
-    // 涓存椂瑙掕壊鏌ヨ娴嬭瘯
+    // 临时角色查询测试
     // ========================================
 
     @Test
@@ -503,6 +599,13 @@ class UserCrossDatabaseQueryServiceTest {
         assertNotNull(result);
         assertTrue(result.isEmpty());
         verify(userRoleMapper, never()).findTemporaryRolesByUserId(any());
+    }
+
+    @Test
+    void findTemporaryRolesByUserId_MapperReturnsNull_ReturnsEmptyList() {
+        when(userRoleMapper.findTemporaryRolesByUserId(testUserId)).thenReturn(null);
+
+        assertTrue(service.findTemporaryRolesByUserId(testUserId).isEmpty());
     }
 
     @Test
@@ -578,8 +681,14 @@ class UserCrossDatabaseQueryServiceTest {
         verify(userRoleMapper).countExpiringRoles(testUserId, 7);
     }
 
+    @Test
+    void countExpiringRoles_WithNullDays_ReturnsZero() {
+        assertEquals(0, service.countExpiringRoles(testUserId, null));
+        verify(userRoleMapper, never()).countExpiringRoles(any(), any());
+    }
+
     // ========================================
-    // 閮ㄩ棬鐢ㄦ埛缁熻娴嬭瘯
+    // 部门用户统计测试
     // ========================================
 
     @Test
@@ -689,5 +798,59 @@ class UserCrossDatabaseQueryServiceTest {
         assertNotNull(result);
         assertEquals(1, result.size());
         assertEquals(0, result.get(testDeptId));
+    }
+
+    @Test
+    void countUsersByDeptIds_WithNullRow_ReturnsZero() {
+        List<UUID> deptIds = Collections.singletonList(testDeptId);
+        Map<UUID, Map<String, Object>> mapperResult = new HashMap<>();
+        mapperResult.put(testDeptId, null);
+        when(userMapper.countUsersByDeptIds(deptIds)).thenReturn(mapperResult);
+
+        Map<UUID, Integer> result = service.countUsersByDeptIds(deptIds);
+
+        assertEquals(1, result.size());
+        assertEquals(0, result.get(testDeptId));
+    }
+
+    @Test
+    void countUsersByDeptIds_DeduplicatesAndIgnoresNullDeptIds() {
+        UUID deptId2 = UUID.randomUUID();
+        List<UUID> input = Arrays.asList(testDeptId, null, testDeptId, deptId2);
+        List<UUID> expectedQueryIds = List.of(testDeptId, deptId2);
+        Map<UUID, Map<String, Object>> mapperResult = new HashMap<>();
+        mapperResult.put(testDeptId, Map.of("user_count", 5));
+        mapperResult.put(deptId2, Map.of("user_count", 3));
+        when(userMapper.countUsersByDeptIds(expectedQueryIds)).thenReturn(mapperResult);
+
+        Map<UUID, Integer> result = service.countUsersByDeptIds(input);
+
+        assertEquals(2, result.size());
+        assertEquals(5, result.get(testDeptId));
+        assertEquals(3, result.get(deptId2));
+        verify(userMapper).countUsersByDeptIds(expectedQueryIds);
+    }
+
+    @Test
+    void cachedCollectionsAreUnmodifiableToProtectCacheIntegrity() {
+        when(userRoleMapper.findRoleCodesByUserId(testUserId))
+                .thenReturn(new HashSet<>(Set.of("ROLE_ADMIN")));
+        when(userRoleMapper.findPermissionCodesByUserId(testUserId))
+                .thenReturn(new HashSet<>(Set.of("user:list")));
+        when(userRoleMapper.findUserRolesWithNames(testUserId))
+                .thenReturn(new ArrayList<>(List.of(Map.of("id", testRoleId, "name", "Admin"))));
+        when(userRoleMapper.findTemporaryRolesByUserId(testUserId))
+                .thenReturn(new ArrayList<>(List.of(Map.of("role_id", testRoleId))));
+
+        Set<String> roleCodes = service.findRoleCodesByUserId(testUserId);
+        Set<String> permissions = service.findPermissionCodesByUserId(testUserId);
+        List<Map<String, Object>> roles = service.findUserRolesWithNames(testUserId);
+        List<Map<String, Object>> tempRoles = service.findTemporaryRolesByUserId(testUserId);
+
+        assertThrows(UnsupportedOperationException.class, () -> roleCodes.add("ROLE_HACK"));
+        assertThrows(UnsupportedOperationException.class, () -> permissions.add("user:delete"));
+        assertThrows(UnsupportedOperationException.class, () -> roles.add(Map.of()));
+        assertThrows(UnsupportedOperationException.class, () -> tempRoles.add(Map.of()));
+        assertEquals(Set.of("ROLE_ADMIN"), roleCodes);
     }
 }
