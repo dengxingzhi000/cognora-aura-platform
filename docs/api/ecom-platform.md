@@ -273,6 +273,8 @@
 | POST | `/api/v1/live/rooms/{id}/start`、`/rooms/{id}/end` | 开播 / 下播 |
 | POST | `/api/v1/live/rooms/{roomId}/view`、`/rooms/{roomId}/like` | 观看/点赞计数 |
 | GET/POST | `/api/v1/live/rooms/{roomId}/messages` | 互动消息 |
+| POST | `/api/v1/live/rooms/{roomId}/ws-ticket` | 签发实时通道 WS 票据（买家自助：需 JWT、免权限码，登记在 `exemptPaths`） |
+| POST | `/api/v1/live/rooms/{roomId}/messages/internal` | 服务间 HMAC 内部通道：写入实时互动消息（无用户 JWT；登记在 `internalSignaturePaths` 与 `permitAll`，不登记权限码） |
 | GET | `/api/v1/live/rooms/{roomId}/products/page` | 小黄车商品分页 |
 | POST | `/api/v1/live/rooms/{roomId}/products` | 加商品到小黄车 |
 | PUT/DELETE | `/api/v1/live/live-products/{id}` | 维护商品链接 |
@@ -300,6 +302,7 @@
 
 | 日期 | 内容 |
 |------|------|
+| 2026-12-24 | 补入 `ecom-live` 实时通道 Phase 1 端点：`POST /rooms/{roomId}/ws-ticket`（买家自助，需 JWT、免权限码）与 `POST /rooms/{roomId}/messages/internal`（服务间 HMAC 内部接口） |
 | 2026-12-14 | 补入 `ecom-live`（8309 直播域）端点清单，服务清单 8→9 |
 | 2026-12-11 | 补第二批管理端缺口：卖家分页、收藏/足迹后台跨用户分页、订单明细、优惠券模板 CRUD、秒杀场次管理；新增 `043_ecom_admin_permissions_batch2.sql` |
 | 2026-12-10 | 补入 23 张空表对应端点（店铺/展示位/评价回复/收藏足迹、套餐/阶梯价/推荐/AB、渠道配置/对账、订单子资源、3PL/代销/路由），并新增 `036_ecom_admin_permissions.sql` |

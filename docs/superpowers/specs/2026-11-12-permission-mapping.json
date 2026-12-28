@@ -1231,6 +1231,17 @@
           "exemptReason": "exemptPaths"
         },
         {
+          "file": "ecom/live/src/main/java/com/cognora/ecom/live/controller/LiveMessageController.java",
+          "class": "LiveMessageController",
+          "javaMethod": "internalPost",
+          "httpMethod": "POST",
+          "path": "/api/v1/live/rooms/{roomId}/messages/internal",
+          "code": null,
+          "codes": [],
+          "exempt": true,
+          "exemptReason": "internalSignaturePaths"
+        },
+        {
           "file": "ecom/live/src/main/java/com/cognora/ecom/live/controller/LiveProductController.java",
           "class": "LiveProductController",
           "javaMethod": "create",
@@ -1319,6 +1330,17 @@
           "javaMethod": "view",
           "httpMethod": "POST",
           "path": "/api/v1/live/rooms/{roomId}/view",
+          "code": null,
+          "codes": [],
+          "exempt": true,
+          "exemptReason": "exemptPaths"
+        },
+        {
+          "file": "ecom/live/src/main/java/com/cognora/ecom/live/controller/LiveRoomController.java",
+          "class": "LiveRoomController",
+          "javaMethod": "wsTicket",
+          "httpMethod": "POST",
+          "path": "/api/v1/live/rooms/{roomId}/ws-ticket",
           "code": null,
           "codes": [],
           "exempt": true,

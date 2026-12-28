@@ -5,6 +5,9 @@ import com.cognora.ecom.live.domain.entity.LiveProduct;
 import com.cognora.ecom.live.domain.entity.LiveRoom;
 import com.cognora.ecom.live.mapper.LiveProductMapper;
 import com.cognora.ecom.live.mapper.LiveRoomMapper;
+import com.cognora.ecom.live.realtime.LiveEventBroadcaster;
+import com.cognora.ecom.live.realtime.LiveEventType;
+import com.cognora.ecom.live.realtime.event.ProductPinPayload;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
 import org.apache.ibatis.builder.MapperBuilderAssistant;
@@ -12,6 +15,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -19,9 +23,12 @@ import org.springframework.test.util.ReflectionTestUtils;
 import java.math.BigDecimal;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -32,6 +39,8 @@ class LiveProductServiceImplTest {
     private LiveProductMapper productMapper;
     @Mock
     private LiveRoomMapper roomMapper;
+    @Mock
+    private LiveEventBroadcaster broadcaster;
 
     private LiveProductServiceImpl productService;
 
@@ -43,7 +52,7 @@ class LiveProductServiceImplTest {
 
     @BeforeEach
     void setUp() {
-        productService = new LiveProductServiceImpl(roomMapper);
+        productService = new LiveProductServiceImpl(roomMapper, broadcaster);
         ReflectionTestUtils.setField(productService, "baseMapper", productMapper);
     }
 
@@ -73,8 +82,8 @@ class LiveProductServiceImplTest {
     }
 
     @Test
-    void pinningOneProductClearsOtherPinsInTheRoom() {
-        LiveProduct link = new LiveProduct().setId(9L).setRoomId(1L).setPinned(false);
+    void pinningOneProductClearsOtherPinsInTheRoomAndBroadcasts() {
+        LiveProduct link = new LiveProduct().setId(9L).setRoomId(1L).setProductId(101L).setPinned(false);
         when(productMapper.selectById(9L)).thenReturn(link);
         when(productMapper.update(any(), any())).thenReturn(1);
         when(productMapper.updateById(any(LiveProduct.class))).thenReturn(1);
@@ -83,6 +92,18 @@ class LiveProductServiceImplTest {
 
         assertTrue(pinned.getPinned());
         verify(productMapper).update(any(), any());
+        ArgumentCaptor<Object> payload = ArgumentCaptor.forClass(Object.class);
+        verify(broadcaster).publishAfterCommit(eq(LiveEventType.PRODUCT_PIN), eq(1L), payload.capture());
+        ProductPinPayload pinPayload = assertInstanceOf(ProductPinPayload.class, payload.getValue());
+        assertEquals(9L, pinPayload.linkId());
+        assertEquals(101L, pinPayload.productId());
+        assertTrue(pinPayload.pinned());
+    }
+
+    @Test
+    void pinningDoesNotBroadcastWhenProductLinkIsMissing() {
+        assertThrows(IllegalArgumentException.class, () -> productService.pin(9L, true));
+        verify(broadcaster, never()).publishAfterCommit(any(), any(), any());
     }
 
     @Test

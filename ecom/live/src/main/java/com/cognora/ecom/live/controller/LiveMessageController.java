@@ -1,8 +1,9 @@
 package com.cognora.ecom.live.controller;
 
 import com.cognora.ecom.live.domain.LiveStatuses;
+import com.cognora.ecom.live.domain.dto.InternalMessageRequest;
 import com.cognora.ecom.live.domain.dto.LiveMessageRequest;
-import com.cognora.ecom.live.domain.entity.LiveMessage;
+import com.cognora.ecom.live.domain.vo.LiveMessageView;
 import com.cognora.ecom.live.service.ILiveMessageService;
 import com.cognora.platform.common.web.util.SecurityUtils;
 import io.swagger.v3.oas.annotations.Operation;
@@ -31,20 +32,27 @@ public class LiveMessageController {
 
     @Operation(summary = "读取直播消息", description = "按 afterId 增量拉取弹幕；不传时返回最近一页。")
     @GetMapping("/rooms/{roomId}/messages")
-    public List<LiveMessage> list(@Parameter(description = "直播间 ID") @PathVariable Long roomId,
-                                  @Parameter(description = "只取该消息 ID 之后的消息") @RequestParam(required = false) Long afterId,
-                                  @Parameter(description = "返回条数") @RequestParam(defaultValue = "50") int limit) {
+    public List<LiveMessageView> list(@Parameter(description = "直播间 ID") @PathVariable Long roomId,
+                                      @Parameter(description = "只取该消息 ID 之后的消息") @RequestParam(required = false) Long afterId,
+                                      @Parameter(description = "返回条数") @RequestParam(defaultValue = "50") int limit) {
         return messageService.listLatest(roomId, afterId, limit);
     }
 
     @Operation(summary = "发送弹幕", description = "当前登录用户在直播中的房间发送一条互动消息。")
     @PostMapping("/rooms/{roomId}/messages")
-    public LiveMessage post(@Parameter(description = "直播间 ID") @PathVariable Long roomId,
-                            @RequestBody LiveMessageRequest request) {
+    public LiveMessageView post(@Parameter(description = "直播间 ID") @PathVariable Long roomId,
+                                @RequestBody LiveMessageRequest request) {
         String userId = SecurityUtils.requireCurrentUserUuid().toString();
         String nickname = SecurityUtils.getCurrentUsername().orElse("观众");
         log.info("[API] Post live message: roomId={}, userId={}", roomId, userId);
         return messageService.post(roomId, request.getContent(), LiveStatuses.MESSAGE_CHAT,
                 request.getProductId(), userId, nickname);
+    }
+
+    @Operation(summary = "内部写入弹幕", description = "供内部服务写入系统/外部业务弹幕，并回显 clientMsgId。")
+    @PostMapping("/rooms/{roomId}/messages/internal")
+    public LiveMessageView internalPost(@Parameter(description = "直播间 ID") @PathVariable Long roomId,
+                                        @RequestBody InternalMessageRequest request) {
+        return messageService.postInternal(roomId, request);
     }
 }

@@ -8,11 +8,20 @@ import com.cognora.ecom.live.domain.LiveStatuses;
 import com.cognora.ecom.live.domain.entity.LiveProduct;
 import com.cognora.ecom.live.domain.entity.LiveRoom;
 import com.cognora.ecom.live.domain.vo.LiveRoomDetail;
+import com.cognora.ecom.live.domain.vo.PresenceSnapshot;
 import com.cognora.ecom.live.mapper.LiveProductMapper;
 import com.cognora.ecom.live.mapper.LiveRoomMapper;
+import com.cognora.ecom.live.realtime.LiveEventBroadcaster;
+import com.cognora.ecom.live.realtime.LiveEventType;
+import com.cognora.ecom.live.realtime.event.RoomStatusPayload;
+import com.cognora.ecom.live.service.ILiveLikeService;
+import com.cognora.ecom.live.service.ILivePresenceService;
 import com.cognora.ecom.live.service.ILiveRoomService;
+import com.cognora.platform.common.exception.BusinessException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataAccessException;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -30,6 +39,9 @@ public class LiveRoomServiceImpl extends ServiceImpl<LiveRoomMapper, LiveRoom> i
     private static final int MAX_PAGE_SIZE = 100;
 
     private final LiveProductMapper productMapper;
+    private final ILiveLikeService likeService;
+    private final ILivePresenceService presenceService;
+    private final LiveEventBroadcaster broadcaster;
 
     @Override
     public Page<LiveRoom> pageQuery(int page, int size, String status, String keyword, String anchorId) {
@@ -118,11 +130,19 @@ public class LiveRoomServiceImpl extends ServiceImpl<LiveRoomMapper, LiveRoom> i
                 && !LiveStatuses.ROOM_ENDED.equals(room.getStatus())) {
             throw new IllegalStateException("Room cannot be started from status: " + room.getStatus());
         }
+        int oldPeak = room.getPeakViewerCount() == null ? 0 : room.getPeakViewerCount();
+        long oldLike = room.getLikeCount() == null ? 0L : room.getLikeCount();
+        LocalDateTime startedAt = LocalDateTime.now();
         room.setStatus(LiveStatuses.ROOM_LIVE);
-        room.setStartedAt(LocalDateTime.now());
+        room.setStartedAt(startedAt);
         room.setEndedAt(null);
-        room.setUpdatedAt(LocalDateTime.now());
+        room.setViewerCount(0);
+        room.setUpdatedAt(startedAt);
         updateById(room);
+        presenceService.activateRoom(id, oldPeak);
+        likeService.initRoom(id, oldLike);
+        broadcaster.publishAfterCommit(LiveEventType.ROOM_STATUS, id,
+                new RoomStatusPayload(LiveStatuses.ROOM_LIVE, startedAt, null));
         log.info("Live room started: id={}", id);
         return room;
     }
@@ -137,10 +157,27 @@ public class LiveRoomServiceImpl extends ServiceImpl<LiveRoomMapper, LiveRoom> i
         if (!LiveStatuses.ROOM_LIVE.equals(room.getStatus())) {
             throw new IllegalStateException("Room is not live: " + room.getStatus());
         }
+        PresenceSnapshot snapshot = presenceService.snapshot(id);
+        int oldPeak = room.getPeakViewerCount() == null ? 0 : room.getPeakViewerCount();
+        long oldLike = room.getLikeCount() == null ? 0L : room.getLikeCount();
+        long likeTotal = oldLike;
+        try {
+            likeTotal = Math.max(oldLike, likeService.forceFlush(id));
+        } catch (RuntimeException ex) {
+            log.warn("Failed to flush likes before ending room: id={}", id, ex);
+        }
+        LocalDateTime endedAt = LocalDateTime.now();
         room.setStatus(LiveStatuses.ROOM_ENDED);
-        room.setEndedAt(LocalDateTime.now());
-        room.setUpdatedAt(LocalDateTime.now());
+        room.setEndedAt(endedAt);
+        room.setUpdatedAt(endedAt);
+        room.setViewerCount(0);
+        room.setPeakViewerCount(Math.max(Math.max(oldPeak, snapshot.peak()), snapshot.online()));
+        room.setLikeCount(likeTotal);
         updateById(room);
+        presenceService.deactivateRoom(id);
+        likeService.reset(id);
+        broadcaster.publishAfterCommit(LiveEventType.ROOM_STATUS, id,
+                new RoomStatusPayload(LiveStatuses.ROOM_ENDED, room.getStartedAt(), endedAt));
         log.info("Live room ended: id={}", id);
         return room;
     }
@@ -164,32 +201,49 @@ public class LiveRoomServiceImpl extends ServiceImpl<LiveRoomMapper, LiveRoom> i
     }
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
     public int view(Long roomId) {
-        requireRoom(roomId);
-        update(null, new LambdaUpdateWrapper<LiveRoom>()
-                .eq(LiveRoom::getId, roomId)
-                .setSql("viewer_count = COALESCE(viewer_count, 0) + 1")
-                .setSql("peak_viewer_count = GREATEST(COALESCE(peak_viewer_count, 0), COALESCE(viewer_count, 0) + 1)"));
-        LiveRoom room = getById(roomId);
-        return room == null || room.getViewerCount() == null ? 0 : room.getViewerCount();
+        LiveRoom room = requireRoom(roomId);
+        if (!LiveStatuses.ROOM_LIVE.equals(room.getStatus())) {
+            return 0;
+        }
+        presenceService.ensureActiveRoom(roomId, room.getPeakViewerCount() == null ? 0 : room.getPeakViewerCount());
+        return presenceService.online(roomId);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public long like(Long roomId) {
-        requireRoom(roomId);
-        update(null, new LambdaUpdateWrapper<LiveRoom>()
-                .eq(LiveRoom::getId, roomId)
-                .setSql("like_count = COALESCE(like_count, 0) + 1"));
-        LiveRoom room = getById(roomId);
-        return room == null || room.getLikeCount() == null ? 0L : room.getLikeCount();
+    public long like(Long roomId, String userId) {
+        if (!StringUtils.hasText(userId)) {
+            throw new IllegalArgumentException("userId is required");
+        }
+        LiveRoom room = requireRoom(roomId);
+        if (!LiveStatuses.ROOM_LIVE.equals(room.getStatus())) {
+            throw new BusinessException(409, HttpStatus.CONFLICT, "ROOM_NOT_LIVE");
+        }
+        int dbPeak = room.getPeakViewerCount() == null ? 0 : room.getPeakViewerCount();
+        long dbLike = room.getLikeCount() == null ? 0L : room.getLikeCount();
+        try {
+            // 部署前已 LIVE 的房间（如种子房间）没有 active:rooms / like:total 基线：
+            // 首次互动时补齐，避免点赞总数从 0 开始、回写任务永远扫不到该房间。
+            presenceService.ensureActiveRoom(roomId, dbPeak);
+            likeService.initRoomIfAbsent(roomId, dbLike);
+            return likeService.like(roomId, userId);
+        } catch (DataAccessException ex) {
+            log.warn("Like redis path failed, falling back to database: roomId={}", roomId, ex);
+            update(null, new LambdaUpdateWrapper<LiveRoom>()
+                    .eq(LiveRoom::getId, roomId)
+                    .setSql("like_count = COALESCE(like_count, 0) + 1"));
+            LiveRoom latest = getById(roomId);
+            return latest == null || latest.getLikeCount() == null ? 0L : latest.getLikeCount();
+        }
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void removeRoom(Long id) {
         requireRoom(id);
+        presenceService.deactivateRoom(id);
+        likeService.reset(id);
         productMapper.delete(new LambdaQueryWrapper<LiveProduct>().eq(LiveProduct::getRoomId, id));
         removeById(id);
         log.info("Live room removed: id={}", id);

@@ -11,11 +11,14 @@ import com.cognora.ecom.live.domain.entity.LiveGift;
 import com.cognora.ecom.live.domain.entity.LiveMessage;
 import com.cognora.ecom.live.domain.entity.LiveRoom;
 import com.cognora.ecom.live.domain.entity.LiveTip;
+import com.cognora.ecom.live.domain.vo.LiveMessageView;
 import com.cognora.ecom.live.domain.vo.LiveTipRankItem;
 import com.cognora.ecom.live.mapper.LiveGiftMapper;
 import com.cognora.ecom.live.mapper.LiveMessageMapper;
 import com.cognora.ecom.live.mapper.LiveRoomMapper;
 import com.cognora.ecom.live.mapper.LiveTipMapper;
+import com.cognora.ecom.live.realtime.LiveEventBroadcaster;
+import com.cognora.ecom.live.realtime.LiveEventType;
 import com.cognora.ecom.live.service.ILiveTipService;
 import com.cognora.ecom.payment.api.PaymentDubboService;
 import lombok.RequiredArgsConstructor;
@@ -28,11 +31,7 @@ import org.springframework.util.StringUtils;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
 
 @RequiredArgsConstructor
@@ -53,6 +52,7 @@ public class LiveTipServiceImpl extends ServiceImpl<LiveTipMapper, LiveTip> impl
     private final LiveRoomMapper roomMapper;
     private final LiveGiftMapper giftMapper;
     private final LiveMessageMapper messageMapper;
+    private final LiveEventBroadcaster broadcaster;
 
     @DubboReference(check = false)
     private PaymentDubboService paymentDubboService;
@@ -199,6 +199,8 @@ public class LiveTipServiceImpl extends ServiceImpl<LiveTipMapper, LiveTip> impl
                 .setType(LiveStatuses.MESSAGE_GIFT)
                 .setCreatedAt(LocalDateTime.now());
         messageMapper.insert(message);
+        broadcaster.publishAfterCommit(LiveEventType.MESSAGE, tip.getRoomId(),
+                LiveMessageView.from(message));
 
         log.info("Live tip paid: tipNo={}, paymentNo={}, amount={}",
                 tipNo, tip.getPaymentNo(), tip.getAmount());
@@ -211,24 +213,7 @@ public class LiveTipServiceImpl extends ServiceImpl<LiveTipMapper, LiveTip> impl
             throw new IllegalArgumentException("roomId is required");
         }
         int max = Math.max(1, Math.min(limit, MAX_RANK_SIZE));
-        List<LiveTip> tips = list(new LambdaQueryWrapper<LiveTip>()
-                .eq(LiveTip::getRoomId, roomId)
-                .eq(LiveTip::getStatus, LiveStatuses.TIP_PAID));
-        Map<String, LiveTipRankItem> aggregated = new LinkedHashMap<>();
-        for (LiveTip tip : tips) {
-            LiveTipRankItem item = aggregated.get(tip.getUserId());
-            if (item == null) {
-                aggregated.put(tip.getUserId(), new LiveTipRankItem(
-                        tip.getUserId(), tip.getAmount(), tip.getQuantity(), 1));
-            } else {
-                item.setTotalAmount(item.getTotalAmount().add(tip.getAmount()));
-                item.setQuantity(item.getQuantity() + tip.getQuantity());
-                item.setTipCount(item.getTipCount() + 1);
-            }
-        }
-        List<LiveTipRankItem> ranked = new ArrayList<>(aggregated.values());
-        ranked.sort(Comparator.comparing(LiveTipRankItem::getTotalAmount).reversed());
-        return ranked.size() > max ? ranked.subList(0, max) : ranked;
+        return baseMapper.selectRank(roomId, max);
     }
 
     /**
