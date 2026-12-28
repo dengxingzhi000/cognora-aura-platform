@@ -26,7 +26,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/auth/oauth2")
-class SocialAuthController {
+public class SocialAuthController {
     private static final String COOKIE = "__Host-cognora-social";
     private final SocialLoginService login;
     private final HttpServletRequestUtils requests;
