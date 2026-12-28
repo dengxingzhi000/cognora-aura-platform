@@ -1,4 +1,4 @@
-/* SCM Platform — official site behaviour.
+/* Cognora Aura Platform — official site behaviour.
    Progressive enhancement only: every page remains readable without JS. */
 (function () {
   'use strict';

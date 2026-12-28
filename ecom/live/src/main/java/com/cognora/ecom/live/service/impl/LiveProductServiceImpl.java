@@ -9,6 +9,9 @@ import com.cognora.ecom.live.domain.entity.LiveProduct;
 import com.cognora.ecom.live.domain.entity.LiveRoom;
 import com.cognora.ecom.live.mapper.LiveProductMapper;
 import com.cognora.ecom.live.mapper.LiveRoomMapper;
+import com.cognora.ecom.live.realtime.LiveEventBroadcaster;
+import com.cognora.ecom.live.realtime.LiveEventType;
+import com.cognora.ecom.live.realtime.event.ProductPinPayload;
 import com.cognora.ecom.live.service.ILiveProductService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -28,6 +31,7 @@ public class LiveProductServiceImpl extends ServiceImpl<LiveProductMapper, LiveP
     private static final int MAX_PAGE_SIZE = 100;
 
     private final LiveRoomMapper roomMapper;
+    private final LiveEventBroadcaster broadcaster;
 
     @Override
     public Page<LiveProduct> pageQuery(int page, int size, Long roomId, String status) {
@@ -139,6 +143,8 @@ public class LiveProductServiceImpl extends ServiceImpl<LiveProductMapper, LiveP
         link.setPinned(pinned);
         link.setUpdatedAt(LocalDateTime.now());
         updateById(link);
+        broadcaster.publishAfterCommit(LiveEventType.PRODUCT_PIN, link.getRoomId(),
+                new ProductPinPayload(link.getId(), link.getProductId(), pinned));
         log.info("Live product pin changed: linkId={}, pinned={}", id, pinned);
         return link;
     }

@@ -46,6 +46,27 @@ dubbo:
   registry:
     address: nacos://${NACOS_SERVER:localhost:8848}
 
+cognora:
+  live:
+    moderation:
+      blocked-words: ${LIVE_BLOCKED_WORDS:}
+      max-message-length: 500
+    chat:
+      min-interval-ms: 2000
+      max-per-minute: 20
+    like:
+      max-per-minute: 30
+      batch-flush-interval-ms: 200
+      broadcast-throttle-ms: 1000
+    presence:
+      online-broadcast-throttle-ms: 5000
+      beat-ttl-seconds: 15
+      peak-ttl-seconds: 86400
+      flush-lock-ms: 30000
+      flush-interval-ms: 30000
+    ticket:
+      ttl-seconds: 60
+
 mybatis-plus:
   configuration:
     map-underscore-to-camel-case: true

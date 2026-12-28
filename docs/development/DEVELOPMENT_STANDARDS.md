@@ -2486,7 +2486,7 @@ public void updateLastLogin(UUID userId, String ip, String device) {
 
 - IDE: IntelliJ IDEA 2024+
 - JDK: OpenJDK 21 (Temurin)
-- Maven: 3.8+
+- Maven: 3.10.3+
 - Docker: 24+
 - Git: 2.40+
 

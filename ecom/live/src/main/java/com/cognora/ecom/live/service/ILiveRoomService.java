@@ -21,7 +21,7 @@ public interface ILiveRoomService extends IService<LiveRoom> {
 
     int view(Long roomId);
 
-    long like(Long roomId);
+    long like(Long roomId, String userId);
 
     void removeRoom(Long id);
 }

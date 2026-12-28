@@ -18,22 +18,22 @@
 | 指标 | 数量 |
 | --- | ---: |
 | 服务（有 controller 的模块） | 26 |
-| 端点总数 | 1007 |
+| 端点总数 | 1009 |
 | 运行时候选码 > 1 的端点 | 150 |
 | seed 目录行 / 唯一 (url, method) 对 | 779 / 778 |
 | 已映射到权限码 | 790 |
-| 豁免端点 | 164 |
+| 豁免端点 | 166 |
 | 其中既命中目录又被豁免 | 24 |
 | **目录缺口** | **77** |
 
-`已映射 + 豁免 - 既映射又豁免 + 缺口 = 790 + 164 - 24 + 77 = 1007`。「既命中目录又被豁免」的端点（如 `/api/v1/payments/{id}`）运行时先命中豁免，目录行不参与放行。
+`已映射 + 豁免 - 既映射又豁免 + 缺口 = 790 + 166 - 24 + 77 = 1009`。「既命中目录又被豁免」的端点（如 `/api/v1/payments/{id}`）运行时先命中豁免，目录行不参与放行。
 
 豁免端点按规则分布：
 
 | 豁免规则 | 数量 |
 | --- | ---: |
-| `exemptPaths` | 144 |
-| `internalSignaturePaths` | 8 |
+| `exemptPaths` | 145 |
+| `internalSignaturePaths` | 9 |
 | `signatureOrPermissionPaths` | 5 |
 | `whitelist` | 7 |
 
@@ -43,7 +43,7 @@
 | --- | ---: | ---: | ---: | ---: |
 | `ecom/analytics/service` | 36 | 36 | 0 | 0 |
 | `ecom/fulfillment/service` | 34 | 34 | 0 | 0 |
-| `ecom/live` | 35 | 21 | 14 | 0 |
+| `ecom/live` | 37 | 21 | 16 | 0 |
 | `ecom/mall/service` | 34 | 15 | 19 | 0 |
 | `ecom/member/service` | 14 | 4 | 14 | 0 |
 | `ecom/order-center/service` | 21 | 20 | 1 | 0 |

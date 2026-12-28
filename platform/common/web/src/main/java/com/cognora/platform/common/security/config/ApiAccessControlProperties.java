@@ -91,6 +91,9 @@ public class ApiAccessControlProperties {
             "/api/v1/live/rooms/*/view",
             "/api/v1/live/rooms/*/like",
             "/api/v1/live/rooms/*/messages",
+            // 直播实时通道的 WS 票据：只给当前登录买家签发（仍需要 JWT，登录态由
+            // JwtAuthenticationFilter 校验），票据绑定房间与用户，不承担角色权限语义。
+            "/api/v1/live/rooms/*/ws-ticket",
             "/api/v1/live/rooms/*/reviews",
             "/api/v1/live/rooms/*/reviews/*",
             "/api/v1/live/rooms/*/tips",
@@ -145,7 +148,11 @@ public class ApiAccessControlProperties {
             "/api/v1/orders/*/pay",
             // 直播打赏的「支付成功」回写：同样只允许 ecom-payment 验签后带签名调用，
             // 否则任何人都能把一笔待支付打赏标记为已支付并累计主播收益。
-            "/api/v1/live/tips/*/paid"
+            "/api/v1/live/tips/*/paid",
+            // 直播实时互动消息的内部写入通道：由业务服务完成房间与用户校验后带服务间
+            // HMAC 签名调用，调用方没有用户 JWT；不登记用户权限码，也不放进 exemptPaths，
+            // 否则任何人都能伪造他人身份写入弹幕。
+            "/api/v1/live/rooms/*/messages/internal"
     ));
 
     /**

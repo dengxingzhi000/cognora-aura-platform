@@ -72,7 +72,7 @@ Cognora Aura Platform 是一份可运行的参考实现。API 网关背后是 28
 ### 环境依赖
 
 - **JDK 21** —— 热路径依赖虚拟线程
-- **Maven 3.8+**
+- **Maven 3.10.3+**
 - **Node.js 22+**（前端独立仓库 `cognora-aura-web`）
 - **Docker & Docker Compose**
 

@@ -12,7 +12,7 @@
 | 工具 | 版本要求 | 下载地址 |
 |-----|---------|---------|
 | JDK | 21+ (推荐 Temurin) | https://adoptium.net/ |
-| Maven | 3.8+ | https://maven.apache.org/ |
+| Maven | 3.10.3+ | https://maven.apache.org/ |
 | Docker | 24+ | https://www.docker.com/ |
 | Docker Compose | 2.20+ | (随 Docker Desktop 安装) |
 | PostgreSQL Client | 16+ | https://www.postgresql.org/ |
@@ -21,7 +21,7 @@
 **验证安装**:
 ```bash
 java -version      # 应显示 Java 21
-mvn -version       # 应显示 Maven 3.8+
+mvn -version       # 应显示 Maven 3.10.3+
 docker --version   # 应显示 Docker 24+
 psql --version     # 应显示 PostgreSQL 16+
 ```
