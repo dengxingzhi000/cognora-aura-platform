@@ -73,10 +73,11 @@ enum SocialProvider {
         }
         JsonNode response = http.post().uri(tokenEndpoint).contentType(MediaType.APPLICATION_FORM_URLENCODED)
                 .body(form).retrieve().body(JsonNode.class);
-        if (response == null || !StringUtils.hasText(response.path("id_token").asText())) {
+        String idToken = response == null ? null : response.path("id_token").textValue();
+        if (!StringUtils.hasText(idToken)) {
             throw new IllegalArgumentException("Missing provider ID token");
         }
-        return profile(decoder.decode(response.path("id_token").asText()), client.clientId(), nonce, appleName);
+        return profile(decoder.decode(idToken), client.clientId(), nonce, appleName);
     }
 
     Profile profile(Jwt token, String clientId, String nonce, String appleName) {
