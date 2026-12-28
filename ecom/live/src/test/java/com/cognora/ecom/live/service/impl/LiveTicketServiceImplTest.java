@@ -32,6 +32,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -99,7 +100,13 @@ class LiveTicketServiceImplTest {
         assertTrue(json.contains("\"roomId\":1"));
         Matcher matcher = Pattern.compile("\"exp\":(\\d+)").matcher(json);
         assertTrue(matcher.find(), "exp field should be present: " + json);
-        long exp = Long.parseLong(matcher.group(1));
+        long exp;
+        try {
+            exp = Long.parseLong(matcher.group(1));
+        } catch (NumberFormatException e) {
+            fail("exp field should be a valid long but was: " + matcher.group(1) + ", json: " + json);
+            return;
+        }
         assertTrue(exp >= before + 55_000L && exp <= System.currentTimeMillis() + 65_000L);
     }
 
