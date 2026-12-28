@@ -53,7 +53,6 @@ public class SocialAuthController {
     public ResponseEntity<Void> callback(
             @CookieValue(name = COOKIE, required = false) String browser,
             @RequestParam(required = false) String code,
-            @RequestParam(required = false) String error,
             HttpServletRequest request) {
         return redirect(URI.create("/zh-CN/auth/callback?error=authorization_failed"), null);
     }
