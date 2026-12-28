@@ -19,17 +19,17 @@ public enum ResultCode {
     VALIDATION_FAILED(422, HttpStatus.UNPROCESSABLE_ENTITY, "Validation Failed"),
     SERVER_ERROR(500, HttpStatus.INTERNAL_SERVER_ERROR, "Internal Server Error"),
 
-    // 瀹㈡埛绔敊锟?xx
+    // 客户端错误 4xx
     METHOD_NOT_ALLOWED(405, HttpStatus.METHOD_NOT_ALLOWED, "Method Not Allowed"),
     CONFLICT(409, HttpStatus.CONFLICT, "Resource Conflict"),
     TOO_MANY_REQUESTS(429, HttpStatus.TOO_MANY_REQUESTS, "Too Many Requests"),
 
-    // 鏈嶅姟绔敊锟?xx
+    // 服务端错误 5xx
     INTERNAL_SERVER_ERROR(500, HttpStatus.INTERNAL_SERVER_ERROR, "Internal Server Error"),
     SERVICE_UNAVAILABLE(503, HttpStatus.SERVICE_UNAVAILABLE, "Service Unavailable"),
     GATEWAY_TIMEOUT(504, HttpStatus.GATEWAY_TIMEOUT, "Gateway Timeout"),
 
-    // 涓氬姟閿欒 1xxx
+    // 业务错误 1xxx
     USER_NOT_FOUND(1001, HttpStatus.NOT_FOUND, "User Not Found"),
     USER_PASSWORD_ERROR(1002, HttpStatus.UNAUTHORIZED, "Invalid Username or Password"),
     USER_LOCKED(1003, HttpStatus.LOCKED, "Account Locked"),
@@ -55,7 +55,7 @@ public enum ResultCode {
     ROLE_ASSIGNMENT_DENIED(1204, HttpStatus.FORBIDDEN, "Role Assignment Denied"),
     DATA_ACCESS_DENIED(1205, HttpStatus.FORBIDDEN, "Data Access Denied"),
 
-    // 澶氱鎴烽敊锟?3xx
+    // 多租户错误 13xx
     TENANT_CONTEXT_MISSING(1301, HttpStatus.BAD_REQUEST, "Tenant Context Missing"),
     DATA_TENANT_MISSING(1302, HttpStatus.BAD_REQUEST, "Data Not Associated with Tenant"),
     TENANT_DATA_ACCESS_DENIED(1303, HttpStatus.FORBIDDEN, "Cannot Access Other Tenant's Data"),
@@ -65,7 +65,7 @@ public enum ResultCode {
     DEPT_TENANT_MISSING(1307, HttpStatus.BAD_REQUEST, "Department Not Associated with Tenant"),
     TENANT_DEPT_ACCESS_DENIED(1308, HttpStatus.FORBIDDEN, "Cannot Access Other Tenant's Departments"),
 
-    // 鏈嶅姟闂磋皟鐢ㄩ敊锟?xxx
+    // 服务间调用错误 2xxx
     FEIGN_ERROR(2001, HttpStatus.BAD_GATEWAY, "Service Call Failed"),
     FEIGN_TIMEOUT(2002, HttpStatus.GATEWAY_TIMEOUT, "Service Call Timeout");
 

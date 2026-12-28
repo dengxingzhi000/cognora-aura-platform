@@ -6,7 +6,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 /**
- * 閰嶉浣跨敤鎯呭喌
+ * 配额使用情况。
  *
  * @author Claude Code
  * @since 2025-01-24
@@ -18,37 +18,37 @@ import lombok.NoArgsConstructor;
 public class QuotaUsage {
 
     /**
-     * 閰嶉绫诲瀷
+     * 配额类型。
      */
     private QuotaType quotaType;
 
     /**
-     * 褰撳墠浣跨敤锟?
+     * 当前使用量。
      */
     private int currentUsage;
 
     /**
-     * 鏈€澶ч檺锟?
+     * 最大配额。
      */
     private int maxQuota;
 
     /**
-     * 鍙敤閰嶉
+     * 可用配额。
      */
     private int availableQuota;
 
     /**
-     * 浣跨敤鐜囷紙鐧惧垎姣旓級
+     * 使用率（百分比）。
      */
     private double usagePercent;
 
     /**
-     * 鏄惁宸茶秴锟?
+     * 是否已超限。
      */
     private boolean exceeded;
 
     /**
-     * 璁$畻鍙敤閰嶉
+     * 计算可用配额。
      */
     public void calculateAvailable() {
         this.availableQuota = Math.max(0, maxQuota - currentUsage);

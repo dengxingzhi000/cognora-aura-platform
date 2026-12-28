@@ -3,7 +3,7 @@ package com.cognora.platform.common.tenant.quota;
 import java.util.UUID;
 
 /**
- * 閰嶉鏈嶅姟鎺ュ彛
+ * 配额服务接口。
  *
  * @author Claude Code
  * @since 2025-01-24
@@ -11,48 +11,48 @@ import java.util.UUID;
 public interface QuotaService {
 
     /**
-     * 妫€鏌ラ厤棰濇槸鍚﹀厖锟?
+     * 检查配额是否充足。
      *
-     * @param tenantId 绉熸埛 ID
-     * @param quotaType 閰嶉绫诲瀷
-     * @param increment 闇€瑕佹秷鑰楃殑閰嶉鏁伴噺
-     * @return true=閰嶉鍏呰冻, false=閰嶉涓嶈冻
+     * @param tenantId 租户 ID
+     * @param quotaType 配额类型
+     * @param increment 需要消耗的配额数量
+     * @return true=配额充足, false=配额不足
      */
     boolean checkQuota(UUID tenantId, QuotaType quotaType, int increment);
 
     /**
-     * 妫€鏌ュ苟娑堣€楅厤棰濓紙鍘熷瓙鎿嶄綔锟?
+     * 检查并消耗配额（原子操作）。
      *
-     * @param tenantId 绉熸埛 ID
-     * @param quotaType 閰嶉绫诲瀷
-     * @param increment 闇€瑕佹秷鑰楃殑閰嶉鏁伴噺
-     * @return true=妫€鏌ラ€氳繃涓斿凡娑堬拷 false=閰嶉涓嶈冻
+     * @param tenantId 租户 ID
+     * @param quotaType 配额类型
+     * @param increment 需要消耗的配额数量
+     * @return true=检查通过且已消耗, false=配额不足
      */
     boolean checkAndConsumeQuota(UUID tenantId, QuotaType quotaType, int increment);
 
     /**
-     * 閲婃斁閰嶉锛堝洖婊氭搷浣滐級
+     * 释放配额（回滚操作）。
      *
-     * @param tenantId 绉熸埛 ID
-     * @param quotaType 閰嶉绫诲瀷
-     * @param decrement 閲婃斁鐨勯厤棰濇暟锟?
+     * @param tenantId 租户 ID
+     * @param quotaType 配额类型
+     * @param decrement 释放的配额数量
      */
     void releaseQuota(UUID tenantId, QuotaType quotaType, int decrement);
 
     /**
-     * 鑾峰彇閰嶉浣跨敤鎯呭喌
+     * 获取配额使用情况。
      *
-     * @param tenantId 绉熸埛 ID
-     * @param quotaType 閰嶉绫诲瀷
-     * @return 閰嶉浣跨敤鎯呭喌
+     * @param tenantId 租户 ID
+     * @param quotaType 配额类型
+     * @return 配额使用情况
      */
     QuotaUsage getQuotaUsage(UUID tenantId, QuotaType quotaType);
 
     /**
-     * 閲嶇疆姣忔棩閰嶉锛堣鍗曘€丄PI璋冪敤锟?
-     * 鐢卞畾鏃朵换鍔℃瘡鏃ュ噷鏅ㄨ皟锟?
+     * 重置每日配额（订单、API 调用）。
+     * 由定时任务每日凌晨调用。
      *
-     * @param tenantId 绉熸埛ID锛坣ull琛ㄧず閲嶇疆鎵€鏈夌鎴凤級
+     * @param tenantId 租户 ID（null 表示重置所有租户）
      */
     void resetDailyQuota(UUID tenantId);
 }
