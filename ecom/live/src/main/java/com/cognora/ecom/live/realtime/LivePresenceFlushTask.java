@@ -89,7 +89,7 @@ public class LivePresenceFlushTask {
             return;
         }
         UUID tenantId;
-        Long roomId;
+        long roomId;
         try {
             tenantId = UUID.fromString(parts[0]);
             roomId = Long.parseLong(parts[1]);
