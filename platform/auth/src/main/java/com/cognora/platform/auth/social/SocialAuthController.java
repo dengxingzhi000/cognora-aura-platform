@@ -57,7 +57,7 @@ public class SocialAuthController {
             @RequestParam(required = false) String code,
             @RequestParam(required = false) String error,
             HttpServletRequest request) {
-        return callback(provider, browser, state, code, error, null, request);
+        return redirect(URI.create("/zh-CN/auth/callback?error=authorization_failed"), null);
     }
 
     @PostMapping(value = "/{provider}/callback", consumes = MediaType.APPLICATION_FORM_URLENCODED_VALUE)
