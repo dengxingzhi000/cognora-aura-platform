@@ -1,5 +1,6 @@
 package com.cognora.platform.inventory.service.report;
 
+import com.cognora.platform.common.util.CsvUtils;
 import com.cognora.platform.inventory.dto.InventoryValuationRow;
 
 import java.math.BigDecimal;
@@ -13,8 +14,8 @@ import java.util.List;
  *
  * <p>安全约束（导出文件常被直接拖进 Excel，属于经典的注入面）：
  * <ul>
- *   <li>仅当字段以 {@code = + - @ \t \r} 开头时加单引号前缀，Excel 才不会把它
- *       当成公式执行；这是 OWASP CSV Injection 的推荐处置。</li>
+ *   <li>字段逐行检查首个非空字符为 {@code = + - @} 时加单引号前缀，Excel 才不会把它
+ *       当成公式执行；具体转义规则复用 {@link CsvUtils#escape(String)}（OWASP CSV Injection 防护）。</li>
  *   <li>值内的双引号按 CSV 规则翻倍转义，逗号/换行用引号包裹。</li>
  *   <li>以 UTF-8 BOM 开头，避免 Excel 打开中文列名乱码。</li>
  * </ul>
@@ -80,33 +81,10 @@ public final class InventoryValuationCsvWriter {
       if (i > 0) {
         builder.append(',');
       }
-      builder.append(quote(values[i]));
+      // 复用公共 CSV 转义：公式注入防护 + 引号/逗号/换行转义。
+      builder.append(CsvUtils.escape(values[i]));
     }
     return builder.toString();
-  }
-
-  /**
-   * CSV 注入防护 + 常规引号转义。
-   */
-  private static String quote(String value) {
-    if (value == null) {
-      return "";
-    }
-    String guarded = needsFormulaGuard(value) ? "'" + value : value;
-    if (guarded.indexOf('"') >= 0 || guarded.indexOf(',') >= 0
-        || guarded.indexOf('\r') >= 0 || guarded.indexOf('\n') >= 0) {
-      return '"' + guarded.replace("\"", "\"\"") + '"';
-    }
-    return guarded;
-  }
-
-  private static boolean needsFormulaGuard(String value) {
-    if (value.isEmpty()) {
-      return false;
-    }
-    char first = value.charAt(0);
-    return first == '=' || first == '+' || first == '-' || first == '@'
-        || first == '\t' || first == '\r';
   }
 
   private static String safe(String value) {
