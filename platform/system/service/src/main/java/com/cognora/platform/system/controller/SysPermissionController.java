@@ -4,7 +4,7 @@ import com.cognora.platform.common.log.annotation.AuditLog;
 import com.cognora.platform.common.response.ApiResponse;
 import com.cognora.platform.common.dto.permission.ApiPermissionDTO;
 import com.cognora.platform.common.dto.permission.PermissionDTO;
-import com.cognora.platform.system.service.ISysPermissionService;
+import com.cognora.platform.system.service.permission.SysPermissionService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -29,7 +29,7 @@ import java.util.UUID;
 @RequiredArgsConstructor
 @Tag(name = "权限管理", description = "权限树、权限明细与用户权限的查询及维护，为网关动态鉴权提供权限数据。")
 public class SysPermissionController {
-    private final ISysPermissionService permissionService;
+    private final SysPermissionService permissionService;
 
     /**
      * 查询权限树

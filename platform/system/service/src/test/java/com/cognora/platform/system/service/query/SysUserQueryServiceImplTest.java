@@ -6,8 +6,11 @@ import com.cognora.platform.common.dto.user.UserDTO;
 import com.cognora.platform.common.dto.user.UserDetailDTO;
 import com.cognora.platform.common.dto.user.UserInfo;
 import com.cognora.platform.common.dto.user.UserQueryRequest;
+import com.cognora.platform.common.dto.user.UserSessionDTO;
 import com.cognora.platform.common.dto.user.UserSummaryDTO;
 import com.cognora.platform.common.exception.BusinessException;
+import com.cognora.platform.common.response.ApiResponse;
+import com.cognora.platform.common.rest.client.SysAuthServiceClient;
 import com.cognora.platform.common.tenant.TenantContextHolder;
 import com.cognora.platform.common.web.domain.SecurityUser;
 import com.cognora.platform.common.web.util.SecurityUtils;
@@ -16,6 +19,7 @@ import com.cognora.platform.system.domain.entity.SysUser;
 import com.cognora.platform.system.mapper.SysDeptMapper;
 import com.cognora.platform.system.mapper.SysUserMapper;
 import com.cognora.platform.system.mapper.SysUserRoleMapper;
+import com.cognora.platform.system.service.support.UserReadAccessGuard;
 import com.cognora.platform.common.security.PermissionChecker;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -54,6 +58,10 @@ class SysUserQueryServiceImplTest {
     private PermissionCrossDatabaseQueryService permissionQueryService;
     @Mock
     private PermissionChecker permissionChecker;
+    @Mock
+    private SysAuthServiceClient authServiceClient;
+    @Mock
+    private UserReadAccessGuard userReadAccessGuard;
 
     @InjectMocks
     private SysUserQueryServiceImpl service;
@@ -294,6 +302,27 @@ class SysUserQueryServiceImplTest {
         assertEquals(3, stats.get("expiringRoleCount"));
         assertEquals(3, stats.get("dataScope"));
         assertEquals(BigDecimal.TEN, stats.get("maxApprovalAmount"));
+    }
+
+    @Test
+    void listUserSessions_ChecksAccessThenDelegatesToAuthService() {
+        UserSessionDTO session = new UserSessionDTO();
+        when(authServiceClient.listUserSessions(userId))
+                .thenReturn(ApiResponse.success(List.of(session)));
+
+        List<UserSessionDTO> sessions = service.listUserSessions(userId);
+
+        assertEquals(1, sessions.size());
+        verify(userReadAccessGuard).requireReadable(userId);
+        verify(authServiceClient).listUserSessions(userId);
+    }
+
+    @Test
+    void listUserSessions_AuthServiceUnavailable_ThrowsBusinessException() {
+        when(authServiceClient.listUserSessions(userId)).thenReturn(null);
+
+        assertThrows(BusinessException.class, () -> service.listUserSessions(userId));
+        verify(userReadAccessGuard).requireReadable(userId);
     }
 
     @Test

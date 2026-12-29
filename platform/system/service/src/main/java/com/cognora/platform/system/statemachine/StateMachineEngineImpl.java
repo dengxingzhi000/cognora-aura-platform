@@ -2,7 +2,7 @@ package com.cognora.platform.system.statemachine;
 
 import com.cognora.platform.common.log.util.LogUtils;
 import com.cognora.platform.system.domain.entity.SysStatusTransition;
-import com.cognora.platform.system.service.ISysStatusDictService;
+import com.cognora.platform.system.service.statusdict.SysStatusDictService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -22,7 +22,7 @@ import java.util.stream.Collectors;
 @Service
 @RequiredArgsConstructor
 public class StateMachineEngineImpl implements StateMachineEngine {
-    private final ISysStatusDictService statusDictService;
+    private final SysStatusDictService statusDictService;
 
     @Override
     public TransitionCheckResult canTransition(String bizType, String fromStatus, String toStatus) {

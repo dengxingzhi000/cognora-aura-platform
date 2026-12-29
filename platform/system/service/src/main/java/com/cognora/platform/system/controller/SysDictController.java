@@ -4,7 +4,7 @@ import com.cognora.platform.common.log.annotation.AuditLog;
 import com.cognora.platform.common.response.ApiResponse;
 import com.cognora.platform.system.domain.entity.SysDictItem;
 import com.cognora.platform.system.domain.entity.SysDictType;
-import com.cognora.platform.system.service.ISysDictService;
+import com.cognora.platform.system.service.dict.SysDictService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -20,7 +20,7 @@ import java.util.List;
 @Tag(name = "数据字典", description = "字典类型与字典项的查询、新增、修改与删除，供各业务模块统一取值。")
 public class SysDictController {
 
-    private final ISysDictService dictService;
+    private final SysDictService dictService;
 
     @Operation(summary = "查询字典类型列表", description = "按字典编码和状态筛选查询全部字典类型。")
     @GetMapping("/types")

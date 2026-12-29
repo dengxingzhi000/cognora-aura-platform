@@ -1,7 +1,7 @@
 package com.cognora.platform.system.evaluator;
 
 import com.cognora.platform.common.web.domain.SecurityUser;
-import com.cognora.platform.system.service.ISysPermissionService;
+import com.cognora.platform.system.service.permission.SysPermissionService;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -22,7 +22,7 @@ import java.io.Serializable;
 @RequiredArgsConstructor
 @Slf4j
 public class CustomPermissionEvaluator implements PermissionEvaluator {
-    private final ISysPermissionService permissionService;
+    private final SysPermissionService permissionService;
 
     /**
      * 鍒ゆ柇鐢ㄦ埛鏄惁鏈夋寚瀹氭潈锟?

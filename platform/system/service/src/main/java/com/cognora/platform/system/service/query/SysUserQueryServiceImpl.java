@@ -9,9 +9,12 @@ import com.cognora.platform.common.dto.user.UserDTO;
 import com.cognora.platform.common.dto.user.UserDetailDTO;
 import com.cognora.platform.common.dto.user.UserInfo;
 import com.cognora.platform.common.dto.user.UserQueryRequest;
+import com.cognora.platform.common.dto.user.UserSessionDTO;
 import com.cognora.platform.common.dto.user.UserSummaryDTO;
 import com.cognora.platform.common.exception.BusinessException;
+import com.cognora.platform.common.response.ApiResponse;
 import com.cognora.platform.common.response.ResultCode;
+import com.cognora.platform.common.rest.client.SysAuthServiceClient;
 import com.cognora.platform.common.security.PermissionChecker;
 import com.cognora.platform.common.tenant.TenantValidationUtil;
 import com.cognora.platform.common.web.domain.SecurityUser;
@@ -21,6 +24,7 @@ import com.cognora.platform.system.domain.entity.SysUser;
 import com.cognora.platform.system.mapper.SysDeptMapper;
 import com.cognora.platform.system.mapper.SysUserMapper;
 import com.cognora.platform.system.mapper.SysUserRoleMapper;
+import com.cognora.platform.system.service.support.UserReadAccessGuard;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.BeanUtils;
 import org.springframework.cache.annotation.Cacheable;
@@ -52,7 +56,7 @@ import java.util.UUID;
  */
 @Service
 @RequiredArgsConstructor
-public class SysUserQueryServiceImpl implements ISysUserQueryService {
+public class SysUserQueryServiceImpl implements SysUserQueryService {
     private static final String KEY_GEN = "tenantAwareCacheKeyGenerator";
     private static final int MAX_PAGE_SIZE = 100;
     private static final int DEFAULT_PAGE_SIZE = 10;
@@ -71,6 +75,8 @@ public class SysUserQueryServiceImpl implements ISysUserQueryService {
     private final DeptCrossDatabaseQueryService deptQueryService;
     private final PermissionCrossDatabaseQueryService permissionQueryService;
     private final PermissionChecker permissionChecker;
+    private final SysAuthServiceClient authServiceClient;
+    private final UserReadAccessGuard userReadAccessGuard;
 
     /**
      * 分页查询用户列表，并批量补齐部门名称、角色 ID 与角色名称。
@@ -259,6 +265,23 @@ public class SysUserQueryServiceImpl implements ISysUserQueryService {
     @Cacheable(value = "userDataScope", keyGenerator = KEY_GEN)
     public Integer getUserDataScope(UUID userId) {
         return userQueryService.getUserDataScope(userId);
+    }
+
+    /**
+     * 查询用户的有效会话列表。
+     *
+     * <p>会话数据由认证服务（platform-auth）持有，这里只做数据范围校验与转发，
+     * 不访问本地数据库，因此不加 {@link Slave}；撤销会话是写操作，留在命令侧。</p>
+     */
+    @Override
+    public List<UserSessionDTO> listUserSessions(UUID id) {
+        userReadAccessGuard.requireReadable(id);
+        ApiResponse<List<UserSessionDTO>> response = authServiceClient.listUserSessions(id);
+        if (response == null || response.code() != 200 || response.data() == null) {
+            throw new BusinessException(ResultCode.SERVICE_UNAVAILABLE.getCode(),
+                    "认证服务不可用，无法查询会话");
+        }
+        return response.data();
     }
 
     /** 查询用户角色、临时角色、即将过期角色、数据权限与审批额度等统计信息。 */

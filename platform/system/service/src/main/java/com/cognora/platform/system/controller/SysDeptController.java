@@ -3,7 +3,7 @@ package com.cognora.platform.system.controller;
 import com.cognora.platform.common.dto.dept.DeptDTO;
 import com.cognora.platform.common.log.annotation.AuditLog;
 import com.cognora.platform.common.response.ApiResponse;
-import com.cognora.platform.system.service.ISysDeptService;
+import com.cognora.platform.system.service.dept.SysDeptService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -28,7 +28,7 @@ import java.util.UUID;
 @RequiredArgsConstructor
 @Tag(name = "部门管理", description = "组织架构部门的树形查询、新增、修改与删除。")
 public class SysDeptController {
-    private final ISysDeptService deptService;
+    private final SysDeptService deptService;
 
     @Operation(summary = "查询部门树", description = "查询完整的部门树形结构，用于组织架构展示与部门选择。")
     @GetMapping("/tree")

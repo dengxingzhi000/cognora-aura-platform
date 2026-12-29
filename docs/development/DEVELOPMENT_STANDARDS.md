@@ -34,7 +34,8 @@
 遵循 [阿里巴巴 Java 开发手册](https://github.com/alibaba/p3c) 与 Google Java Style Guide。
 
 **强制要求**:
-- ✅ 使用 Java 21 特性（Record、Pattern Matching、Virtual Threads）
+- ✅ 使用 Java 25 特性（Record、Pattern Matching、Virtual Threads、ScopedValue、Flexible Constructor Bodies、Stream Gatherers、Unnamed Variables）
+- ⚠️ 不使用预览特性（Primitive Patterns、Structured Concurrency、Stable Values）；构建不启用 `--enable-preview`
 - ✅ 使用 Lombok 减少样板代码（@Data, @Builder, @Slf4j, @RequiredArgsConstructor）
 - ✅ 所有公共方法必须有 Javadoc 注释
 - ✅ 代码格式化使用 Google Java Format（自动格式化）
@@ -70,9 +71,9 @@ scm-{module}/
     │       ├── {Module}ServiceApplication.java  # 启动类
     │       ├── controller/        # REST 控制器
     │       ├── service/           # 业务逻辑层
-    │       │   ├── I{Entity}Service.java
-    │       │   └── impl/
-    │       │       └── {Entity}ServiceImpl.java
+    │       │   ├── {resource}/        # 按业务域分包，接口与实现同包
+    │       │   │   ├── {Entity}Service.java
+    │       │   │   └── {Entity}ServiceImpl.java
     │       ├── mapper/            # MyBatis Mapper
     │       ├── domain/
     │       │   ├── entity/        # 数据库实体
@@ -89,6 +90,40 @@ scm-{module}/
         └── mapper/                # MyBatis XML
 ```
 
+**包名与命名**: 包名全小写且与目录同名。包名大小写在 Windows/macOS 上不敏感，`Impl` 与 `impl`
+混用会在大小写不敏感的文件系统上互相覆盖，因此只允许小写。接口名**不带 `I` 前缀**
+（Google Java Style：`Collection` 而非 `ICollection`），实现类在接口名后加 `Impl` 后缀，
+接口与实现**同包**。
+
+### 1.2.1 CQRS 分包（多数据源服务）
+
+跨库读写拆成读侧与写侧两个包，其余按业务域分包；**接口与实现同包**：
+
+```
+com.cognora.{domain}.{module}.service/
+├── query/            # 读侧：只读接口 + 实现（@Slave 路由）
+│   ├── SysUserQueryService.java
+│   └── SysUserQueryServiceImpl.java
+├── command/          # 写侧：写接口 + 实现（@Master 路由，事务由调用方 @DSTransactional 负责）
+│   ├── SysUserCommandService.java
+│   └── SysUserCommandServiceImpl.java
+├── {resource}/       # 其余业务域：接口 + 实现同包（如 role、permission、config）
+├── decision/         # 决策引擎服务
+├── support/          # 无本模块接口的支撑组件与外部契约适配器（守卫、脱敏、UserDetailsService 适配）
+└── dubbo/            # Dubbo API 的实现
+```
+
+约定：
+
+- **按读写分侧，而不是按接口/实现分包**：分侧承载的是运行期语义（`@Slave`/`@Master` 路由、事务边界），
+  而接口/实现分离解决的是"替换实现"；服务模块内的接口只被同模块控制器消费，拆到独立子包收益有限，
+  反而让"读侧/写侧"的心智模型被多余的 `impl` 子包稀释。需要"接口与实现分离"时，
+  契约应当放到独立的 `api` 模块（Dubbo），而不是服务模块内部再拆一层。
+- **接口名不带 `I` 前缀**：`SysRoleService` + `SysRoleServiceImpl`，与 Google Java Style 一致。
+- 读侧接口只暴露读方法，写侧接口只暴露写方法。把读方法挂到写侧接口上会破坏分侧约定，
+  控制器也应当做到"读接口只调读侧服务、写接口只调写侧服务"。
+- 跨模块契约仍走 `api` 模块（Dubbo），不在服务模块内部再拆接口包。
+
 ### 1.3 Controller层规范
 
 #### 标准模板
@@ -100,7 +135,7 @@ import com.cognora.platform.common.domain.PageResult;
 import com.cognora.platform.common.log.annotation.AuditLog;
 import com.cognora.platform.common.response.ApiResponse;
 import com.cognora.{domain}.{module}.domain.dto.{Resource}DTO;
-import com.cognora.{domain}.{module}.service.I{Resource}Service;
+import com.cognora.{domain}.{module}.service.{resource}.{Resource}Service;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -123,7 +158,7 @@ import java.util.UUID;
 @Tag(name = "{资源}管理", description = "{资源}CRUD接口")
 public class {Resource}Controller {
 
-    private final I{Resource}Service {resource}Service;
+    private final {Resource}Service {resource}Service;
 
     /**
      * 分页查询{资源}列表
@@ -270,7 +305,7 @@ import java.util.UUID;
  * @author SCM Platform Team
  * @since 2025-12-26
  */
-public interface I{Resource}Service {
+public interface {Resource}Service {
 
     /**
      * 分页查询
@@ -302,7 +337,7 @@ public interface I{Resource}Service {
 #### 实现类模板
 
 ```java
-package com.cognora.{domain}.{module}.service.impl;
+package com.cognora.{domain}.{module}.service.{resource};
 
 import com.baomidou.dynamic.datasource.annotation.DS;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -312,7 +347,7 @@ import com.cognora.platform.common.exception.BusinessException;
 import com.cognora.{domain}.{module}.domain.dto.{Resource}DTO;
 import com.cognora.{domain}.{module}.domain.entity.{Resource};
 import com.cognora.{domain}.{module}.mapper.{Resource}Mapper;
-import com.cognora.{domain}.{module}.service.I{Resource}Service;
+import com.cognora.{domain}.{module}.service.{resource}.{Resource}Service;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -331,7 +366,7 @@ import java.util.UUID;
 @RequiredArgsConstructor
 @DS("{datasource}")  // 多租户数据源: "product", "order", "inventory"等
 public class {Resource}ServiceImpl extends ServiceImpl<{Resource}Mapper, {Resource}>
-        implements I{Resource}Service {
+        implements {Resource}Service {
 
     private final {Resource}Mapper {resource}Mapper;
 
@@ -1162,7 +1197,7 @@ Closes #123
 | 类型 | 命名规则 | 示例 |
 |-----|---------|------|
 | Controller | `{Entity}Controller` | `OrderController` |
-| Service 接口 | `I{Entity}Service` | `IOrderService` |
+| Service 接口 | `{Entity}Service` | `OrderService` |
 | Service 实现 | `{Entity}ServiceImpl` | `OrderServiceImpl` |
 | Mapper | `{Entity}Mapper` | `OrderMapper` |
 | Entity | `{Entity}` | `Order` |
@@ -2443,7 +2478,7 @@ public void updateLastLogin(UUID userId, String ip, String device) {
 
 ### 12.2 Service层检查清单
 
-- [ ] 包名: `com.cognora.{domain}.{module}.service.impl`
+- [ ] 包名: `com.cognora.{domain}.{module}.service.{resource}`（与接口同包，接口名不带 `I` 前缀）
 - [ ] 继承: `ServiceImpl<Mapper, Entity>`
 - [ ] 使用 `@RequiredArgsConstructor`
 - [ ] 添加 `@DS("{datasource}")` 数据源路由
@@ -2485,7 +2520,7 @@ public void updateLastLogin(UUID userId, String ip, String device) {
 ### B. 开发工具
 
 - IDE: IntelliJ IDEA 2024+
-- JDK: OpenJDK 21 (Temurin)
+- JDK: OpenJDK 25 (Temurin)
 - Maven: 3.10.3+
 - Docker: 24+
 - Git: 2.40+

@@ -3,7 +3,7 @@ package com.cognora.platform.system.controller;
 import com.cognora.platform.common.response.ApiResponse;
 import com.cognora.platform.system.domain.entity.SysStatusDict;
 import com.cognora.platform.system.domain.entity.SysStatusTransition;
-import com.cognora.platform.system.service.ISysStatusDictService;
+import com.cognora.platform.system.service.statusdict.SysStatusDictService;
 import com.cognora.platform.system.statemachine.StateMachineEngine;
 import com.cognora.platform.system.statemachine.TransitionCheckResult;
 import com.cognora.platform.system.statemachine.TransitionResult;
@@ -25,7 +25,7 @@ import static org.mockito.Mockito.when;
 class SysStatusDictControllerTest {
 
     @Mock
-    private ISysStatusDictService statusDictService;
+    private SysStatusDictService statusDictService;
 
     @Mock
     private StateMachineEngine stateMachineEngine;

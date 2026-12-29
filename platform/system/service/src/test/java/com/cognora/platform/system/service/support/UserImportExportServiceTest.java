@@ -9,8 +9,8 @@ import com.cognora.platform.common.exception.BusinessException;
 import com.cognora.platform.common.security.PermissionChecker;
 import com.cognora.platform.common.tenant.TenantContextHolder;
 import com.cognora.platform.system.mapper.SysUserMapper;
-import com.cognora.platform.system.service.command.ISysUserCommandService;
-import com.cognora.platform.system.service.query.ISysUserQueryService;
+import com.cognora.platform.system.service.command.SysUserCommandService;
+import com.cognora.platform.system.service.query.SysUserQueryService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -32,8 +32,8 @@ import static org.mockito.Mockito.when;
 
 class UserImportExportServiceTest {
 
-    private ISysUserCommandService commandService;
-    private ISysUserQueryService queryService;
+    private SysUserCommandService commandService;
+    private SysUserQueryService queryService;
     private SysUserMapper userMapper;
     private PasswordPolicyService passwordPolicyService;
     private PermissionChecker permissionChecker;
@@ -41,8 +41,8 @@ class UserImportExportServiceTest {
 
     @BeforeEach
     void setUp() {
-        commandService = mock(ISysUserCommandService.class);
-        queryService = mock(ISysUserQueryService.class);
+        commandService = mock(SysUserCommandService.class);
+        queryService = mock(SysUserQueryService.class);
         userMapper = mock(SysUserMapper.class);
         passwordPolicyService = mock(PasswordPolicyService.class);
         permissionChecker = mock(PermissionChecker.class);

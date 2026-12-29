@@ -4,7 +4,7 @@ import com.cognora.platform.common.log.annotation.AuditLog;
 import com.cognora.platform.common.response.ApiResponse;
 import com.cognora.platform.decision.rule.DecisionRule;
 import com.cognora.platform.decision.rule.RuleConflictDetector;
-import com.cognora.platform.system.service.DecisionRuleService;
+import com.cognora.platform.system.service.decision.DecisionRuleService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;

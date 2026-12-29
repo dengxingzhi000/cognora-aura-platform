@@ -6,7 +6,6 @@ import com.cognora.platform.common.dto.user.ResetPasswordResponse;
 import com.cognora.platform.common.dto.user.UpdateProfileRequest;
 import com.cognora.platform.common.dto.user.UpdateUserRequest;
 import com.cognora.platform.common.dto.user.UserDTO;
-import com.cognora.platform.common.dto.user.UserSessionDTO;
 import com.cognora.platform.common.log.util.LogUtils;
 import com.cognora.platform.common.exception.BusinessException;
 import com.cognora.platform.common.response.ApiResponse;
@@ -24,7 +23,7 @@ import com.cognora.platform.system.domain.entity.SysUser;
 import com.cognora.platform.system.domain.enums.UserStatus;
 import com.cognora.platform.system.event.DataSyncEventPublisher;
 import com.cognora.platform.system.mapper.SysUserMapper;
-import com.cognora.platform.system.service.query.ISysUserQueryService;
+import com.cognora.platform.system.service.query.SysUserQueryService;
 import com.cognora.platform.system.service.query.RoleCrossDatabaseQueryService;
 import com.cognora.platform.system.service.query.UserCrossDatabaseQueryService;
 import com.cognora.platform.system.service.support.PasswordPolicyService;
@@ -58,7 +57,7 @@ import java.util.UUID;
 @Slf4j
 @Service
 @RequiredArgsConstructor
-public class SysUserCommandServiceImpl implements ISysUserCommandService {
+public class SysUserCommandServiceImpl implements SysUserCommandService {
 
     private static final SecureRandom RANDOM = new SecureRandom();
     private static final String PASSWORD_CHARS =
@@ -73,7 +72,7 @@ public class SysUserCommandServiceImpl implements ISysUserCommandService {
             "/scm-file/api/public/files/%s/avatar?tenantId=%s";
 
     private final SysUserMapper userMapper;
-    private final ISysUserQueryService sysUserQueryService;
+    private final SysUserQueryService sysUserQueryService;
     private final UserCrossDatabaseQueryService userQueryService;
     private final RoleCrossDatabaseQueryService roleQueryService;
     private final UserRoleCrossDatabaseCommandService userRoleCommandService;
@@ -586,17 +585,6 @@ public class SysUserCommandServiceImpl implements ISysUserCommandService {
     @Transactional(rollbackFor = Exception.class)
     public void unlockUser(UUID id) {
         changeLifecycleStatus(id, UserStatus.ACTIVE, null, null, true, "UNLOCK");
-    }
-
-    @Override
-    public List<UserSessionDTO> listUserSessions(UUID id) {
-        userReadAccessGuard.requireReadable(id);
-        ApiResponse<List<UserSessionDTO>> response = authServiceClient.listUserSessions(id);
-        if (response == null || response.code() != 200 || response.data() == null) {
-            throw new BusinessException(ResultCode.SERVICE_UNAVAILABLE.getCode(),
-                    "认证服务不可用，无法查询会话");
-        }
-        return response.data();
     }
 
     @Override

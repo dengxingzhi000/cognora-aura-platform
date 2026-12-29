@@ -13,8 +13,8 @@ import com.cognora.platform.common.util.CsvUtils;
 import com.cognora.platform.common.web.enums.SensitiveType;
 import com.cognora.platform.common.web.util.SecurityUtils;
 import com.cognora.platform.system.mapper.SysUserMapper;
-import com.cognora.platform.system.service.command.ISysUserCommandService;
-import com.cognora.platform.system.service.query.ISysUserQueryService;
+import com.cognora.platform.system.service.command.SysUserCommandService;
+import com.cognora.platform.system.service.query.SysUserQueryService;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
@@ -53,8 +53,8 @@ public class UserImportExportService {
     private static final String EXPORT_HEADER =
             "username,realName,phone,email,status,deptName,roleNames,createTime,lastLoginTime,remark\n";
 
-    private final ISysUserCommandService userCommandService;
-    private final ISysUserQueryService userQueryService;
+    private final SysUserCommandService userCommandService;
+    private final SysUserQueryService userQueryService;
     private final SysUserMapper userMapper;
     private final PasswordPolicyService passwordPolicyService;
     private final PermissionChecker permissionChecker;

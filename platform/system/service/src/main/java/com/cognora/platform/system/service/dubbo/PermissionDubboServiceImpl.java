@@ -2,7 +2,7 @@ package com.cognora.platform.system.service.dubbo;
 
 import com.cognora.platform.common.dto.permission.ApiPermissionDTO;
 import com.cognora.platform.system.api.PermissionDubboService;
-import com.cognora.platform.system.service.ISysPermissionService;
+import com.cognora.platform.system.service.permission.SysPermissionService;
 import lombok.RequiredArgsConstructor;
 import org.apache.dubbo.config.annotation.DubboService;
 import org.springframework.stereotype.Component;
@@ -15,7 +15,7 @@ import java.util.UUID;
 @DubboService
 @Component
 public class PermissionDubboServiceImpl implements PermissionDubboService {
-    private final ISysPermissionService permissionService;
+    private final SysPermissionService permissionService;
 
     @Override
     public List<String> findPermissionsByUrl(String url, String method) {

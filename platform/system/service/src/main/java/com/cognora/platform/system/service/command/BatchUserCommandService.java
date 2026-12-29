@@ -34,7 +34,7 @@ public class BatchUserCommandService {
     private final SysUserMapper userMapper;
     private final UserCommandTemplate commandTemplate;
     private final StatusValidator statusValidator;
-    private final ISysUserCommandService userCommandService;
+    private final SysUserCommandService userCommandService;
 
     public BatchOperationResult enable(BatchUserRequest request) {
         return executeRows(request.getIds(), id -> changeStatus(id, true, null));

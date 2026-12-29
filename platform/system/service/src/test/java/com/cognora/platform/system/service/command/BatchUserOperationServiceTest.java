@@ -22,7 +22,7 @@ class BatchUserOperationServiceTest {
     private SysUserMapper userMapper;
     private UserCommandTemplate commandTemplate;
     private StatusValidator statusValidator;
-    private ISysUserCommandService userCommandService;
+    private SysUserCommandService userCommandService;
     private BatchUserCommandService service;
 
     @BeforeEach
@@ -30,7 +30,7 @@ class BatchUserOperationServiceTest {
         userMapper = mock(SysUserMapper.class);
         commandTemplate = mock(UserCommandTemplate.class);
         statusValidator = mock(StatusValidator.class);
-        userCommandService = mock(ISysUserCommandService.class);
+        userCommandService = mock(SysUserCommandService.class);
         service = new BatchUserCommandService(userMapper, commandTemplate, statusValidator, userCommandService);
     }
 

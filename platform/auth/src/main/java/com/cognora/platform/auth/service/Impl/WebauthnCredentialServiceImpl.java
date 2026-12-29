@@ -1,4 +1,4 @@
-package com.cognora.platform.auth.service.Impl;
+package com.cognora.platform.auth.service.impl;
 
 import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
 import com.cognora.platform.auth.domain.dto.WebauthnAuthenticationRequest;

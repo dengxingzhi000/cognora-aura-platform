@@ -1,4 +1,4 @@
-package com.cognora.platform.common.sentinel.exception.Impl;
+package com.cognora.platform.common.sentinel.exception.impl;
 
 import com.alibaba.csp.sentinel.slots.block.BlockException;
 import com.alibaba.csp.sentinel.slots.block.flow.FlowException;

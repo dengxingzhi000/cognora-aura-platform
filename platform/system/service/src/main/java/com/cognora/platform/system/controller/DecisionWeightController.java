@@ -3,7 +3,7 @@ package com.cognora.platform.system.controller;
 import com.cognora.platform.common.log.annotation.AuditLog;
 import com.cognora.platform.common.response.ApiResponse;
 import com.cognora.platform.decision.config.WeightProfile;
-import com.cognora.platform.system.service.DecisionWeightService;
+import com.cognora.platform.system.service.decision.DecisionWeightService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;

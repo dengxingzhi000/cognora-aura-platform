@@ -3,7 +3,7 @@ package com.cognora.platform.system.controller;
 import com.cognora.platform.common.dto.config.SysConfigItemDTO;
 import com.cognora.platform.common.log.annotation.AuditLog;
 import com.cognora.platform.common.response.ApiResponse;
-import com.cognora.platform.system.service.ISysConfigService;
+import com.cognora.platform.system.service.config.SysConfigService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
@@ -29,7 +29,7 @@ import java.util.List;
 @Tag(name = "系统配置", description = "平台级默认配置与租户覆盖配置的查询与修改。")
 public class SysConfigController {
 
-    private final ISysConfigService configService;
+    private final SysConfigService configService;
 
     @Operation(summary = "查询系统配置", description = "返回平台级默认值与当前租户覆盖的合并视图，每项标明来源。")
     @GetMapping

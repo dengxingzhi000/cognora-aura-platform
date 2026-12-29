@@ -3,9 +3,9 @@ package com.cognora.platform.system.service.dubbo;
 import com.cognora.platform.common.dto.user.UserDTO;
 import com.cognora.platform.common.dto.user.UserInfo;
 import com.cognora.platform.common.web.domain.SecurityUser;
-import com.cognora.platform.system.service.ISysPermissionService;
-import com.cognora.platform.system.service.command.ISysUserCommandService;
-import com.cognora.platform.system.service.query.ISysUserQueryService;
+import com.cognora.platform.system.service.permission.SysPermissionService;
+import com.cognora.platform.system.service.command.SysUserCommandService;
+import com.cognora.platform.system.service.query.SysUserQueryService;
 import com.cognora.platform.system.service.support.TwoFactorPersistenceService;
 import com.cognora.platform.system.api.UserDubboService;
 import lombok.RequiredArgsConstructor;
@@ -28,9 +28,9 @@ import java.util.UUID;
 @DubboService
 @Component
 public class UserDubboServiceImpl implements UserDubboService {
-    private final ISysUserQueryService sysUserQueryService;
-    private final ISysUserCommandService sysUserCommandService;
-    private final ISysPermissionService sysPermissionService;
+    private final SysUserQueryService sysUserQueryService;
+    private final SysUserCommandService sysUserCommandService;
+    private final SysPermissionService sysPermissionService;
     private final TwoFactorPersistenceService twoFactorPersistenceService;
 
     @Override
@@ -55,7 +55,6 @@ public class UserDubboServiceImpl implements UserDubboService {
 
     @Override
     public void updateLastLogin(UUID userId, String ipAddress, LocalDateTime loginTime) {
-        // 璋冪敤鐜版湁鏂规硶锛涘鏋滀笉闇€瑕侊紝鍒欏拷锟絣oginTime 鍙傛暟锟?
         sysUserCommandService.updateLastLogin(userId, ipAddress, loginTime);
     }
 

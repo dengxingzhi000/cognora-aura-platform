@@ -1620,10 +1620,8 @@ public class ApprovalCrossDatabaseQueryService {
 ```
 platform/system/service/src/main/java/com/cognora/platform/system/
 ├── service/
-│   ├── ISysUserService.java                      # Business service interface
-│   ├── ISysRoleService.java
-│   ├── Impl/
-│   │   ├── SysUserServiceImpl.java               # Business service implementation
+│   ├── role/                                      # 业务域包：接口与实现同包
+│   │   ├── SysRoleService.java
 │   │   └── SysRoleServiceImpl.java
 │   ├── query/                                    # CQRS Query Services
 │   │   ├── UserCrossDatabaseQueryService.java
