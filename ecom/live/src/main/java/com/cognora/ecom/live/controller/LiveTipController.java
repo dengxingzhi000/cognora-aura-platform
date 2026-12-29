@@ -6,6 +6,7 @@ import com.cognora.ecom.live.domain.dto.TipPaidRequest;
 import com.cognora.ecom.live.domain.entity.LiveTip;
 import com.cognora.ecom.live.domain.vo.LiveTipRankItem;
 import com.cognora.ecom.live.service.ILiveTipService;
+import com.cognora.platform.common.log.util.LogUtils;
 import com.cognora.platform.common.web.ownership.OwnershipGuard;
 import com.cognora.platform.common.web.util.SecurityUtils;
 import io.swagger.v3.oas.annotations.Operation;
@@ -80,7 +81,8 @@ public class LiveTipController {
     @PostMapping("/tips/{tipNo}/paid")
     public boolean paid(@Parameter(description = "打赏单号") @PathVariable String tipNo,
                         @RequestBody TipPaidRequest request) {
-        log.info("[API] Live tip paid callback: tipNo={}, paymentNo={}", tipNo, request.getPaymentNo());
+        log.info("[API] Live tip paid callback: tipNo={}, paymentNo={}",
+                LogUtils.sanitizeForLog(tipNo), LogUtils.sanitizeForLog(request.getPaymentNo()));
         return tipService.markPaid(tipNo, request);
     }
 }

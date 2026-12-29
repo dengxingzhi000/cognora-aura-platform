@@ -4,6 +4,7 @@ import com.cognora.ecom.live.config.LiveProperties;
 import com.cognora.ecom.live.realtime.LiveMetrics;
 import com.cognora.ecom.live.realtime.LiveRedisKeys;
 import com.cognora.ecom.live.service.ILiveRateLimiterService;
+import com.cognora.platform.common.log.util.LogUtils;
 import com.cognora.platform.common.tenant.TenantContextHolder;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -70,7 +71,8 @@ public class LiveRateLimiterServiceImpl implements ILiveRateLimiterService {
             return ChatDecision.ALLOWED;
         } catch (DataAccessException ex) {
             metrics.rateLimitDegraded();
-            log.warn("Chat rate limit degraded (redis unavailable): roomId={}, userId={}", roomId, sanitizeForLog(userId), ex);
+            log.warn("Chat rate limit degraded (redis unavailable): roomId={}, userId={}",
+                    roomId, LogUtils.sanitizeForLog(userId), ex);
             return ChatDecision.ALLOWED;
         }
     }
@@ -95,19 +97,9 @@ public class LiveRateLimiterServiceImpl implements ILiveRateLimiterService {
             return true;
         } catch (DataAccessException ex) {
             metrics.rateLimitDegraded();
-            log.warn("Like rate limit degraded (redis unavailable): roomId={}, userId={}", roomId, sanitizeForLog(userId), ex);
+            log.warn("Like rate limit degraded (redis unavailable): roomId={}, userId={}",
+                    roomId, LogUtils.sanitizeForLog(userId), ex);
             return true;
         }
-    }
-
-    private String sanitizeForLog(String value) {
-        if (value == null) {
-            return null;
-        }
-        return value
-                .replace('\n', '_')
-                .replace('\r', '_')
-                .replace('\t', '_')
-                .replaceAll("\\p{Cntrl}", "");
     }
 }
