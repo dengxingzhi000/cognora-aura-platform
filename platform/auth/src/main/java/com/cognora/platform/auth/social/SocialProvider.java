@@ -73,7 +73,10 @@ enum SocialProvider {
         }
         JsonNode response = http.post().uri(tokenEndpoint).contentType(MediaType.APPLICATION_FORM_URLENCODED)
                 .body(form).retrieve().body(JsonNode.class);
-        String idToken = response == null ? null : response.path("id_token").asText(null);
+        JsonNode idTokenNode = response == null ? null : response.path("id_token");
+        String idToken = (idTokenNode == null || idTokenNode.isMissingNode() || idTokenNode.isNull())
+                ? null
+                : idTokenNode.asText();
         if (!StringUtils.hasText(idToken)) {
             throw new IllegalArgumentException("Missing provider ID token");
         }
