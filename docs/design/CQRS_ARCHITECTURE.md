@@ -339,38 +339,47 @@ Command services handle **write operations** with strong consistency guarantees.
 public class UserRoleCrossDatabaseCommandService {
 
     // Permanent Role Assignment
-    @Master(reason = "写操作必须走主库")
-    @Transactional(rollbackFor = Exception.class)
+    @Master(reason = "Write operation must use master database")
+    @Timed(value = "cross_db_command", extraTags = {"method", "batchInsertUserRoles"})
     int batchInsertUserRoles(UUID userId, List<UUID> roleIds, UUID createBy);
 
     // Temporary Role Assignment
-    @Master
-    @Transactional
+    @Master(reason = "Write operation must use master database")
+    @Timed(value = "cross_db_command", extraTags = {"method", "batchInsertTemporaryUserRoles"})
     int batchInsertTemporaryUserRoles(UUID userId, List<UUID> roleIds,
                                       LocalDateTime effectiveTime,
                                       LocalDateTime expireTime,
                                       UUID createBy);
 
     // Role Removal
-    @Master
-    @Transactional
+    @Master(reason = "Write operation must use master database")
+    @Timed(value = "cross_db_command", extraTags = {"method", "deleteUserRoles"})
     int deleteUserRoles(UUID userId);
 
     // Temporary Role Management
-    @Master
-    @Transactional
+    @Master(reason = "Write operation must use master database")
+    @Timed(value = "cross_db_command", extraTags = {"method", "extendTemporaryRole"})
     int extendTemporaryRole(UUID userId, UUID roleId, LocalDateTime newExpireTime);
 
-    @Master
-    @Transactional
+    @Master(reason = "Write operation must use master database")
+    @Timed(value = "cross_db_command", extraTags = {"method", "terminateTemporaryRole"})
     int terminateTemporaryRole(UUID userId, UUID roleId);
 }
 ```
 
 **Transaction Boundaries**:
-- Each method is a single transaction
+- The caller owns the transaction (`@DSTransactional`); the service deliberately opens no Spring
+  transaction, otherwise the connection is bound to the primary datasource and the following
+  `@DS("permission")` switch fails
 - All operations target db_permission
 - Strong consistency via `@Master` annotation
+
+**Guards**:
+- Every write validates the tenant context first and throws `BusinessException(TENANT_CONTEXT_MISSING)`
+  when it is missing — the tenant interceptor skips the `tenant_id` filter in that case, so writes
+  would otherwise cross tenant boundaries
+- Missing arguments perform no write, return `0` and log a WARN entry
+- Batch inserts drop `null` and duplicate role IDs before writing
 
 #### 3.2.2 DeptRoleCrossDatabaseCommandService
 
@@ -2079,11 +2088,14 @@ public class UserRoleEventListener {
 
 | Method | Return Type | Parameters | Description | Transaction |
 |--------|-------------|------------|-------------|-------------|
-| `batchInsertUserRoles` | `int` | `UUID userId, List<UUID> roleIds, UUID createBy` | Insert permanent roles | Yes |
-| `batchInsertTemporaryUserRoles` | `int` | `UUID userId, List<UUID> roleIds, LocalDateTime effectiveTime, LocalDateTime expireTime, UUID createBy` | Insert temporary roles | Yes |
-| `deleteUserRoles` | `int` | `UUID userId` | Delete all user roles | Yes |
-| `extendTemporaryRole` | `int` | `UUID userId, UUID roleId, LocalDateTime newExpireTime` | Extend temporary role | Yes |
-| `terminateTemporaryRole` | `int` | `UUID userId, UUID roleId` | Terminate temporary role | Yes |
+| `batchInsertUserRoles` | `int` | `UUID userId, List<UUID> roleIds, UUID createBy` | Insert permanent roles | Caller-owned (`@DSTransactional`) |
+| `batchInsertTemporaryUserRoles` | `int` | `UUID userId, List<UUID> roleIds, LocalDateTime effectiveTime, LocalDateTime expireTime, UUID createBy` | Insert temporary roles | Caller-owned (`@DSTransactional`) |
+| `deleteUserRoles` | `int` | `UUID userId` | Delete all user roles | Caller-owned (`@DSTransactional`) |
+| `extendTemporaryRole` | `int` | `UUID userId, UUID roleId, LocalDateTime newExpireTime` | Extend temporary role | Caller-owned (`@DSTransactional`) |
+| `terminateTemporaryRole` | `int` | `UUID userId, UUID roleId` | Terminate temporary role | Caller-owned (`@DSTransactional`) |
+
+All methods validate the tenant context before writing and return `0` (with a WARN log) when the
+arguments are incomplete.
 
 ### DeptRoleCrossDatabaseCommandService API
 

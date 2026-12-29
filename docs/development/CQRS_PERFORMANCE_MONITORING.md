@@ -103,7 +103,17 @@ public SysUser getUserBasicInfo(UUID userId) {
 }
 ```
 
-**Metric Naming Convention**: `cross_db_query`
+**Metric Naming Convention**: `cross_db_query` (reads) / `cross_db_command` (writes)
+
+Command services use the same annotation under a separate metric name, so write latency never
+mixes into the query dashboards:
+
+```java
+@Timed(value = "cross_db_command", extraTags = {"method", "batchInsertUserRoles"})
+public int batchInsertUserRoles(UUID userId, List<UUID> roleIds, UUID createBy) {
+    // Method implementation
+}
+```
 
 **Tags** (Dimensions):
 - `method` - Specific method name (e.g., `getUserBasicInfo`, `findUserRolesWithNames`)
@@ -121,6 +131,8 @@ For each `@Timed` method, Micrometer generates:
 | `cross_db_query_seconds_sum` | Counter | Total execution time | seconds |
 | `cross_db_query_seconds_max` | Gauge | Maximum execution time | seconds |
 | `cross_db_query_seconds_bucket` | Histogram | Latency distribution | seconds |
+
+Command services expose the same four series under `cross_db_command_*`.
 
 **Example Prometheus Query**:
 ```promql
