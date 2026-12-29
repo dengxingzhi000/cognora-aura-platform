@@ -34,6 +34,11 @@ public class GatewayCorsConfig {
         configuration.setMaxAge(3600L);
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        CorsConfiguration appleCallback = new CorsConfiguration(configuration);
+        appleCallback.addAllowedOriginPattern("https://appleid.apple.com");
+        appleCallback.setAllowedMethods(List.of("POST"));
+        source.registerCorsConfiguration("/platform-auth/api/auth/oauth2/apple/callback", appleCallback);
+        source.registerCorsConfiguration("/auth/api/auth/oauth2/apple/callback", appleCallback);
         source.registerCorsConfiguration("/**", configuration);
         return source;
     }

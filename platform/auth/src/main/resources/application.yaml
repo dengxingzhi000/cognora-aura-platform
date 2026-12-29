@@ -109,6 +109,27 @@ security:
   uaa:
     enabled: true
 
+cognora:
+  tenant:
+    exclude-paths:
+      - /actuator/**
+      - /v3/api-docs/**
+      - /api/auth/oauth2/**
+  auth:
+    social:
+      enabled: ${SOCIAL_AUTH_ENABLED:false}
+      tenant-id: ${SOCIAL_AUTH_TENANT_ID:}
+      frontend-base-url: ${SOCIAL_AUTH_FRONTEND_BASE_URL:}
+      auto-provision: ${SOCIAL_AUTH_AUTO_PROVISION:false}
+      google:
+        client-id: ${GOOGLE_CLIENT_ID:}
+        client-secret: ${GOOGLE_CLIENT_SECRET:}
+        redirect-uri: ${GOOGLE_REDIRECT_URI:}
+      apple:
+        client-id: ${APPLE_SERVICE_ID:}
+        client-secret: ${APPLE_CLIENT_SECRET:}
+        redirect-uri: ${APPLE_REDIRECT_URI:}
+
 # 两个前端入口的登录客户端注册表；受众由服务端固定，客户端无法自行选择。
 auth:
   clients:

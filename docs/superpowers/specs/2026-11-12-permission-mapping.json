@@ -4743,6 +4743,61 @@
           "exemptReason": "exemptPaths"
         },
         {
+          "file": "platform/auth/src/main/java/com/cognora/platform/auth/social/SocialAuthController.java",
+          "class": "SocialAuthController",
+          "javaMethod": "exchange",
+          "httpMethod": "POST",
+          "path": "/api/auth/oauth2/exchange",
+          "code": null,
+          "codes": [],
+          "exempt": true,
+          "exemptReason": "whitelist"
+        },
+        {
+          "file": "platform/auth/src/main/java/com/cognora/platform/auth/social/SocialAuthController.java",
+          "class": "SocialAuthController",
+          "javaMethod": "providers",
+          "httpMethod": "GET",
+          "path": "/api/auth/oauth2/providers",
+          "code": null,
+          "codes": [],
+          "exempt": true,
+          "exemptReason": "whitelist"
+        },
+        {
+          "file": "platform/auth/src/main/java/com/cognora/platform/auth/social/SocialAuthController.java",
+          "class": "SocialAuthController",
+          "javaMethod": "authorize",
+          "httpMethod": "GET",
+          "path": "/api/auth/oauth2/{provider}/authorize",
+          "code": null,
+          "codes": [],
+          "exempt": true,
+          "exemptReason": "whitelist"
+        },
+        {
+          "file": "platform/auth/src/main/java/com/cognora/platform/auth/social/SocialAuthController.java",
+          "class": "SocialAuthController",
+          "javaMethod": "callback",
+          "httpMethod": "GET",
+          "path": "/api/auth/oauth2/{provider}/callback",
+          "code": null,
+          "codes": [],
+          "exempt": true,
+          "exemptReason": "whitelist"
+        },
+        {
+          "file": "platform/auth/src/main/java/com/cognora/platform/auth/social/SocialAuthController.java",
+          "class": "SocialAuthController",
+          "javaMethod": "callback",
+          "httpMethod": "POST",
+          "path": "/api/auth/oauth2/{provider}/callback",
+          "code": null,
+          "codes": [],
+          "exempt": true,
+          "exemptReason": "whitelist"
+        },
+        {
           "file": "platform/auth/src/main/java/com/cognora/platform/auth/controller/SysAuthController.java",
           "class": "SysAuthController",
           "javaMethod": "refreshToken",

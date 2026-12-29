@@ -51,12 +51,14 @@ public class GatewaySecurityConfig {
                         .pathMatchers(
                                 "/platform-auth/api/auth/login",
                                 "/platform-auth/api/auth/refresh",
+                                "/platform-auth/api/auth/oauth2/**",
                                 "/platform-auth/oauth2/**",
                                 "/platform-auth/api/public/**",
                                 // Transitional aliases used by the SPA before it moves
                                 // to the canonical /platform-* prefixes.
                                 "/auth/api/auth/login",
                                 "/auth/api/auth/refresh",
+                                "/auth/api/auth/oauth2/**",
                                 "/auth/oauth2/**",
                                 "/auth/api/public/**",
                                 // Channel callbacks carry no platform JWT; the payment

@@ -81,6 +81,7 @@ WHITELIST = [
     "/api/auth/login",
     "/api/auth/register",
     "/api/auth/refresh",
+    "/api/auth/oauth2/**",
     "/actuator/health",
 ]
 

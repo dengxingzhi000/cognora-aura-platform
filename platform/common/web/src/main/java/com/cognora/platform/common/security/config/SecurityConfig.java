@@ -127,6 +127,7 @@ public class SecurityConfig {
                                 "/api/auth/login",
                                 "/api/auth/register",
                                 "/api/auth/refresh",
+                                "/api/auth/oauth2/**",
                                 "/api/auth/logout",
                                 // Signed service-to-service audit write channel. Only scm-audit
                                 // exposes this route; AuditWriteRequestGuard enforces the HMAC.
@@ -221,6 +222,10 @@ public class SecurityConfig {
         configuration.setMaxAge(3600L);
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        CorsConfiguration appleCallback = new CorsConfiguration(configuration);
+        appleCallback.addAllowedOriginPattern("https://appleid.apple.com");
+        appleCallback.setAllowedMethods(List.of("POST"));
+        source.registerCorsConfiguration("/api/auth/oauth2/apple/callback", appleCallback);
         source.registerCorsConfiguration("/**", configuration);
 
         return source;

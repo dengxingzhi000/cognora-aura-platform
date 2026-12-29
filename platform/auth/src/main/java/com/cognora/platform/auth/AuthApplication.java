@@ -1,9 +1,11 @@
 package com.cognora.platform.auth;
 
+import com.cognora.platform.auth.social.SocialAuthProperties;
 import org.apache.dubbo.config.spring.context.annotation.EnableDubbo;
 import org.mybatis.spring.annotation.MapperScan;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.cache.annotation.EnableCaching;
 import org.springframework.cloud.client.discovery.EnableDiscoveryClient;
 import org.springframework.context.annotation.ComponentScan;
@@ -19,6 +21,7 @@ import org.springframework.transaction.annotation.EnableTransactionManagement;
  * @version 1.0
  */
 @SpringBootApplication
+@EnableConfigurationProperties(SocialAuthProperties.class)
 @EnableDiscoveryClient
 @EnableAsync
 @MapperScan({"com.cognora.platform.common.log.mapper", "com.cognora.platform.auth.mapper"})

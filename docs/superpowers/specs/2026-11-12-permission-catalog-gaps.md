@@ -18,15 +18,15 @@
 | 指标 | 数量 |
 | --- | ---: |
 | 服务（有 controller 的模块） | 26 |
-| 端点总数 | 1004 |
+| 端点总数 | 1009 |
 | 运行时候选码 > 1 的端点 | 150 |
 | seed 目录行 / 唯一 (url, method) 对 | 779 / 778 |
 | 已映射到权限码 | 790 |
-| 豁免端点 | 161 |
+| 豁免端点 | 166 |
 | 其中既命中目录又被豁免 | 24 |
 | **目录缺口** | **77** |
 
-`已映射 + 豁免 - 既映射又豁免 + 缺口 = 790 + 161 - 24 + 77 = 1004`。「既命中目录又被豁免」的端点（如 `/api/v1/payments/{id}`）运行时先命中豁免，目录行不参与放行。
+`已映射 + 豁免 - 既映射又豁免 + 缺口 = 790 + 166 - 24 + 77 = 1009`。「既命中目录又被豁免」的端点（如 `/api/v1/payments/{id}`）运行时先命中豁免，目录行不参与放行。
 
 豁免端点按规则分布：
 
@@ -35,7 +35,7 @@
 | `exemptPaths` | 145 |
 | `internalSignaturePaths` | 9 |
 | `signatureOrPermissionPaths` | 5 |
-| `whitelist` | 2 |
+| `whitelist` | 7 |
 
 ## 各服务概览
 
@@ -54,7 +54,7 @@
 | `platform/agent` | 43 | 42 | 0 | 1 |
 | `platform/approval/service` | 10 | 10 | 0 | 0 |
 | `platform/audit/service` | 10 | 9 | 1 | 0 |
-| `platform/auth` | 23 | 0 | 14 | 9 |
+| `platform/auth` | 28 | 0 | 19 | 9 |
 | `platform/document/service` | 21 | 21 | 0 | 0 |
 | `platform/file/service` | 14 | 13 | 1 | 0 |
 | `platform/inventory/service` | 57 | 35 | 6 | 17 |
