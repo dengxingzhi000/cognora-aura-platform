@@ -1,4 +1,4 @@
-package com.cognora.platform.system.repository;
+package com.cognora.platform.system.service.decision;
 
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;

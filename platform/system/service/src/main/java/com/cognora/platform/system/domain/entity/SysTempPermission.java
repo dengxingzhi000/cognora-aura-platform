@@ -9,7 +9,7 @@ import java.time.LocalDateTime;
 import java.util.UUID;
 
 /**
- * 涓存椂鏉冮檺锟?鐢ㄤ簬涓存椂鎺堟潈
+ * 临时权限表- 用于临时授权
  *
  * @author Deng
  * @since 2025-12-17
@@ -20,35 +20,44 @@ import java.util.UUID;
 @TableName("sys_temp_permission")
 public class SysTempPermission {
 
+    /** 临时权限 ID。 */
     @TableId(value = "id", type = IdType.ASSIGN_UUID)
     private UUID id;
 
+    /** 用户 ID（跨库关联 db_user.sys_user）。 */
     @TableField("user_id")
     private UUID userId;
 
+    /** 权限 ID（外键关联 sys_permission）。 */
     @TableField("permission_id")
     private UUID permissionId;
 
+    /** 审批 ID（跨库关联 db_approval.sys_permission_approval）。 */
     @TableField("approval_id")
     private UUID approvalId;
 
+    /** 生效时间。 */
     @TableField("effective_time")
     private LocalDateTime effectiveTime;
 
+    /** 过期时间。 */
     @TableField("expire_time")
     private LocalDateTime expireTime;
 
+    /** 状态：0-禁用，1-启用。 */
     @TableField("status")
     private Integer status;
 
+    /** 创建时间。 */
     @TableField(value = "create_time", fill = FieldFill.INSERT)
     private LocalDateTime createTime;
 
+    /** 创建人 ID。 */
     @TableField(value = "create_by", fill = FieldFill.INSERT)
     private UUID createBy;
 
     /**
-     * 鍒ゆ柇鏄惁鍦ㄦ湁鏁堟湡锟?
+     * 判断是否在有效期内
      */
     public boolean isEffective() {
         if (status == null || status != 1) {

@@ -7,14 +7,13 @@ import com.cognora.platform.system.domain.entity.SysPermission;
 import org.apache.ibatis.annotations.*;
 
 import java.io.Serializable;
-import java.security.Permission;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
 /**
  * <p>
- * 鏉冮檺锟組apper 鎺ュ彛
+ * 权限表 Mapper 接口
  * </p>
  *
  * @author author
@@ -25,7 +24,7 @@ import java.util.UUID;
 public interface SysPermissionMapper extends BaseMapper<SysPermission> {
 
     /**
-     * 鏌ヨ鐢ㄦ埛鏉冮檺
+     * 查询用户权限
      */
     @Select("""
             SELECT DISTINCT p.permission_code FROM sys_permission p
@@ -39,7 +38,7 @@ public interface SysPermissionMapper extends BaseMapper<SysPermission> {
     Set<String> findAllPermissionsByUserId(@Param("userId") UUID userId);
 
     /**
-     * 鏌ヨ鐢ㄦ埛瑙掕壊
+     * 查询用户角色
      */
     @Select("""
             SELECT DISTINCT r.role_code FROM sys_role r
@@ -52,26 +51,26 @@ public interface SysPermissionMapper extends BaseMapper<SysPermission> {
     Set<String> findRolesByUserId(@Param("userId") UUID userId);
 
     /**
-     * 鏌ヨ瑙掕壊鏉冮檺锟?
+     * 查询角色权限树
      */
     @Select("""
             SELECT * FROM sys_permission WHERE status = 1 AND NOT deleted
             ORDER BY sort_order ASC
             """)
-    List<SysPermission> findPermissionTree();
+    List<SysPermission> findEnabledPermissions();
 
     /**
-     * 鏍规嵁瑙掕壊 ID鏌ヨ鏉冮檺
+     * 根据角色 ID查询权限
      */
     @Select("""
             SELECT p.* FROM sys_permission p
             INNER JOIN sys_role_permission rp ON p.id = rp.permission_id
             WHERE rp.role_id = #{roleId} AND p.status = 1 AND NOT p.deleted
             """)
-    List<Permission> findPermissionsByRoleId(@Param("roleId") UUID roleId);
+    List<SysPermission> findPermissionsByRoleId(@Param("roleId") UUID roleId);
 
     /**
-     * 妫€鏌ヨ祫婧愭潈锟?
+     * 检查资源权限
      */
     @Select("""
             <script>
@@ -89,7 +88,7 @@ public interface SysPermissionMapper extends BaseMapper<SysPermission> {
                                     @Param("permission") String permission);
 
     /**
-     * 鏌ヨ鐢ㄦ埛鑿滃崟锟?
+     * 查询用户菜单树
      */
     @Select("""
             SELECT DISTINCT p.* FROM sys_permission p
@@ -111,7 +110,7 @@ public interface SysPermissionMapper extends BaseMapper<SysPermission> {
     List<PermissionDTO> findMenuTreeByUserId(@Param("userId") UUID userId);
 
     /**
-     * 鏌ヨ瀛愭潈锟?
+     * 查询子权限
      */
     @Select("""
             SELECT * FROM sys_permission
@@ -141,7 +140,7 @@ public interface SysPermissionMapper extends BaseMapper<SysPermission> {
                                                     @Param("method") String method);
 
     /**
-     * 妫€鏌ユ潈闄愮紪鐮佹槸鍚﹀瓨锟?
+     * 检查权限编码是否存在
      */
     @Select("""
             SELECT COUNT(*) > 0 FROM sys_permission

@@ -107,7 +107,7 @@ public class SysPermissionServiceImpl extends ServiceImpl<SysPermissionMapper, S
     @Cacheable(value = "permissionTree",
                key = "T(com.cognora.platform.common.tenant.TenantCacheKeys).global('permissionTree')")
     public List<PermissionDTO> getPermissionTree() {
-        List<SysPermission> permissions = getBaseMapper().findPermissionTree();
+        List<SysPermission> permissions = getBaseMapper().findEnabledPermissions();
 
         List<PermissionDTO> permissionDTOs = permissions.stream()
                 .map(this::convertToDTO)

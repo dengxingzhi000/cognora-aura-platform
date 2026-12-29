@@ -15,7 +15,7 @@ import org.springframework.stereotype.Service;
 import java.util.Set;
 
 /**
- * UserDetailsService 瀹炵幇
+ * UserDetailsService 实现
  *
  * @author Deng
  * createData 2025/10/14 14:54
@@ -36,17 +36,17 @@ public class UserDetailsServiceImpl implements UserDetailsService {
             unless = "#result == null"
     )
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
-        // 1. 锟絛b_user 搴撴煡璇㈢敤鎴峰熀鏈俊锟?
+        // 1. 从 db_user 库查询用户基本信息
         var user = sysUserMapper.findByUsername(username);
         if (user == null || user.getDeleted()) {
             log.warn("User not found: {}", username);
             throw new UsernameNotFoundException("User not found or deleted: " + username);
         }
 
-        // 2. 锟絛b_permission 搴撴煡璇㈢敤鎴疯鑹诧紙璺ㄥ簱鏌ヨ锟?
+        // 2. 从 db_permission 库查询用户角色（跨库查询）
         Set<String> roles = sysUserRoleMapper.findRoleCodesByUserId(user.getId());
 
-        // 3. 锟絛b_permission 搴撴煡璇㈢敤鎴锋潈闄愶紙璺ㄥ簱鏌ヨ锟?
+        // 3. 从 db_permission 库查询用户权限（跨库查询）
         Set<String> permissions = sysUserRoleMapper.findPermissionCodesByUserId(user.getId());
 
         SecurityUser securityUser = SecurityUser.builder()

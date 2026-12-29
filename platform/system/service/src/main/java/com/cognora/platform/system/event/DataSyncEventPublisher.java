@@ -18,10 +18,10 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * 鏁版嵁鍚屾浜嬩欢鍙戝竷锟?
+ * 数据同步事件发布器
  * <p>
- * 灏佽涓氬姟瀹炰綋锟紻ataSyncEvent 鐨勮浆鎹紝
- * 濮旀墭缁欏叏灞€ DataSyncPublisher 鍙戝竷锟終afka
+ * 封装业务实体到 DataSyncEvent 的转换，
+ * 委托给全局 DataSyncPublisher 发布到 Kafka
  *
  * @author Deng
  * @since 2025-12-16

@@ -1,4 +1,4 @@
-package com.cognora.platform.system.repository;
+package com.cognora.platform.system.service.decision;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;

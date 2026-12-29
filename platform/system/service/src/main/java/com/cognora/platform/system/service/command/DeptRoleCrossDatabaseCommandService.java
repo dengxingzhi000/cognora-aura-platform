@@ -9,9 +9,9 @@ import org.springframework.stereotype.Service;
 import java.util.UUID;
 
 /**
- * 閮ㄩ棬瑙掕壊璺ㄥ簱鍛戒护鏈嶅姟
+ * 部门角色跨库命令服务
  * <p>
- * 澶勭悊閮ㄩ棬瑙掕壊鍏宠仈鐨勫啓鎿嶄綔锛坉b_permission锟?
+ * 处理部门角色关联的写操作（db_permission）
  *
  * @author Deng
  * @since 2025-01-16
@@ -23,13 +23,13 @@ public class DeptRoleCrossDatabaseCommandService {
     private final SysRoleDeptMapper roleDeptMapper;
 
     /**
-     * 鍒犻櫎閮ㄩ棬鐨勮鑹插叧锟?
+     * 删除部门的角色关联
      * <p>
-     * 鐢ㄤ簬鍒犻櫎閮ㄩ棬鏃舵竻锟絛b_permission.sys_role_dept 涓殑鍏宠仈鏁版嵁
-     * 璺ㄥ簱鎿嶄綔锛歞b_org 锟絛b_permission
+     * 用于删除部门时清理 db_permission.sys_role_dept 中的关联数据
+     * 跨库操作：db_org → db_permission
      *
-     * @param deptId 閮ㄩ棬 ID
-     * @return 鍒犻櫎琛屾暟
+     * @param deptId 部门 ID
+     * @return 删除行数
      */
     @Master(reason = "Write operation must use master database")
     public int deleteRoleDeptsByDeptId(UUID deptId) {

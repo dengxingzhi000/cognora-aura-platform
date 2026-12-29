@@ -25,7 +25,7 @@ import java.util.UUID;
 public class DeptSyncExecutor {
 
     /**
-     * 同步部门信息到 {@code db_audit}（占位实现）。
+     * 同步部门信息到 audit 库
      *
      * @param deptId   部门 ID
      * @param deptName 部门名称
@@ -43,7 +43,7 @@ public class DeptSyncExecutor {
     }
 
     /**
-     * 同步部门信息到 {@code db_approval}（占位实现）。
+     * 同步部门信息到 approval 库
      *
      * @param deptId   部门 ID
      * @param deptName 部门名称
