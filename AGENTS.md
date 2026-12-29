@@ -1,7 +1,7 @@
 # AGENTS.md
 
-Working notes for AI agents. Verified against code/config on 2026-12-18; if this file conflicts with code, trust the code
-and fix this file in the same change. Java 21 / Spring Boot 4 monorepo; the Next.js frontend (`cognora-aura-web`) and the
+Working notes for AI agents. Verified against code/config on 2026-12-28; if this file conflicts with code, trust the code
+and fix this file in the same change. Java 25 / Spring Boot 4 monorepo; the Next.js frontend (`cognora-aura-web`) and the
 two agent runtimes (`enterprise-agent`, `browser-agent-spike`) live in separate repositories.
 
 ## Build
@@ -21,11 +21,14 @@ mvn verify -Djacoco.skip=false -f com.scm.parent/pom.xml # CI passes TSV thresho
 - `-pl` is relative to `com.scm.parent/` (`-pl ../scm/order/service`; `-pl scm/order/service` fails). Fresh clone: install `bom/pom.xml` first; `cognora-bom`
   and `platform/common/*` aren't in `~/.m2` — use `-am` or full `install`. CI also runs `mvn install -N -DskipTests -f com.scm.parent/pom.xml` before `-pl`
   because Maven fetches parent POMs from the repo, not the reactor.
-- Toolchain: `java` is GraalVM JDK 21; `mvn` is **not on PATH**. `build.bat`/`mvnw.bat` hard-code the original dev-box JDK and Maven 3.10.3 under
+- Toolchain: `java` is JDK 25 (GraalVM/Temurin); `mvn` is **not on PATH**. `build.bat`/`mvnw.bat` select a JDK 25 from `%USERPROFILE%\.jdks`
+  (`graalvm-jdk-25*`, `temurin-25*`, `jdk-25*`) or fall back to `JAVA_HOME` (they fail fast when it is not 25), and hard-code the Maven 3.10.3 under
   `~/.m2/wrapper/dists/apache-maven-3.10.3-bin/apache-maven-3.10.3`; call that `mvn.cmd` directly or put Maven 3.10.x on `PATH`. Maven 3.10.x raises
   POM validation to errors (duplicate plugins/dependencies, malformed coordinates) — fix the POM instead of passing `-Dmaven.resolver.validation=off`.
-- **Baseline:** Java 21, Spring Boot **4.2.1**, Spring Cloud **2026.0.1**, Spring Cloud Alibaba **2025.1.0.0** (SCA is the Boot 4.2 ceiling — check SCA before
-  bumping). JSON is **Jackson 3 only**: `tools.jackson.databind.*`; `@JsonSerialize`/`@JsonDeserialize` from `tools.jackson.databind.annotation`; only core
+- **Baseline:** Java 25, Spring Boot **4.2.1**, Spring Cloud **2026.0.1**, Spring Cloud Alibaba **2025.1.0.0** (SCA is the Boot 4.2 ceiling — check SCA before
+  bumping). JDK 25 idioms in use: `ScopedValue` for request-scoped immutable context (see `AuthTokenContext`; do not add new `ThreadLocal` request context),
+  flexible constructor bodies (validate before `this(...)`/`super(...)`), Stream Gatherers (`Gatherers.windowFixed`), unnamed variables `_`. Preview features
+  (primitive patterns, structured concurrency, stable values) are not enabled — do not use them. JSON is **Jackson 3 only**: `tools.jackson.databind.*`; `@JsonSerialize`/`@JsonDeserialize` from `tools.jackson.databind.annotation`; only core
   annotations stay in `com.fasterxml.jackson.annotation` (plus JJWT's Jackson 2 runtime). Never add `com.fasterxml.jackson.databind`: Boot 4's Jackson 3
   `JsonMapper` silently ignores Jackson 2 databind annotations (snowflake IDs stop being strings, `@Sensitive` stops masking).
 - **Pinned:** `mybatis-plus-spring-boot4-starter` 3.5.19, `dynamic-datasource-spring-boot4-starter` 4.6.0, Dubbo 3.3.7, Seata `org.apache.seata:*` 2.5.0 (no
