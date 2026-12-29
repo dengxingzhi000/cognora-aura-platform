@@ -1,7 +1,7 @@
 package com.cognora.platform.system.service.statusdict;
 
 import com.cognora.platform.system.cache.StatusDictCacheManager;
-import com.cognora.platform.system.cache.StatusDictEventPublisher;
+import com.cognora.platform.system.event.StatusDictEventPublisher;
 import com.cognora.platform.system.domain.entity.SysStatusDict;
 import com.cognora.platform.system.domain.entity.SysStatusTransition;
 import com.cognora.platform.system.mapper.SysStatusDictMapper;

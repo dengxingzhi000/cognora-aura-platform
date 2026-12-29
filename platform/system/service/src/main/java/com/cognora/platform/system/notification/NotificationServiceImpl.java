@@ -1,6 +1,5 @@
-package com.cognora.platform.system.notification.impl;
+package com.cognora.platform.system.notification;
 
-import com.cognora.platform.system.notification.NotificationService;
 import com.cognora.platform.system.notification.audit.NotificationAuditService;
 import com.cognora.platform.system.notification.channel.ChannelNotifier;
 import com.cognora.platform.system.notification.config.NotificationProperties;
