@@ -1,7 +1,15 @@
 package com.cognora.platform.system.service.command;
 
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
+import com.cognora.platform.common.data.rw.annotation.Master;
+import com.cognora.platform.common.exception.BusinessException;
+import com.cognora.platform.common.response.ResultCode;
 import com.cognora.platform.common.tenant.TenantContextHolder;
 import com.cognora.platform.system.mapper.SysUserRoleMapper;
+import io.micrometer.core.annotation.Timed;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -9,20 +17,30 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.slf4j.LoggerFactory;
 
+import java.lang.reflect.Method;
 import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
-import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 /**
- * UserRoleCrossDatabaseCommandService 鍗曞厓娴嬭瘯
+ * UserRoleCrossDatabaseCommandService 单元测试。
+ *
+ * <p>覆盖三类行为：参数校验（缺参时不做写入）、租户校验（缺少租户上下文时快速失败）、
+ * 以及写入前的角色 ID 归一化（剔除 {@code null} 与重复项）。</p>
  *
  * @author Deng
  * @since 2025-01-16
@@ -35,6 +53,9 @@ class UserRoleCrossDatabaseCommandServiceTest {
 
     @InjectMocks
     private UserRoleCrossDatabaseCommandService service;
+
+    private Logger logger;
+    private ListAppender<ILoggingEvent> appender;
 
     private UUID testUserId;
     private UUID testRoleId;
@@ -54,15 +75,23 @@ class UserRoleCrossDatabaseCommandServiceTest {
         testEffectiveTime = LocalDateTime.now();
         testExpireTime = LocalDateTime.now().plusDays(30);
         TenantContextHolder.setTenantId(testTenantId);
+
+        logger = (Logger) LoggerFactory.getLogger(UserRoleCrossDatabaseCommandService.class);
+        appender = new ListAppender<>();
+        appender.start();
+        logger.addAppender(appender);
+        logger.setLevel(Level.DEBUG);
     }
 
     @AfterEach
     void tearDown() {
+        logger.detachAppender(appender);
+        appender.stop();
         TenantContextHolder.clear();
     }
 
     // ========================================
-    // 鐢ㄦ埛瑙掕壊鍏宠仈鍐欐搷浣滄祴锟?
+    // 用户角色关联写入操作测试
     // ========================================
 
     @Test
@@ -133,6 +162,49 @@ class UserRoleCrossDatabaseCommandServiceTest {
         // Assert
         assertEquals(0, result);
         verify(userRoleMapper).batchInsert(testUserId, testRoleIds, testCreateBy, testTenantId);
+    }
+
+    @Test
+    void batchInsertUserRoles_WithNullRoleIdInList_FiltersNullBeforeInsert() {
+        // Arrange：混入 null 的角色列表不应写入 role_id IS NULL 的脏数据
+        List<UUID> roleIdsWithNull = Arrays.asList(testRoleId, null, UUID.randomUUID());
+        List<UUID> expected = Arrays.asList(testRoleId, roleIdsWithNull.get(2));
+        when(userRoleMapper.batchInsert(testUserId, expected, testCreateBy, testTenantId)).thenReturn(2);
+
+        // Act
+        int result = service.batchInsertUserRoles(testUserId, roleIdsWithNull, testCreateBy);
+
+        // Assert
+        assertEquals(2, result);
+        verify(userRoleMapper).batchInsert(testUserId, expected, testCreateBy, testTenantId);
+    }
+
+    @Test
+    void batchInsertUserRoles_WithDuplicateRoleIds_DeduplicatesBeforeInsert() {
+        // Arrange：重复角色不应产生重复授权
+        List<UUID> duplicated = Arrays.asList(testRoleId, UUID.randomUUID(), testRoleId);
+        List<UUID> expected = Arrays.asList(testRoleId, duplicated.get(1));
+        when(userRoleMapper.batchInsert(testUserId, expected, testCreateBy, testTenantId)).thenReturn(2);
+
+        // Act
+        int result = service.batchInsertUserRoles(testUserId, duplicated, testCreateBy);
+
+        // Assert
+        assertEquals(2, result);
+        verify(userRoleMapper).batchInsert(testUserId, expected, testCreateBy, testTenantId);
+    }
+
+    @Test
+    void batchInsertUserRoles_WithoutTenantContext_ThrowsBusinessException() {
+        // Arrange
+        TenantContextHolder.clear();
+
+        // Act & Assert
+        BusinessException exception = assertThrows(BusinessException.class,
+                () -> service.batchInsertUserRoles(testUserId, testRoleIds, testCreateBy));
+
+        assertEquals(ResultCode.TENANT_CONTEXT_MISSING.getCode(), exception.getCode());
+        verify(userRoleMapper, never()).batchInsert(any(), anyList(), any(), any());
     }
 
     @Test
@@ -230,6 +302,41 @@ class UserRoleCrossDatabaseCommandServiceTest {
     }
 
     @Test
+    void batchInsertTemporaryUserRoles_WithNullAndDuplicateRoleIds_NormalizesBeforeInsert() {
+        // Arrange
+        List<UUID> mixed = Arrays.asList(testRoleId, null, testRoleId);
+        List<UUID> expected = Collections.singletonList(testRoleId);
+        when(userRoleMapper.batchInsertTemporary(
+                testUserId, expected, testEffectiveTime, testExpireTime, testCreateBy, testTenantId
+        )).thenReturn(1);
+
+        // Act
+        int result = service.batchInsertTemporaryUserRoles(
+                testUserId, mixed, testEffectiveTime, testExpireTime, testCreateBy
+        );
+
+        // Assert
+        assertEquals(1, result);
+        verify(userRoleMapper).batchInsertTemporary(
+                testUserId, expected, testEffectiveTime, testExpireTime, testCreateBy, testTenantId
+        );
+    }
+
+    @Test
+    void batchInsertTemporaryUserRoles_WithoutTenantContext_ThrowsBusinessException() {
+        // Arrange
+        TenantContextHolder.clear();
+
+        // Act & Assert
+        BusinessException exception = assertThrows(BusinessException.class,
+                () -> service.batchInsertTemporaryUserRoles(
+                        testUserId, testRoleIds, testEffectiveTime, testExpireTime, testCreateBy));
+
+        assertEquals(ResultCode.TENANT_CONTEXT_MISSING.getCode(), exception.getCode());
+        verify(userRoleMapper, never()).batchInsertTemporary(any(), anyList(), any(), any(), any(), any());
+    }
+
+    @Test
     void deleteUserRoles_WithValidUserId_ReturnsDeletedCount() {
         // Arrange
         when(userRoleMapper.deleteByUserId(testUserId)).thenReturn(5);
@@ -265,8 +372,21 @@ class UserRoleCrossDatabaseCommandServiceTest {
         verify(userRoleMapper).deleteByUserId(testUserId);
     }
 
+    @Test
+    void deleteUserRoles_WithoutTenantContext_ThrowsBusinessException() {
+        // Arrange：租户上下文缺失时必须快速失败，否则会写出跨租户数据
+        TenantContextHolder.clear();
+
+        // Act & Assert
+        BusinessException exception = assertThrows(BusinessException.class,
+                () -> service.deleteUserRoles(testUserId));
+
+        assertEquals(ResultCode.TENANT_CONTEXT_MISSING.getCode(), exception.getCode());
+        verify(userRoleMapper, never()).deleteByUserId(any());
+    }
+
     // ========================================
-    // 涓存椂瑙掕壊绠$悊鍐欐搷浣滄祴锟?
+    // 临时角色管理写操作测试
     // ========================================
 
     @Test
@@ -341,6 +461,19 @@ class UserRoleCrossDatabaseCommandServiceTest {
     }
 
     @Test
+    void extendTemporaryRole_WithoutTenantContext_ThrowsBusinessException() {
+        // Arrange
+        TenantContextHolder.clear();
+
+        // Act & Assert
+        BusinessException exception = assertThrows(BusinessException.class,
+                () -> service.extendTemporaryRole(testUserId, testRoleId, testExpireTime));
+
+        assertEquals(ResultCode.TENANT_CONTEXT_MISSING.getCode(), exception.getCode());
+        verify(userRoleMapper, never()).extendTemporaryRole(any(), any(), any());
+    }
+
+    @Test
     void terminateTemporaryRole_WithValidParameters_ReturnsUpdatedCount() {
         // Arrange
         when(userRoleMapper.terminateTemporaryRole(testUserId, testRoleId)).thenReturn(1);
@@ -399,8 +532,21 @@ class UserRoleCrossDatabaseCommandServiceTest {
         verify(userRoleMapper).terminateTemporaryRole(testUserId, testRoleId);
     }
 
+    @Test
+    void terminateTemporaryRole_WithoutTenantContext_ThrowsBusinessException() {
+        // Arrange
+        TenantContextHolder.clear();
+
+        // Act & Assert
+        BusinessException exception = assertThrows(BusinessException.class,
+                () -> service.terminateTemporaryRole(testUserId, testRoleId));
+
+        assertEquals(ResultCode.TENANT_CONTEXT_MISSING.getCode(), exception.getCode());
+        verify(userRoleMapper, never()).terminateTemporaryRole(any(), any());
+    }
+
     // ========================================
-    // 浜嬪姟鍥炴粴娴嬭瘯
+    // 事务回滚测试
     // ========================================
 
     @Test
@@ -432,7 +578,7 @@ class UserRoleCrossDatabaseCommandServiceTest {
     }
 
     // ========================================
-    // 杈圭晫鏉′欢娴嬭瘯
+    // 边界条件测试
     // ========================================
 
     @Test
@@ -486,5 +632,36 @@ class UserRoleCrossDatabaseCommandServiceTest {
         // Assert
         assertEquals(1, result);
         verify(userRoleMapper).extendTemporaryRole(testUserId, testRoleId, tomorrow);
+    }
+
+    @Test
+    void invalidArgumentsAreLoggedAsWarning() {
+        // Act：缺参时不做任何写入，但必须留下 WARN 线索
+        service.batchInsertUserRoles(null, testRoleIds, testCreateBy);
+        service.deleteUserRoles(null);
+        service.extendTemporaryRole(testUserId, null, testExpireTime);
+        service.terminateTemporaryRole(null, testRoleId);
+
+        // Assert
+        assertTrue(appender.list.stream().allMatch(event -> event.getLevel() == Level.WARN),
+                "缺参调用应记录 WARN 日志");
+        assertEquals(4, appender.list.size());
+    }
+
+    @Test
+    void writeOperationsAreAnnotatedWithMasterAndTimed() {
+        // Act & Assert：写操作必须走主库，并暴露统一的耗时指标
+        Method[] methods = UserRoleCrossDatabaseCommandService.class.getDeclaredMethods();
+        long writeMethods = Arrays.stream(methods)
+                .filter(method -> java.lang.reflect.Modifier.isPublic(method.getModifiers()))
+                .peek(method -> {
+                    assertNotNull(method.getAnnotation(Master.class),
+                            method.getName() + " 缺少 @Master 注解");
+                    assertNotNull(method.getAnnotation(Timed.class),
+                            method.getName() + " 缺少 @Timed 注解");
+                })
+                .count();
+
+        assertEquals(5, writeMethods, "写方法数量应与文档保持一致");
     }
 }
