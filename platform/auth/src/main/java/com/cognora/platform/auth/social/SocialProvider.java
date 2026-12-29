@@ -76,7 +76,7 @@ enum SocialProvider {
         JsonNode idTokenNode = response == null ? null : response.path("id_token");
         String idToken = (idTokenNode == null || idTokenNode.isMissingNode() || idTokenNode.isNull())
                 ? null
-                : idTokenNode.asText();
+                : idTokenNode.asString();
         if (!StringUtils.hasText(idToken)) {
             throw new IllegalArgumentException("Missing provider ID token");
         }

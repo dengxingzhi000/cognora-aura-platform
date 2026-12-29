@@ -49,11 +49,18 @@ public class SocialAuthController {
         return redirect(auth.destination(), auth.browser());
     }
 
+    // OAuth 2.0 authorization responses are cross-site top-level GET redirects by design.
+    // CSRF is prevented by the single-use state bound to this browser's HttpOnly cookie;
+    // the state is checked and consumed atomically in SocialLoginService#callback.
     @GetMapping("/{provider}/callback")
     public ResponseEntity<Void> callback(
+            @PathVariable String provider,
+            @CookieValue(name = COOKIE, required = false) String browser,
+            @RequestParam(required = false) String state,
             @RequestParam(required = false) String code,
+            @RequestParam(required = false) String error,
             HttpServletRequest request) {
-        return redirect(URI.create("/zh-CN/auth/callback?error=authorization_failed"), null);
+        return callback(provider, browser, state, code, error, null, request);
     }
 
     @PostMapping(value = "/{provider}/callback", consumes = MediaType.APPLICATION_FORM_URLENCODED_VALUE)
