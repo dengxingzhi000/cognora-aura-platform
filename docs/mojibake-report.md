@@ -4,6 +4,15 @@ Files with corrupted Chinese comments / strings (double-encoded: UTF-8 bytes rea
 
 > **These cannot be recovered automatically.** The original Chinese was overwritten. Per AGENTS.md, do not try to "repair" them — leave the lines alone unless you are rewriting the comment anyway.
 
+> **Update 2026-12-29 — the original text IS in git history.** The corruption came from the `2eb93731` directory
+> migration plus the `72de5bed` GBK→UTF-8 pass, so every file that existed before it has a clean version at
+> `2eb93731^` under the old `scm-system/service/src/main/java/com/frog/system/...` path (older still: `81fa19bf`,
+> `07e54dae`, `05f5914f`). Restore the original comment text from that commit instead of rewriting it by guesswork;
+> files added after the migration have no history and must be rewritten from the code's meaning. Caveat: the GB18030
+> mis-decoding swallowed ASCII spaces and punctuation, so a restored line can read slightly differently from the
+> damaged source — check the diff and only touch comment lines. `platform/system` is fully repaired (40 files);
+> the lists below are the remaining ones as of the original scan.
+
 **Scan date:** 2026-12-14 (paths reflect the current `com.cognora` layout; the previous report used the retired `com.scmcloud` paths).
 
 **2285 .java files scanned in `platform/ scm/ ecom/ lms/` (target/ excluded).**

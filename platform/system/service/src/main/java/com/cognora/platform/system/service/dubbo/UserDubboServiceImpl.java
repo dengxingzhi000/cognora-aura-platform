@@ -18,8 +18,8 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * 鐢ㄦ埛Dubbo鏈嶅姟瀹炵幇
- * 涓虹敤鎴风浉鍏虫搷浣滄彁渚涢珮鎬ц兘RPC鏈嶅姟
+ * 用户Dubbo服务实现
+ * 为用户相关操作提供高性能RPC服务
  *
  * @author Deng
  * @version 2.0

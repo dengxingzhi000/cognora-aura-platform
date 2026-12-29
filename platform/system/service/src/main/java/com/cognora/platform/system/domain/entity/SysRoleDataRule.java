@@ -9,7 +9,7 @@ import java.time.LocalDateTime;
 import java.util.UUID;
 
 /**
- * 瑙掕壊鏁版嵁鏉冮檺瑙勫垯鍏宠仈锟?
+ * 角色数据权限规则关联表
  *
  * @author Deng
  * @since 2025-12-15
@@ -20,19 +20,25 @@ import java.util.UUID;
 @TableName("sys_role_data_rule")
 public class SysRoleDataRule {
 
+    /** 关联 ID。 */
     @TableId(value = "id", type = IdType.ASSIGN_UUID)
     private UUID id;
 
+    /** 所属租户 ID。 */
     @TableField(value = "tenant_id", fill = FieldFill.INSERT)
     private UUID tenantId;
 
+    /** 角色 ID（外键关联 sys_role）。 */
     private UUID roleId;
 
+    /** 数据权限规则 ID（外键关联 sys_data_permission_rule）。 */
     private UUID ruleId;
 
+    /** 创建时间。 */
     @TableField(value = "create_time", fill = FieldFill.INSERT)
     private LocalDateTime createTime;
 
+    /** 创建人 ID。 */
     @TableField(value = "create_by", fill = FieldFill.INSERT)
     private UUID createBy;
 }

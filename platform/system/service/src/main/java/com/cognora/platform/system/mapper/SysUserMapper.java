@@ -11,10 +11,10 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * 鐢ㄦ埛锟組apper 鎺ュ彛
+ * 用户表 Mapper 接口
  * <p>
- * 娉ㄦ剰锛氭 Mapper 鍙锟絛b_user 搴撲腑锟絪ys_user 锟?
- * 娑夊強瑙掕壊銆佹潈闄愮殑鏌ヨ璇蜂娇鐢ㄥ搴旂殑 Mapper 锟絊ervice 灞傝仛锟?
+ * 注意：此 Mapper 只处理 db_user 库中的 sys_user 表
+ * 涉及角色、权限的查询请使用对应的 Mapper 或 Service 层聚合
  *
  * @author Deng
  * @since 2025-11-03
@@ -24,7 +24,7 @@ import java.util.UUID;
 public interface SysUserMapper extends BaseMapper<SysUser> {
 
     /**
-     * 鏍规嵁鐢ㄦ埛鍚嶆煡璇㈢敤锟?
+     * 根据用户名查询用户
      */
     @Select("""
             SELECT * FROM sys_user
@@ -69,7 +69,7 @@ public interface SysUserMapper extends BaseMapper<SysUser> {
                           @Param("excludeId") UUID excludeId);
 
     /**
-     * 鏇存柊鏈€鍚庣櫥褰曚俊锟?
+     * 更新最后登录信息
      */
     @Update("""
             UPDATE sys_user SET
@@ -83,7 +83,7 @@ public interface SysUserMapper extends BaseMapper<SysUser> {
                          @Param("loginTime") LocalDateTime loginTime);
 
     /**
-     * 澧炲姞鐧诲綍灏濊瘯娆℃暟
+     * 增加登录尝试次数
      */
     @Update("""
             UPDATE sys_user SET login_attempts = login_attempts + 1
@@ -92,7 +92,7 @@ public interface SysUserMapper extends BaseMapper<SysUser> {
     void incrementLoginAttempts(@Param("username") String username);
 
     /**
-     * 閿佸畾璐︽埛
+     * 锁定账户
      */
     @Update("""
             UPDATE sys_user
@@ -104,7 +104,7 @@ public interface SysUserMapper extends BaseMapper<SysUser> {
                      @Param("lockedUntil") LocalDateTime lockedUntil);
 
     /**
-     * 鏍规嵁鐢ㄦ埛 ID鍒楄〃鎵归噺鏌ヨ鐢ㄦ埛鍩烘湰淇℃伅
+     * 根据用户 ID列表批量查询用户基本信息
      */
     @Select("""
             <script>
@@ -119,7 +119,7 @@ public interface SysUserMapper extends BaseMapper<SysUser> {
     List<SysUser> selectBasicInfoByIds(@Param("userIds") List<UUID> userIds);
 
     /**
-     * 鏍规嵁閮ㄩ棬 ID鏌ヨ鐢ㄦ埛ID鍒楄〃
+     * 根据部门 ID查询用户ID列表
      */
     @Select("""
             SELECT id FROM sys_user
@@ -128,7 +128,7 @@ public interface SysUserMapper extends BaseMapper<SysUser> {
     List<UUID> findUserIdsByDeptId(@Param("deptId") UUID deptId);
 
     /**
-     * 鑾峰彇鐢ㄦ埛鐨勯儴锟絀D
+     * 获取用户的部门 ID
      */
     @Select("""
             SELECT dept_id FROM sys_user
@@ -137,9 +137,9 @@ public interface SysUserMapper extends BaseMapper<SysUser> {
     UUID getUserDeptId(@Param("userId") UUID userId);
 
     /**
-     * 鎵归噺缁熻澶氫釜閮ㄩ棬鐨勭敤鎴锋暟锟?
+     * 批量统计多个部门的用户数量
      * <p>
-     * 鐢ㄤ簬浼樺寲 getDeptTree 绛夐渶瑕佺粺璁″涓儴闂ㄧ敤鎴锋暟鐨勫満锟?
+     * 用于优化 getDeptTree 等需要统计多个部门用户数的场景
      */
     @Select("""
             <script>
@@ -156,7 +156,7 @@ public interface SysUserMapper extends BaseMapper<SysUser> {
     Map<UUID, Map<String, Object>> countUsersByDeptIds(@Param("deptIds") List<UUID> deptIds);
 
     /**
-     * 缁熻鍗曚釜閮ㄩ棬鐨勭敤鎴锋暟
+     * 统计单个部门的用户数
      */
     @Select("""
             SELECT COUNT(*) FROM sys_user

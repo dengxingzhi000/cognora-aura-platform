@@ -9,7 +9,7 @@ import java.time.LocalDateTime;
 import java.util.UUID;
 
 /**
- * 瑙掕壊閮ㄩ棬鍏宠仈锟?鐢ㄤ簬鑷畾涔夋暟鎹潈闄愯寖锟?
+ * 角色部门关联表- 用于自定义数据权限范围
  *
  * @author Deng
  * @since 2025-12-15
@@ -20,18 +20,24 @@ import java.util.UUID;
 @TableName("sys_role_dept")
 public class SysRoleDept {
 
+    /** 关联 ID。 */
     @TableId(value = "id", type = IdType.ASSIGN_UUID)
     private UUID id;
 
+    /** 角色 ID（外键关联 sys_role）。 */
     private UUID roleId;
 
+    /** 部门 ID（跨库关联 db_org.sys_dept）。 */
     private UUID deptId;
 
+    /** 是否包含子部门。 */
     private Boolean includeChildren;
 
+    /** 创建时间。 */
     @TableField(value = "create_time", fill = FieldFill.INSERT)
     private LocalDateTime createTime;
 
+    /** 创建人 ID。 */
     @TableField(value = "create_by", fill = FieldFill.INSERT)
     private UUID createBy;
 }

@@ -12,10 +12,10 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * 鐢ㄦ埛鍚屾鎵ц锟?
+ * 用户同步执行器
  * <p>
- * 鐙珛锟紹ean锛岀敤浜庢墽琛岃法搴撲簨鍔℃搷浣滐拷
- * 閬垮厤 @Transactional 鑷皟鐢ㄩ棶锟?
+ * 独立的 Bean，用于执行跨库事务操作。
+ * 避免 @Transactional 自调用问题
  *
  * @author Deng
  * @since 2025-12-16
@@ -28,10 +28,10 @@ public class UserSyncExecutor {
     private final SysDeptMapper deptMapper;
 
     /**
-     * 鍚屾鐢ㄦ埛淇℃伅锟絧ermission 锟?
+     * 同步用户信息到 permission 库
      *
-     * @param userId 鐢ㄦ埛 ID
-     * @param data   鐢ㄦ埛鏁版嵁
+     * @param userId 用户 ID
+     * @param data   用户数据
      */
     @DS("permission")
     @Transactional(rollbackFor = Exception.class)
@@ -45,10 +45,10 @@ public class UserSyncExecutor {
     }
 
     /**
-     * 鍚屾鐢ㄦ埛淇℃伅锟給rg 搴擄紙璐熻矗浜轰俊鎭級
+     * 同步用户信息到 org 库（负责人信息）
      *
-     * @param userId 鐢ㄦ埛 ID
-     * @param data   鐢ㄦ埛鏁版嵁
+     * @param userId 用户 ID
+     * @param data   用户数据
      */
     @DS("org")
     @Transactional(rollbackFor = Exception.class)
@@ -61,9 +61,9 @@ public class UserSyncExecutor {
     }
 
     /**
-     * 鏍囪鐢ㄦ埛锟絧ermission 搴撲腑宸插垹锟?
+     * 标记用户在 permission 库中已删除
      *
-     * @param userId 鐢ㄦ埛 ID
+     * @param userId 用户 ID
      */
     @DS("permission")
     @Transactional(rollbackFor = Exception.class)

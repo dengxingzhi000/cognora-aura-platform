@@ -1606,12 +1606,17 @@ public class ApprovalCrossDatabaseQueryService {
 #### Method Naming
 
 **Query Service Methods**:
-- Prefix: `find`, `get`, `select`, `count`, `has`
-- Examples: `findUserRolesWithNames()`, `getUserDataScope()`, `countUsersByDeptId()`, `hasAccessToDept()`
+- Prefix: `find`, `get`, `list`, `count`, `has`, `can`
+- Examples: `findUserRolesWithNames()`, `getUserDataScope()`, `listUsers()`, `countUsersByDeptId()`, `hasAccessToDept()`
 
 **Command Service Methods**:
-- Prefix: `insert`, `update`, `delete`, `batch`, `extend`, `terminate`
-- Examples: `batchInsertUserRoles()`, `deleteUserRoles()`, `extendTemporaryRole()`
+- Prefix: `insert`, `batch`, `add`, `update`, `delete`, `grant`, `revoke`, `enable`, `disable`,
+  `lock`, `unlock`, `extend`, `terminate`, `reset`, `change`, `force`
+- Examples: `batchInsertUserRoles()`, `deleteUserRoles()`, `extendTemporaryRole()`, `grantRoles()`
+
+> Google Java Style 本身不强制方法前缀；这里保留前缀约定，是为了从方法名就能看出
+> 这是读还是写。约定只约束"读侧用读前缀、写侧用写前缀"，不要求每个动作都新造一个前缀——
+> 已有语义清晰的动词（`grant`、`revoke`、`lock`）直接沿用。
 
 ### 9.3 Code Organization
 

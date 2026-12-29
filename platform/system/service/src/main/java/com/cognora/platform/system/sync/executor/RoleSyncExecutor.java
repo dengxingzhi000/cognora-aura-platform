@@ -25,7 +25,7 @@ import java.util.UUID;
 public class RoleSyncExecutor {
 
     /**
-     * 同步角色信息到 {@code db_approval}（占位实现）。
+     * 同步角色信息到 approval 库
      *
      * @param roleId   角色 ID
      * @param roleName 角色名称
@@ -44,7 +44,7 @@ public class RoleSyncExecutor {
     }
 
     /**
-     * 标记角色在 {@code db_approval} 中已删除（占位实现）。
+     * 标记角色在 approval 库中已删除
      *
      * @param roleId 角色 ID
      */
