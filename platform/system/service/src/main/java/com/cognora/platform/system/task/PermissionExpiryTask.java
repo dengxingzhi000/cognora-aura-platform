@@ -15,6 +15,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 /**
  * 权限过期检查定时任务
@@ -114,8 +115,9 @@ public class PermissionExpiryTask {
         List<ExpiredRoleInfo> result = new ArrayList<>(rows.size());
         for (Map<String, Object> row : rows) {
             result.add(new ExpiredRoleInfo(
+                    toUuid(row.get("user_id")),
                     (String) row.get("username"),
-                    null,
+                    toUuid(row.get("role_id")),
                     (String) row.get("role_name"),
                     toLocalDateTime(row.get("expire_time"))
             ));
@@ -128,8 +130,9 @@ public class PermissionExpiryTask {
         List<ExpiredRoleInfo> result = new ArrayList<>(rows.size());
         for (Map<String, Object> row : rows) {
             result.add(new ExpiredRoleInfo(
+                    toUuid(row.get("user_id")),
                     (String) row.get("username"),
-                    null,
+                    toUuid(row.get("role_id")),
                     (String) row.get("role_name"),
                     toLocalDateTime(row.get("expire_time"))
             ));
@@ -143,16 +146,16 @@ public class PermissionExpiryTask {
         for (ExpiredRoleInfo role : roles) {
             try {
                 String content = formatter.format(role.username(), role.roleName(), role.expireTime());
-                String referenceId = referencePrefix + "-" + role.roleName() + "-" + role.username();
+                String referenceId = referencePrefix + "-" + role.roleId() + "-" + role.username();
 
                 NotificationCommand command = NotificationCommand.builder()
                         .referenceId(referenceId)
                         .username(role.username())
-                        .email(role.email())
                         .subject(subject)
                         .content(content)
                         .templateCode(templateCode)
-                        .channel(NotificationChannel.EMAIL)
+                        // 只走站内消息通道：用户邮箱在 db_user，跨库取不到；
+                        // 邮件投递由通知服务（platform/notify）负责。
                         .channel(NotificationChannel.SYSTEM_MESSAGE)
                         .variable("username", role.username())
                         .variable("roleName", role.roleName())
@@ -172,6 +175,20 @@ public class PermissionExpiryTask {
             return (LocalDateTime) value;
         }
         return null;
+    }
+
+    private UUID toUuid(Object value) {
+        if (value instanceof UUID uuid) {
+            return uuid;
+        }
+        if (value == null) {
+            return null;
+        }
+        try {
+            return UUID.fromString(value.toString());
+        } catch (IllegalArgumentException ex) {
+            return null;
+        }
     }
 
     @FunctionalInterface
