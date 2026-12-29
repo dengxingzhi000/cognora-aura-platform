@@ -3,7 +3,7 @@ package com.cognora.platform.system.controller;
 import com.cognora.platform.common.dto.permission.ApiPermissionDTO;
 import com.cognora.platform.common.dto.permission.PermissionDTO;
 import com.cognora.platform.common.response.ApiResponse;
-import com.cognora.platform.system.service.ISysPermissionService;
+import com.cognora.platform.system.service.permission.SysPermissionService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -23,7 +23,7 @@ import static org.mockito.Mockito.when;
 class SysPermissionControllerTest {
 
     @Mock
-    private ISysPermissionService permissionService;
+    private SysPermissionService permissionService;
 
     @InjectMocks
     private SysPermissionController controller;

@@ -24,9 +24,9 @@ import com.cognora.platform.common.dto.user.UserSummaryDTO;
 import com.cognora.platform.common.security.PermissionChecker;
 import com.cognora.platform.common.web.util.SecurityUtils;
 import com.cognora.platform.system.service.command.BatchUserCommandService;
-import com.cognora.platform.system.service.command.ISysUserCommandService;
-import com.cognora.platform.system.service.command.IUserRoleCommandService;
-import com.cognora.platform.system.service.query.ISysUserQueryService;
+import com.cognora.platform.system.service.command.SysUserCommandService;
+import com.cognora.platform.system.service.command.UserRoleCommandService;
+import com.cognora.platform.system.service.query.SysUserQueryService;
 import com.cognora.platform.system.service.query.UserLoginHistoryQueryService;
 import com.cognora.platform.system.service.support.UserImportExportService;
 import com.cognora.platform.system.service.support.UserReadAccessGuard;
@@ -54,6 +54,10 @@ import java.util.UUID;
 /**
  * 用户管理控制器
  *
+ * <p>控制器只承担 HTTP 适配职责：参数绑定与校验、权限与审计注解、响应封装；
+ * 业务规则一律下沉到命令侧（{@code service.command}）与读侧（{@code service.query}）服务。
+ * 读接口只调用读侧服务，写接口只调用命令侧服务；撤销会话这类跨服务写操作同样归命令侧。</p>
+ *
  * @author Deng
  * createData 2025/10/14 18:00
  * @version 1.0
@@ -63,9 +67,9 @@ import java.util.UUID;
 @RequiredArgsConstructor
 @Tag(name = "用户管理", description = "用户的分页查询、增删改、密码管理、角色授权与临时角色管理。")
 public class SysUserController {
-    private final ISysUserQueryService userQueryService;
-    private final ISysUserCommandService userCommandService;
-    private final IUserRoleCommandService userRoleCommandService;
+    private final SysUserQueryService userQueryService;
+    private final SysUserCommandService userCommandService;
+    private final UserRoleCommandService userRoleCommandService;
     private final BatchUserCommandService batchUserCommandService;
     private final UserLoginHistoryQueryService loginHistoryQueryService;
     private final UserImportExportService userImportExportService;
@@ -279,7 +283,8 @@ public class SysUserController {
     /**
      * 授权角色
      */
-    @Operation(summary = "授予角色", description = "为指定用户重新绑定角色，原有角色关系会被清除后写入。")
+    @Operation(summary = "授予角色", description = "为指定用户重新绑定角色，原有角色关系会被清除后写入。"
+            + "角色 ID 中的 null 与重复项会被忽略；传入空列表表示清空该用户的全部角色。")
     @PostMapping("/{id}/grant-roles")
     @PreAuthorize("hasAnyAuthority('system:user:grant', 'system:user:batch:grant')")
     @AuditLog(
@@ -350,7 +355,7 @@ public class SysUserController {
     @GetMapping("/{id}/sessions")
     @PreAuthorize("hasAuthority('system:user:session:list')")
     public ApiResponse<List<UserSessionDTO>> listSessions(@Parameter(description = "用户 ID") @PathVariable UUID id) {
-        return ApiResponse.success(userCommandService.listUserSessions(id));
+        return ApiResponse.success(userQueryService.listUserSessions(id));
     }
 
     @Operation(summary = "撤销用户会话", description = "撤销指定用户单个设备的会话。")
@@ -384,7 +389,8 @@ public class SysUserController {
     /**
      * 授予临时角色
      */
-    @Operation(summary = "授予临时角色", description = "为用户授予在指定生效时间到失效时间之间有效的临时角色。")
+    @Operation(summary = "授予临时角色", description = "为用户授予在指定生效时间到失效时间之间有效的临时角色。"
+            + "生效时间可省略（立即生效），失效时间为空表示不过期；过期时间不能早于当前时间。")
     @PostMapping("/{id}/grant-temporary-roles")
     @PreAuthorize("hasAuthority('system:user:temporary-role:grant')")
     @AuditLog(
@@ -407,7 +413,8 @@ public class SysUserController {
     /**
      * 延长临时角色有效
      */
-    @Operation(summary = "延长临时角色有效期", description = "更新用户某个临时角色的失效时间，延长其有效期。")
+    @Operation(summary = "延长临时角色有效期", description = "更新用户某个临时角色的失效时间，延长其有效期。"
+            + "仅对尚未过期且带失效时间的临时角色生效；新的失效时间不能早于当前时间。")
     @PostMapping("/{userId}/extend-temporary-role/{roleId}")
     @PreAuthorize("hasAuthority('system:user:temporary-role:extend')")
     @AuditLog(
@@ -427,7 +434,8 @@ public class SysUserController {
     /**
      * 终止临时角色
      */
-    @Operation(summary = "终止临时角色", description = "提前终止用户某个临时角色的授权。")
+    @Operation(summary = "终止临时角色", description = "提前终止用户某个临时角色的授权。"
+            + "仅对尚未过期且带失效时间的临时角色生效。")
     @PostMapping("/{userId}/terminate-temporary-role/{roleId}")
     @PreAuthorize("hasAuthority('system:user:temporary-role:terminate')")
     @AuditLog(
@@ -480,6 +488,13 @@ public class SysUserController {
         return ApiResponse.success();
     }
 
+    /**
+     * 按调用者权限决定是否脱敏敏感字段。
+     *
+     * <p>脱敏留在控制器而不是读侧服务：是否返回敏感字段取决于"当前调用者"，
+     * 读侧服务不知道调用者身份；而用户详情来自带缓存的读侧查询，在服务端按调用者裁剪
+     * 会把某个调用者的结论缓存给其他调用者。</p>
+     */
     private void maskIfNeeded(UserDetailDTO detail) {
         if (!permissionChecker.hasPermission(
                 SecurityUtils.getCurrentUserUuid().orElse(null), "system:user:view:sensitive")) {

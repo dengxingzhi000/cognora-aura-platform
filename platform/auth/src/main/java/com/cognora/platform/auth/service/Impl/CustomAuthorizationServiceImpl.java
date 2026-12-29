@@ -1,4 +1,4 @@
-package com.cognora.platform.auth.service.Impl;
+package com.cognora.platform.auth.service.impl;
 
 import com.cognora.platform.auth.service.ICustomAuthorizationService;
 import lombok.RequiredArgsConstructor;

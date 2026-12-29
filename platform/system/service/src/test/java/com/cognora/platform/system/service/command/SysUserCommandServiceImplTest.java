@@ -17,7 +17,7 @@ import com.cognora.platform.system.cache.UserAuthorizationCacheEvictor;
 import com.cognora.platform.system.domain.entity.SysUser;
 import com.cognora.platform.system.event.DataSyncEventPublisher;
 import com.cognora.platform.system.mapper.SysUserMapper;
-import com.cognora.platform.system.service.query.ISysUserQueryService;
+import com.cognora.platform.system.service.query.SysUserQueryService;
 import com.cognora.platform.system.service.query.RoleCrossDatabaseQueryService;
 import com.cognora.platform.system.service.query.UserCrossDatabaseQueryService;
 import com.cognora.platform.system.service.support.PasswordPolicyService;
@@ -37,12 +37,15 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import java.lang.reflect.Method;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -66,7 +69,7 @@ class SysUserCommandServiceImplTest {
             "permission", "permissionTree", "apiPermissions");
 
     @Mock private SysUserMapper userMapper;
-    @Mock private ISysUserQueryService sysUserQueryService;
+    @Mock private SysUserQueryService sysUserQueryService;
     @Mock private UserCrossDatabaseQueryService userQueryService;
     @Mock private RoleCrossDatabaseQueryService roleQueryService;
     @Mock private UserRoleCrossDatabaseCommandService userRoleCommandService;
@@ -395,6 +398,15 @@ class SysUserCommandServiceImplTest {
 
     private static byte[] pngBytes() {
         return new byte[]{(byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3};
+    }
+
+    @Test
+    void commandInterfaceExposesNoReadQueries() {
+        // 读方法挂到写侧接口会破坏 CQRS 分侧：控制器读接口只调读侧服务，写侧接口只放写方法。
+        for (Method method : SysUserCommandService.class.getMethods()) {
+            assertFalse(Collection.class.isAssignableFrom(method.getReturnType()),
+                    method.getName() + " 返回集合，应放到读侧服务");
+        }
     }
 
     private void assertAuthorizationEvictions(UUID tenantId, UUID userId, String username) {

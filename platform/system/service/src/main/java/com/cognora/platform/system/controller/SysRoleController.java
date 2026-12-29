@@ -5,7 +5,7 @@ import com.cognora.platform.common.domain.PageResult;
 import com.cognora.platform.common.log.annotation.AuditLog;
 import com.cognora.platform.common.response.ApiResponse;
 import com.cognora.platform.common.dto.role.RoleDTO;
-import com.cognora.platform.system.service.ISysRoleService;
+import com.cognora.platform.system.service.role.SysRoleService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -29,7 +29,7 @@ import java.util.UUID;
 @RequiredArgsConstructor
 @Tag(name = "角色管理", description = "角色的查询与维护，以及角色权限的授予和查询。")
 public class SysRoleController {
-    private final ISysRoleService roleService;
+    private final SysRoleService roleService;
 
     /**
      * 查询角色列表

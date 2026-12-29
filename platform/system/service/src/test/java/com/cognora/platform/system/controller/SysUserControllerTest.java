@@ -5,14 +5,15 @@ import com.cognora.platform.common.dto.user.ChangePasswordRequest;
 import com.cognora.platform.common.dto.user.UpdateUserRequest;
 import com.cognora.platform.common.dto.user.UserDetailDTO;
 import com.cognora.platform.common.dto.user.UserQueryRequest;
+import com.cognora.platform.common.dto.user.UserSessionDTO;
 import com.cognora.platform.common.dto.user.UserSummaryDTO;
 import com.cognora.platform.common.domain.PageResult;
 import com.cognora.platform.common.response.ApiResponse;
 import com.cognora.platform.common.security.PermissionChecker;
 import com.cognora.platform.system.service.command.BatchUserCommandService;
-import com.cognora.platform.system.service.command.ISysUserCommandService;
-import com.cognora.platform.system.service.command.IUserRoleCommandService;
-import com.cognora.platform.system.service.query.ISysUserQueryService;
+import com.cognora.platform.system.service.command.SysUserCommandService;
+import com.cognora.platform.system.service.command.UserRoleCommandService;
+import com.cognora.platform.system.service.query.SysUserQueryService;
 import com.cognora.platform.system.service.support.UserReadAccessGuard;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -26,19 +27,20 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class SysUserControllerTest {
 
     @Mock
-    private ISysUserQueryService userQueryService;
+    private SysUserQueryService userQueryService;
 
     @Mock
-    private ISysUserCommandService userCommandService;
+    private SysUserCommandService userCommandService;
 
     @Mock
-    private IUserRoleCommandService userRoleCommandService;
+    private UserRoleCommandService userRoleCommandService;
 
     @Mock
     private BatchUserCommandService batchUserCommandService;
@@ -115,5 +117,17 @@ class SysUserControllerTest {
         assertEquals(200, response.code());
         assertEquals(25L, response.data().getTotal());
         assertEquals(1, response.data().getRecords().size());
+    }
+
+    @Test
+    void listSessionsDelegatesToQueryService() {
+        UUID userId = UUID.randomUUID();
+
+        ApiResponse<List<UserSessionDTO>> response = controller.listSessions(userId);
+
+        assertEquals(200, response.code());
+        verify(userQueryService).listUserSessions(userId);
+        // 读接口不得经过命令侧服务：命令侧契约是"全部为写操作"。
+        verifyNoInteractions(userCommandService);
     }
 }

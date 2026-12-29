@@ -26,7 +26,7 @@ import java.util.UUID;
 @Slf4j
 @Service
 @RequiredArgsConstructor
-public class UserRoleCommandServiceImpl implements IUserRoleCommandService {
+public class UserRoleCommandServiceImpl implements UserRoleCommandService {
 
     private final SysUserMapper userMapper;
     private final UserCrossDatabaseQueryService userQueryService;

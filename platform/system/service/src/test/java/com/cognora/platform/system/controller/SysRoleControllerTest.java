@@ -4,7 +4,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.cognora.platform.common.domain.PageResult;
 import com.cognora.platform.common.dto.role.RoleDTO;
 import com.cognora.platform.common.response.ApiResponse;
-import com.cognora.platform.system.service.ISysRoleService;
+import com.cognora.platform.system.service.role.SysRoleService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -23,7 +23,7 @@ import static org.mockito.Mockito.when;
 class SysRoleControllerTest {
 
     @Mock
-    private ISysRoleService roleService;
+    private SysRoleService roleService;
 
     @InjectMocks
     private SysRoleController controller;

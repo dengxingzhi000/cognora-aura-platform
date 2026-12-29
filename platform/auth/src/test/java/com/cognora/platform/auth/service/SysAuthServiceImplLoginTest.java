@@ -1,7 +1,7 @@
 package com.cognora.platform.auth.service;
 
 import com.cognora.platform.auth.audience.AuthAudienceResolver;
-import com.cognora.platform.auth.service.Impl.SysAuthServiceImpl;
+import com.cognora.platform.auth.service.impl.SysAuthServiceImpl;
 import com.cognora.platform.common.dto.user.LoginRequest;
 import com.cognora.platform.common.log.service.ISysAuditLogService;
 import com.cognora.platform.common.metrics.BusinessMetrics;

@@ -3,7 +3,7 @@ package com.cognora.platform.system.controller;
 import com.cognora.platform.common.response.ApiResponse;
 import com.cognora.platform.system.domain.entity.SysDictItem;
 import com.cognora.platform.system.domain.entity.SysDictType;
-import com.cognora.platform.system.service.ISysDictService;
+import com.cognora.platform.system.service.dict.SysDictService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -22,7 +22,7 @@ import static org.mockito.Mockito.when;
 class SysDictControllerTest {
 
     @Mock
-    private ISysDictService dictService;
+    private SysDictService dictService;
 
     @InjectMocks
     private SysDictController controller;

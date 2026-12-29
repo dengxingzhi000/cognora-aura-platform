@@ -4,7 +4,7 @@ import com.cognora.platform.common.log.annotation.AuditLog;
 import com.cognora.platform.common.response.ApiResponse;
 import com.cognora.platform.system.domain.entity.SysStatusDict;
 import com.cognora.platform.system.domain.entity.SysStatusTransition;
-import com.cognora.platform.system.service.ISysStatusDictService;
+import com.cognora.platform.system.service.statusdict.SysStatusDictService;
 import com.cognora.platform.system.statemachine.AvailableAction;
 import com.cognora.platform.system.statemachine.StateMachineEngine;
 import com.cognora.platform.system.statemachine.TransitionCheckResult;
@@ -23,7 +23,7 @@ import java.util.List;
 @RequiredArgsConstructor
 @Tag(name = "状态字典", description = "各业务类型的状态定义与状态流转规则的维护，并提供状态机流转校验与执行。")
 public class SysStatusDictController {
-    private final ISysStatusDictService statusDictService;
+    private final SysStatusDictService statusDictService;
     private final StateMachineEngine stateMachineEngine;
 
     @Operation(summary = "查询业务状态字典", description = "根据业务类型查询该业务下的全部状态定义。")

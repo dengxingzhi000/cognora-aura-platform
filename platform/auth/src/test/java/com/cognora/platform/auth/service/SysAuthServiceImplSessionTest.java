@@ -1,6 +1,6 @@
 package com.cognora.platform.auth.service;
 
-import com.cognora.platform.auth.service.Impl.SysAuthServiceImpl;
+import com.cognora.platform.auth.service.impl.SysAuthServiceImpl;
 import com.cognora.platform.auth.service.support.SessionLocationResolver;
 import com.cognora.platform.common.exception.UnauthorizedException;
 import com.cognora.platform.common.log.service.ISysAuditLogService;

@@ -1,4 +1,4 @@
-package com.cognora.platform.auth.service.Impl;
+package com.cognora.platform.auth.service.impl;
 
 import com.cognora.platform.common.rest.client.SysUserServiceClient;
 import com.cognora.platform.system.api.UserDubboService;

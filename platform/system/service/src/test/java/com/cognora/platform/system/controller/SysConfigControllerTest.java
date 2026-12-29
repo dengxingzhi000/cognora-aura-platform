@@ -1,7 +1,7 @@
 package com.cognora.platform.system.controller;
 
 import com.cognora.platform.common.dto.config.SysConfigItemDTO;
-import com.cognora.platform.system.service.ISysConfigService;
+import com.cognora.platform.system.service.config.SysConfigService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -23,7 +23,7 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class SysConfigControllerTest {
 
-    @Mock private ISysConfigService configService;
+    @Mock private SysConfigService configService;
     @InjectMocks private SysConfigController controller;
 
     @Test

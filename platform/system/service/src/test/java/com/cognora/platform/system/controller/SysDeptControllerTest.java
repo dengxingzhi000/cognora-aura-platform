@@ -2,7 +2,7 @@ package com.cognora.platform.system.controller;
 
 import com.cognora.platform.common.dto.dept.DeptDTO;
 import com.cognora.platform.common.response.ApiResponse;
-import com.cognora.platform.system.service.ISysDeptService;
+import com.cognora.platform.system.service.dept.SysDeptService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -22,7 +22,7 @@ import static org.mockito.Mockito.when;
 class SysDeptControllerTest {
 
     @Mock
-    private ISysDeptService deptService;
+    private SysDeptService deptService;
 
     @InjectMocks
     private SysDeptController controller;
