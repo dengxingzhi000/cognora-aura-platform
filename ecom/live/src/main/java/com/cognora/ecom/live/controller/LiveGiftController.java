@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.cognora.ecom.live.domain.entity.LiveGift;
 import com.cognora.ecom.live.service.ILiveGiftService;
 import com.cognora.platform.common.log.annotation.AuditLog;
+import com.cognora.platform.common.log.util.LogUtils;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -52,7 +53,7 @@ public class LiveGiftController {
     @PreAuthorize("hasAuthority('live:gift:create')")
     @AuditLog(operation = "新建直播礼物", businessType = "LIVE", riskLevel = 3)
     public LiveGift create(@RequestBody LiveGift gift) {
-        log.info("[API] Create live gift: name={}", gift.getName());
+        log.info("[API] Create live gift: name={}", LogUtils.sanitizeForLog(gift.getName()));
         return giftService.createGift(gift);
     }
 

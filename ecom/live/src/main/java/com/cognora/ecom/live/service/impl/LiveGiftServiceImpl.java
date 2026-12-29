@@ -6,6 +6,7 @@ import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
 import com.cognora.ecom.live.domain.entity.LiveGift;
 import com.cognora.ecom.live.mapper.LiveGiftMapper;
 import com.cognora.ecom.live.service.ILiveGiftService;
+import com.cognora.platform.common.log.util.LogUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -67,7 +68,8 @@ public class LiveGiftServiceImpl extends ServiceImpl<LiveGiftMapper, LiveGift> i
         gift.setCreatedAt(now);
         gift.setUpdatedAt(now);
         save(gift);
-        log.info("Live gift created: id={}, name={}, price={}", gift.getId(), gift.getName(), gift.getPrice());
+        log.info("Live gift created: id={}, name={}, price={}",
+                gift.getId(), LogUtils.sanitizeForLog(gift.getName()), gift.getPrice());
         return gift;
     }
 

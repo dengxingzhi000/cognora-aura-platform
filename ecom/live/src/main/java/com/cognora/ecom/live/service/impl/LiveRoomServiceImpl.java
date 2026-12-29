@@ -18,6 +18,7 @@ import com.cognora.ecom.live.service.ILiveLikeService;
 import com.cognora.ecom.live.service.ILivePresenceService;
 import com.cognora.ecom.live.service.ILiveRoomService;
 import com.cognora.platform.common.exception.BusinessException;
+import com.cognora.platform.common.log.util.LogUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataAccessException;
@@ -82,7 +83,8 @@ public class LiveRoomServiceImpl extends ServiceImpl<LiveRoomMapper, LiveRoom> i
         room.setUpdatedAt(now);
         save(room);
         log.info("Live room created: id={}, roomNo={}, anchorId={}",
-                room.getId(), room.getRoomNo(), room.getAnchorId());
+                room.getId(), LogUtils.sanitizeForLog(room.getRoomNo()),
+                LogUtils.sanitizeForLog(room.getAnchorId()));
         return room;
     }
 

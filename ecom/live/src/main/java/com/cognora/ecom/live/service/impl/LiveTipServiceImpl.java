@@ -21,6 +21,7 @@ import com.cognora.ecom.live.realtime.LiveEventBroadcaster;
 import com.cognora.ecom.live.realtime.LiveEventType;
 import com.cognora.ecom.live.service.ILiveTipService;
 import com.cognora.ecom.payment.api.PaymentDubboService;
+import com.cognora.platform.common.log.util.LogUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.dubbo.config.annotation.DubboReference;
@@ -163,7 +164,7 @@ public class LiveTipServiceImpl extends ServiceImpl<LiveTipMapper, LiveTip> impl
             throw new IllegalArgumentException("Tip not found: " + tipNo);
         }
         if (LiveStatuses.TIP_PAID.equals(tip.getStatus())) {
-            log.info("Ignoring duplicate live tip paid callback: tipNo={}", tipNo);
+            log.info("Ignoring duplicate live tip paid callback: tipNo={}", LogUtils.sanitizeForLog(tipNo));
             return true;
         }
         if (!LiveStatuses.TIP_PENDING.equals(tip.getStatus())) {
@@ -203,7 +204,7 @@ public class LiveTipServiceImpl extends ServiceImpl<LiveTipMapper, LiveTip> impl
                 LiveMessageView.from(message));
 
         log.info("Live tip paid: tipNo={}, paymentNo={}, amount={}",
-                tipNo, tip.getPaymentNo(), tip.getAmount());
+                LogUtils.sanitizeForLog(tipNo), LogUtils.sanitizeForLog(tip.getPaymentNo()), tip.getAmount());
         return true;
     }
 

@@ -5,6 +5,7 @@ import com.cognora.ecom.live.domain.dto.ReviewReplyRequest;
 import com.cognora.ecom.live.domain.entity.LiveReview;
 import com.cognora.ecom.live.service.ILiveReviewService;
 import com.cognora.platform.common.log.annotation.AuditLog;
+import com.cognora.platform.common.log.util.LogUtils;
 import com.cognora.platform.common.web.util.SecurityUtils;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -73,7 +74,7 @@ public class LiveReviewController {
     public LiveReview moderate(@Parameter(description = "评价 ID") @PathVariable Long id,
                                @Parameter(description = "APPROVED 或 REJECTED") @RequestParam String status,
                                @Parameter(description = "驳回原因") @RequestParam(required = false) String reason) {
-        log.info("[API] Moderate live review: id={}, status={}", id, status);
+        log.info("[API] Moderate live review: id={}, status={}", id, LogUtils.sanitizeForLog(status));
         return reviewService.moderate(id, status, reason);
     }
 

@@ -7,6 +7,7 @@ import com.cognora.ecom.live.domain.vo.WsTicketResponse;
 import com.cognora.ecom.live.service.ILiveRoomService;
 import com.cognora.ecom.live.service.ILiveTicketService;
 import com.cognora.platform.common.log.annotation.AuditLog;
+import com.cognora.platform.common.log.util.LogUtils;
 import com.cognora.platform.common.web.util.SecurityUtils;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -57,7 +58,7 @@ public class LiveRoomController {
     @PreAuthorize("hasAuthority('live:room:create')")
     @AuditLog(operation = "创建直播间", businessType = "LIVE", riskLevel = 3)
     public LiveRoom create(@RequestBody LiveRoom room) {
-        log.info("[API] Create live room: title={}", room.getTitle());
+        log.info("[API] Create live room: title={}", LogUtils.sanitizeForLog(room.getTitle()));
         return roomService.createRoom(room);
     }
 
