@@ -1,4 +1,4 @@
-package com.cognora.platform.system.config;
+package com.cognora.platform.system.cache;
 
 import com.cognora.platform.common.tenant.TenantContextHolder;
 import com.cognora.platform.system.service.permission.SysPermissionService;

@@ -22,6 +22,9 @@ import java.util.function.Function;
  * <pre>
  * executor.execute("ORDER", order, Order::getStatusEnum, Order::transitionTo, OrderStatus.CANCELLED);
  * </pre>
+ *
+ * <p>通用组件：仓库内暂无调用方，供各业务模块做带乐观锁保护的状态流转时复用；
+ * 新增流转场景应优先复用它，而不是各自实现一遍 CAS 逻辑。</p>
  */
 @Slf4j
 @Component

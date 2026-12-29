@@ -1,4 +1,4 @@
-package com.cognora.platform.system.cache;
+package com.cognora.platform.system.event;
 
 import com.cognora.platform.common.log.util.LogUtils;
 import lombok.RequiredArgsConstructor;

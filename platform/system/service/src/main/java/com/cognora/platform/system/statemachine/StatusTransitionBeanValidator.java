@@ -1,4 +1,4 @@
-package com.cognora.platform.system.cache;
+package com.cognora.platform.system.statemachine;
 
 import com.cognora.platform.system.domain.entity.SysStatusTransition;
 import com.cognora.platform.system.mapper.SysStatusTransitionMapper;
