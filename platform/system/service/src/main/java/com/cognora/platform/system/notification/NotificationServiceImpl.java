@@ -14,7 +14,6 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
-import java.util.function.Consumer;
 
 @Slf4j
 @Service
@@ -67,18 +66,22 @@ public class NotificationServiceImpl implements NotificationService {
             return;
         }
 
-        DeliveryOutcome outcome = runWithRetry(channel, command, notifier::send);
-        if (outcome.success()) {
-            auditService.record(command, channel, NotificationDeliveryStatus.SUCCESS, null);
-        } else {
-            String errorMessage = outcome.error() != null ? outcome.error().getMessage() : "Unknown error";
-            auditService.record(command, channel, NotificationDeliveryStatus.FAILED, errorMessage);
+        DeliveryOutcome outcome = runWithRetry(channel, command, notifier);
+        switch (outcome.status()) {
+            case SUCCESS -> auditService.record(command, channel, NotificationDeliveryStatus.SUCCESS, null);
+            // 通道尚未接入真实实现：没有投递成功，审计不能记成 SUCCESS。
+            case SKIPPED -> auditService.record(command, channel, NotificationDeliveryStatus.SKIPPED,
+                    "通道未接入真实实现");
+            case FAILED -> {
+                String errorMessage = outcome.error() != null ? outcome.error().getMessage() : "Unknown error";
+                auditService.record(command, channel, NotificationDeliveryStatus.FAILED, errorMessage);
+            }
         }
     }
 
     private DeliveryOutcome runWithRetry(NotificationChannel channel,
                                          NotificationCommand command,
-                                         Consumer<NotificationCommand> consumer) {
+                                         ChannelNotifier notifier) {
         NotificationProperties.Retry retry = properties.getRetry();
         int maxAttempts = Math.max(1, retry.getMaxAttempts());
         List<Long> backoff = retry.getBackoff();
@@ -88,15 +91,21 @@ public class NotificationServiceImpl implements NotificationService {
         for (int attempt = 1; attempt <= maxAttempts; attempt++) {
             metricsRecorder.recordAttempt(channel);
             try {
-                consumer.accept(command);
-                metricsRecorder.recordOutcome(metricsContext, true);
+                NotificationDeliveryStatus status = notifier.send(command);
+                if (status == NotificationDeliveryStatus.SKIPPED) {
+                    // 未接入真实实现的通道，重试也不会投递，直接记为跳过。
+                    metricsRecorder.recordSkipped(channel);
+                    metricsRecorder.recordOutcome(metricsContext, NotificationDeliveryStatus.SKIPPED);
+                    return DeliveryOutcome.skipped();
+                }
+                metricsRecorder.recordOutcome(metricsContext, NotificationDeliveryStatus.SUCCESS);
                 return DeliveryOutcome.succeeded();
             } catch (Exception ex) {
                 lastError = ex;
                 if (attempt == maxAttempts) {
                     log.error("Channel {} failed after {} attempts. refId={}",
                             channel, maxAttempts, command.getReferenceId(), ex);
-                    metricsRecorder.recordOutcome(metricsContext, false);
+                    metricsRecorder.recordOutcome(metricsContext, NotificationDeliveryStatus.FAILED);
                     return DeliveryOutcome.failed(ex);
                 }
                 long sleepMs = resolveBackoff(backoff, attempt - 1);
@@ -106,7 +115,7 @@ public class NotificationServiceImpl implements NotificationService {
                 sleep(sleepMs);
             }
         }
-        metricsRecorder.recordOutcome(metricsContext, false);
+        metricsRecorder.recordOutcome(metricsContext, NotificationDeliveryStatus.FAILED);
         return DeliveryOutcome.failed(lastError);
     }
 
@@ -129,13 +138,18 @@ public class NotificationServiceImpl implements NotificationService {
         }
     }
 
-    private record DeliveryOutcome(boolean success, Exception error) {
+    /** 一次投递的结果：状态 + 失败原因。 */
+    private record DeliveryOutcome(NotificationDeliveryStatus status, Exception error) {
         private static DeliveryOutcome succeeded() {
-            return new DeliveryOutcome(true, null);
+            return new DeliveryOutcome(NotificationDeliveryStatus.SUCCESS, null);
+        }
+
+        private static DeliveryOutcome skipped() {
+            return new DeliveryOutcome(NotificationDeliveryStatus.SKIPPED, null);
         }
 
         private static DeliveryOutcome failed(Exception error) {
-            return new DeliveryOutcome(false, error);
+            return new DeliveryOutcome(NotificationDeliveryStatus.FAILED, error);
         }
     }
 }

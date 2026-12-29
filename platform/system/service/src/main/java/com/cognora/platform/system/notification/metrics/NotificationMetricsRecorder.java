@@ -1,6 +1,7 @@
 package com.cognora.platform.system.notification.metrics;
 
 import com.cognora.platform.system.notification.model.NotificationChannel;
+import com.cognora.platform.system.notification.model.NotificationDeliveryStatus;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
 import org.springframework.beans.factory.ObjectProvider;
@@ -45,18 +46,27 @@ public class NotificationMetricsRecorder {
                 .increment();
     }
 
-    public void recordOutcome(MetricsContext context, boolean success) {
+    public void recordOutcome(MetricsContext context, NotificationDeliveryStatus status) {
         if (context.disabled() || meterRegistry == null) {
             return;
         }
-        meterRegistry.counter(
-                success ? "notification.send.success" : "notification.send.failure",
+        String outcome = outcomeLabel(status);
+        meterRegistry.counter("notification.send." + outcome,
                 "channel", context.channel().name())
                 .increment();
         context.sample().stop(Timer.builder("notification.send.latency")
                 .tag("channel", context.channel().name())
-                .tag("outcome", success ? "success" : "failure")
+                .tag("outcome", outcome)
                 .register(meterRegistry));
+    }
+
+    /** 指标标签：沿用既有的 success/failure 计数名，新增 skipped。 */
+    private static String outcomeLabel(NotificationDeliveryStatus status) {
+        return switch (status) {
+            case SUCCESS -> "success";
+            case FAILED -> "failure";
+            case SKIPPED -> "skipped";
+        };
     }
 
     public record MetricsContext(NotificationChannel channel, Timer.Sample sample, boolean disabled) {
@@ -69,4 +79,3 @@ public class NotificationMetricsRecorder {
         }
     }
 }
-

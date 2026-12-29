@@ -9,6 +9,11 @@ import java.util.UUID;
 
 /**
  * 通知编排服务（邮件、站内信等）。
+ *
+ * <p><b>归属说明</b>：本包内的通道实现都是占位实现，只把通知内容写进日志并记录审计，
+ * 并不会真正发送邮件或写入用户消息表。真正的投递由通知服务（platform/notify）承担——
+ * 它消费 Kafka topic {@code cognora.notify.events} 并写入 {@code sys_user_notification}。
+ * 需要真正送达用户的场景应发布该 topic，而不是依赖这里的占位通道。</p>
  */
 public interface NotificationService {
 
